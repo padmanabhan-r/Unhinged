@@ -5,11 +5,11 @@
 - **Team:** padmanabhan-r (solo)
 - **What it does:** Planned: a training log where you type or say what you did in your own words and get it back as structured sets, with tomorrow's session suggested each evening.
 - **Problem:** People with no structured workout routine do not fit trackers that assume a programme and a form.
-- **Status:** idea
+- **Status:** scaffold
 - **Live app:** not deployed
 - **Demo:** not recorded
 - **Repo:** private
-- **Stack:** none yet
+- **Stack:** TypeScript, React 19, Vite 8 (web app in `web/`); Android app not started
 - **Hosting:** not deployed
 - **Auth:** none
 - **External services:** none
@@ -18,7 +18,7 @@
 - **Firebase AI Logic features used:** none yet
 - **On-device and cloud models:** none yet
 - **Started:** 2026-11-18T09:49:15+05:30
-- **Last updated:** 2026-11-18T09:57:00+05:30
+- **Last updated:** 2026-11-18T19:50:00+05:30
 
 ## Log
 
@@ -50,3 +50,24 @@ Locked the idea: Unhinged, built from scratch in this repository. The council of
 - **Decision:** two priorities above the rest: the Android app live on Google Play, and an interface that is
   polished and fluid on every screen.
 - **Next:** design direction, then the device check and the skeleton.
+
+### 2026-11-18 - working tree
+Chose the look and built the first screen. Four visual directions were rendered as phone screens of the same
+moment (a typed line becoming sets); the one chosen is "Line Map": training as a transit network, with push, pull,
+legs and core as four coloured lines, each lift a station and each set a tick. Of three layouts in that look, the
+one with the week's network on top was approved.
+
+The web app's Log screen now works (`web/src/App.tsx`, `web/src/index.css`): type gym shorthand and the route
+extends station by station as you type; a weight that was not typed is filled from the last time and flagged as a
+guess to confirm or change; saving stores the session in the browser and adds a stop to the week strip. History
+lists saved sessions. Today and Insights are placeholders.
+
+- **Decision:** a rule-based reader for clean shorthand (`web/src/lib/parse.ts`) runs first and with no model. It
+  is the instant path and the fallback; the on-device model through Firebase AI Logic will handle what it cannot
+  read. No model is wired in yet.
+- **Decision:** no voice input on the web yet. The browser's speech recognition is not part of Firebase AI Logic,
+  so it waits until that is checked against the rules.
+- **Tests:** `npm test` in `web/` ran, 8 passed (the shorthand reader). `npm run build` succeeded.
+- **Evidence:** the built screen at 412 x 915, checked beside the approved design.
+- **Next:** Firebase project with App Check; on-device parsing through Firebase AI Logic in Chrome; Today,
+  Insights and the confirm states; the Android app.
