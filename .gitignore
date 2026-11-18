@@ -1,0 +1,30 @@
+# Local working material: research, rules brief, strategy, submission drafts
+docs/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+google-services.json
+GoogleService-Info.plist
+service-account*.json
+.firebase/
+firebase-debug.log
+*-debug.log
+
+# Local tooling
+.DS_Store
+.idea/
+.vscode/
+
+# Dependencies and build output
+node_modules/
+dist/
+build/
+.next/
+.gradle/
+local.properties
+*.apk
+*.aab
