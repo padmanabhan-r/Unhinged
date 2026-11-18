@@ -51,7 +51,7 @@ Locked the idea: Unhinged, built from scratch in this repository. The council of
   polished and fluid on every screen.
 - **Next:** design direction, then the device check and the skeleton.
 
-### 2026-11-18 - working tree
+### 2026-11-18 - 32a4ab0
 Chose the look and built the first screen. Four visual directions were rendered as phone screens of the same
 moment (a typed line becoming sets); the one chosen is "Line Map": training as a transit network, with push, pull,
 legs and core as four coloured lines, each lift a station and each set a tick. Of three layouts in that look, the
