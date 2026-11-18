@@ -1,10 +1,10 @@
 # Devlog
 
-- **Project:** BuildHybridAI 2026 (working title; the product is not named yet)
+- **Project:** Unhinged
 - **Event:** #BuildHybridAI 2026 (Google / Firebase, on Devpost)
 - **Team:** padmanabhan-r (solo)
-- **What it does:** Not documented yet
-- **Problem:** Not documented yet
+- **What it does:** Planned: a training log where you type or say what you did in your own words and get it back as structured sets, with tomorrow's session suggested each evening.
+- **Problem:** People with no structured workout routine do not fit trackers that assume a programme and a form.
 - **Status:** idea
 - **Live app:** not deployed
 - **Demo:** not recorded
@@ -18,7 +18,7 @@
 - **Firebase AI Logic features used:** none yet
 - **On-device and cloud models:** none yet
 - **Started:** 2026-11-18T09:49:15+05:30
-- **Last updated:** 2026-11-18T09:49:15+05:30
+- **Last updated:** 2026-11-18T09:57:00+05:30
 
 ## Log
 
@@ -41,3 +41,12 @@ placeholder README (`LICENSE`, `.gitignore`, `README.md`). No app code yet.
   be reused; if the idea is chosen it is built from scratch here.
 - **Next:** check that Chrome on the Mac and the Android phone both serve a prompt on-device; shortlist ideas and
   lock one by 20 Nov; deploy a skeleton with App Check and one prompt through Firebase AI Logic.
+
+### 2026-11-18 - notes
+Locked the idea: Unhinged, built from scratch in this repository. The council of alternative ideas was skipped.
+
+- **Decision:** the name stays Unhinged.
+- **Decision:** the design starts from a blank page. The earlier prototype's interface is not reused.
+- **Decision:** two priorities above the rest: the Android app live on Google Play, and an interface that is
+  polished and fluid on every screen.
+- **Next:** design direction, then the device check and the skeleton.
