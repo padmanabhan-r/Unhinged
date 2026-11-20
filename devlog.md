@@ -361,8 +361,8 @@ Deployed the web app to Firebase Hosting on the no-cost plan: https://unhinged-l
 - **Checked:** the production build carries the Firebase config but not the App Check debug token (searched the
   built files). In a fresh headless Chrome at phone size, the hosted app loaded and App Check's reCAPTCHA Enterprise
   exchange returned 200, so a judge's browser gets a valid token with no setup. The same in this Mac's Chrome.
-- **Decision:** every page and route is served with `no-cache`; the hashed files under `/assets/` are cached for a
-  year. A missing asset returns 404 instead of the app's page.
+- **Decision:** every page and route is served with `no-cache`, so a new deploy is picked up at once; the hashed
+  files under `/assets/` are cached for a year.
 - **Firebase products wired in:** App Check, Hosting.
 - **Next:** the first prompt through Firebase AI Logic on both platforms, with the on-device or cloud badge.
 
