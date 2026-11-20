@@ -12,7 +12,7 @@ const LINES: Array<[number, number, string]> = [
   [9, 18, 'pilates 50 min'],
   [7, 19, 'pull ups 4x6, rows 4x10 @47.5, curls 3x12 @12'],
   [5, 18, 'bench 4x8 @60, incline 3x10 @20, pushdowns 3x12 @25'],
-  [6, 19, 'badminton 1 hr'],
+  [2, 19, 'badminton 1 hr'],
   [4, 7, 'ran 5k in 28 min'],
   [3, 18, 'squat 5x5 @80, lunges 3x12 @16, leg raises 3x12'],
   [1, 19, 'kettlebell class 45 mins, crunches 3x20'],

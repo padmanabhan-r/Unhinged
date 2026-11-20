@@ -14,7 +14,7 @@ private val LINES = listOf(
     Triple(9, 18, "pilates 50 min"),
     Triple(7, 19, "pull ups 4x6, rows 4x10 @47.5, curls 3x12 @12"),
     Triple(5, 18, "bench 4x8 @60, incline 3x10 @20, pushdowns 3x12 @25"),
-    Triple(6, 19, "badminton 1 hr"),
+    Triple(2, 19, "badminton 1 hr"),
     Triple(4, 7, "ran 5k in 28 min"),
     Triple(3, 18, "squat 5x5 @80, lunges 3x12 @16, leg raises 3x12"),
     Triple(1, 19, "kettlebell class 45 mins, crunches 3x20"),

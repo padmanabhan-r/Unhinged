@@ -306,3 +306,18 @@ dials. The lines are now Strength, Cardio, Sport and Mobility.
 - **Inference modes:** none added.
 - **Next:** install the new build on the phones; the Firebase project.
 
+### 2026-11-20 - notes (12)
+Ran the four-lines Android build on the OnePlus 11R (release-speed build, fresh data). First launch, the sample
+week, Insights, History and typing a mixed session ("badminton 1 hr, curls 3x12 @12, aerial hoop 40 min") all
+behaved as on the renders: the route rode the Sport line and the unknown activity asked which line it is on.
+
+- **Measured:** cold start 499 ms; 581 frames across the four screens with scrolling and typing, 3.1% janky,
+  50th percentile 8 ms, 90th 16 ms, 99th 26 ms, two missed vsyncs, at 120 Hz. The 90th percentile is up from
+  10 ms on the earlier build, on a run that included the heavier Insights screen; it is above one frame (8.3 ms)
+  and is work for the fluidity pass.
+- **Changed:** the sample week now has its game of badminton two days ago, not six, so the sample fills three of
+  the four lines in most weeks.
+- **Tests:** `npm test` in `web/` ran, 76 passed. `./gradlew :app:testDebugUnitTest` ran, 60 passed.
+- **Not done:** the sample change is not on the phone yet (it locked before the reinstall); nothing run on the
+  second phone; no baseline profile.
+
