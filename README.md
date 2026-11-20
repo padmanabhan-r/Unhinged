@@ -121,6 +121,7 @@ Measured on 20 November 2026.
 | Unit tests | 76 pass on the web, 60 pass on Android | `npm test`; `./gradlew :app:testDebugUnitTest` |
 | Cold start on a phone | 499 ms | OnePlus 11R, Android 16, release-speed build, `adb shell am start -W` |
 | Frame time on a phone at 120 Hz | 50th percentile 8 ms, 90th 16 ms, 99th 26 ms; 3.1% of 581 frames slow | Same phone and build, every screen with scrolling and typing, `adb shell dumpsys gfxinfo` |
+| One prompt through Firebase AI Logic | Chrome on a Mac, on the device: **587 ms**. Same prompt in the cloud (`gemini-3.5-flash-lite`): 2,285 ms on the Mac, 3,395 ms on a phone with no on-device model | The app's "Where the reading happens" check, on unhinged-log.web.app and the Android debug build |
 
 The 28 lines the reader does not read are the ones a language model is for, and the same scorer will measure the
 on-device and cloud models against the same 53 lines.

@@ -388,3 +388,13 @@ First prompts through Firebase AI Logic on both platforms (`web/src/lib/ai.ts`, 
 - **Tests:** `npm test` in `web/` ran, 76 passed. `./gradlew :app:testDebugUnitTest` ran, 60 passed. The web app was
   redeployed to https://unhinged-log.web.app with the check.
 
+### 2026-11-20 - notes (17)
+The same prompt has now been answered on the device as well as in the cloud.
+
+- **Measured:** on https://unhinged-log.web.app in Chrome on the Mac, with Chrome's built-in model downloaded, the
+  check was answered on the device in 587 ms, then 985 ms on a second run, with the "Read on this device" badge.
+  The cloud took 2,285 ms for the same prompt earlier. Field-notes row added.
+- **Found:** Chrome's model download stalled at "downloading" with no progress after free space fell below
+  Chrome's minimum. After a Chrome relaunch and a fresh start from a tap, it reported progress and finished in
+  about three and a half minutes.
+
