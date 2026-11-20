@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -268,13 +267,15 @@ private fun StationRow(
                 // More than a week since: the label carries the weight; the colour stays the line's own.
                 Label(note, Modifier.weight(1f), bright = stale)
                 if (ticks > 0) {
-                    FlowRow(Modifier.widthIn(max = 190.dp), horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.End), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        val shown = count.value
-                        repeat(ticks.coerceAtMost(MAX_TICKS)) { i ->
+                    // One tick per set, counted in. Drawn in a single pass, not as thirty separate nodes.
+                    val n = ticks.coerceAtMost(MAX_TICKS)
+                    val shown = count.value
+                    Canvas(Modifier.width((n * 6 - 3).dp).height(12.dp)) {
+                        val w = 3.dp.toPx()
+                        val step = 6.dp.toPx()
+                        for (i in 0 until n) {
                             val grow = (shown - i).coerceIn(0f, 1f)
-                            Canvas(Modifier.width(3.dp).height(12.dp)) {
-                                drawRect(Ink.porcelain, Offset(0f, size.height * (1f - grow)), Size(size.width, size.height * grow))
-                            }
+                            if (grow > 0f) drawRect(Ink.porcelain, Offset(i * step, size.height * (1f - grow)), Size(w, size.height * grow))
                         }
                     }
                 }

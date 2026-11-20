@@ -321,3 +321,17 @@ behaved as on the renders: the route rode the Sport line and the unknown activit
 - **Not done:** the sample change is not on the phone yet (it locked before the reinstall); nothing run on the
   second phone; no baseline profile.
 
+### 2026-11-20 - notes (13)
+Rewrote the README in the house style, and made the first changes of the Android fluidity pass.
+
+- **README:** a rendered banner (`assets/src/banner.html`), badges, the key technologies with what each does
+  here, screenshots of every web screen, two captures from a phone with the status bar cropped off, a table of
+  measured results, the tech part by part, run steps for both apps, limits and next steps. Checked as GitHub
+  renders it.
+- **Fluidity, Android:** the set ticks on Insights are drawn in one pass instead of up to thirty separate nodes a
+  row; History is a lazy list, so only the cards on screen are composed; the app now includes the profile
+  installer, which applies the ahead-of-time compile profiles the interface toolkit ships.
+- **Not measured yet:** these three changes have not been timed on a phone. The last measurement (90th percentile
+  16 ms at 120 Hz) is from the build before them.
+- **Tests:** `./gradlew :app:testDebugUnitTest` ran, 60 passed, with fresh renders of History and Insights.
+

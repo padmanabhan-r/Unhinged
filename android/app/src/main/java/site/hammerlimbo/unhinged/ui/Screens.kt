@@ -6,7 +6,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -80,21 +83,30 @@ fun HistoryScreen(
     val groups = remember(sessions, zone) { byDay(sessions, zone) }
 
     Column(modifier) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)) {
+        // A lazy list: only the cards on screen are composed, however long the history grows.
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)) {
             if (status != null && deleted == null) {
-                SlideIn { BasicText(status, Modifier.padding(bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = Type.row) }
+                item(key = "status") {
+                    SlideIn { BasicText(status, Modifier.padding(bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = Type.row) }
+                }
             }
             if (groups.isEmpty()) {
-                BasicText("Nothing saved yet. Your sessions will appear here as routes.", Modifier.padding(top = 24.dp), style = Type.body)
+                item(key = "empty") {
+                    BasicText("Nothing saved yet. Your sessions will appear here as routes.", Modifier.padding(top = 24.dp), style = Type.body)
+                }
             }
             for (group in groups) {
-                BasicText(dayLabel(group.day, today), Modifier.padding(top = 14.dp, bottom = 8.dp, start = 2.dp).semantics { heading() }, style = Type.day)
-                for (s in group.sessions) {
-                    SessionCard(s, zone, onEdit = { onEdit(s) }, onDelete = {
-                        onDelete(s)
-                        deleted = s
-                    })
-                    VSpace(8.dp)
+                item(key = "day-${group.day}", contentType = "day") {
+                    BasicText(dayLabel(group.day, today), Modifier.padding(top = 14.dp, bottom = 8.dp, start = 2.dp).semantics { heading() }, style = Type.day)
+                }
+                items(group.sessions, key = { it.id }, contentType = { "session" }) { s ->
+                    Column(Modifier.animateItem()) {
+                        SessionCard(s, zone, onEdit = { onEdit(s) }, onDelete = {
+                            onDelete(s)
+                            deleted = s
+                        })
+                        VSpace(8.dp)
+                    }
                 }
             }
         }
