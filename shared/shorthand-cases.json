@@ -1,0 +1,869 @@
+{
+  "about": "Gym shorthand and what each line should be read as. Shared by the web and Android tests, and used to score the on-device and cloud models. Weights are in kg (pounds are converted; a result within 0.5 kg passes). A lift has reps or seconds. Identical consecutive sets are merged into one entry.",
+  "classNames": [
+    "Pilates",
+    "Yoga",
+    "Kettlebells",
+    "Spin",
+    "HIIT",
+    "Run",
+    "Swim",
+    "Boxing"
+  ],
+  "cases": [
+    {
+      "id": "clean-01",
+      "category": "clean",
+      "text": "bench 4x8 @60, ohp 3x10 @30",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Bench press",
+            "sets": 4,
+            "reps": 8,
+            "kg": 60
+          },
+          {
+            "lift": "Overhead press",
+            "sets": 3,
+            "reps": 10,
+            "kg": 30
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "clean-02",
+      "category": "clean",
+      "text": "squat 5x5 82.5kg",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Squat",
+            "sets": 5,
+            "reps": 5,
+            "kg": 82.5
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "clean-03",
+      "category": "clean",
+      "text": "deadlift 3x5 @120; rows 4x10 @50",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Deadlift",
+            "sets": 3,
+            "reps": 5,
+            "kg": 120
+          },
+          {
+            "lift": "Barbell row",
+            "sets": 4,
+            "reps": 10,
+            "kg": 50
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "clean-04",
+      "category": "clean",
+      "text": "pull ups 4x8",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Pull-ups",
+            "sets": 4,
+            "reps": 8,
+            "kg": null
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "clean-05",
+      "category": "clean",
+      "text": "leg press 4x12 @140\nleg curl 3x12 @35\ncalf raise 4x15 @60",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Leg press",
+            "sets": 4,
+            "reps": 12,
+            "kg": 140
+          },
+          {
+            "lift": "Leg curl",
+            "sets": 3,
+            "reps": 12,
+            "kg": 35
+          },
+          {
+            "lift": "Calf raise",
+            "sets": 4,
+            "reps": 15,
+            "kg": 60
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "clean-06",
+      "category": "clean",
+      "text": "incline 4x10 at 22.5",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Incline press",
+            "sets": 4,
+            "reps": 10,
+            "kg": 22.5
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "clean-07",
+      "category": "clean",
+      "text": "rdl 3x10 @70 then lunges 3x12 @16",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Romanian deadlift",
+            "sets": 3,
+            "reps": 10,
+            "kg": 70
+          },
+          {
+            "lift": "Lunges",
+            "sets": 3,
+            "reps": 12,
+            "kg": 16
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "clean-08",
+      "category": "clean",
+      "text": "lat pulldown 4 x 12 @ 45",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Lat pulldown",
+            "sets": 4,
+            "reps": 12,
+            "kg": 45
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "clean-09",
+      "category": "clean",
+      "text": "hip thrust 4x10 100 kg",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Hip thrust",
+            "sets": 4,
+            "reps": 10,
+            "kg": 100
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "clean-10",
+      "category": "clean",
+      "text": "crunches 3x20",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Crunches",
+            "sets": 3,
+            "reps": 20,
+            "kg": null
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "clean-11",
+      "category": "clean",
+      "text": "60kg bench 4x8",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Bench press",
+            "sets": 4,
+            "reps": 8,
+            "kg": 60
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "word-order-01",
+      "category": "word-order",
+      "text": "bench 60 4x8",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Bench press",
+            "sets": 4,
+            "reps": 8,
+            "kg": 60
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "word-order-02",
+      "category": "word-order",
+      "text": "bench 4 sets of 8 at 60",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Bench press",
+            "sets": 4,
+            "reps": 8,
+            "kg": 60
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "word-order-03",
+      "category": "word-order",
+      "text": "3 sets of 10 curls with 12s",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Biceps curl",
+            "sets": 3,
+            "reps": 10,
+            "kg": 12
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "word-order-04",
+      "category": "word-order",
+      "text": "did 5 by 5 squats at 80",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Squat",
+            "sets": 5,
+            "reps": 5,
+            "kg": 80
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "word-order-05",
+      "category": "word-order",
+      "text": "bench 4x8 @60 ohp 3x10 @30",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Bench press",
+            "sets": 4,
+            "reps": 8,
+            "kg": 60
+          },
+          {
+            "lift": "Overhead press",
+            "sets": 3,
+            "reps": 10,
+            "kg": 30
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "word-order-06",
+      "category": "word-order",
+      "text": "legs today: squat 5x5 @85, rdl 3x8 @70, leg ext 3x15 @40",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Squat",
+            "sets": 5,
+            "reps": 5,
+            "kg": 85
+          },
+          {
+            "lift": "Romanian deadlift",
+            "sets": 3,
+            "reps": 8,
+            "kg": 70
+          },
+          {
+            "lift": "Leg extension",
+            "sets": 3,
+            "reps": 15,
+            "kg": 40
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "word-order-07",
+      "category": "word-order",
+      "text": "superset bench 3x10 @50 with rows 3x10 @45",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Bench press",
+            "sets": 3,
+            "reps": 10,
+            "kg": 50
+          },
+          {
+            "lift": "Barbell row",
+            "sets": 3,
+            "reps": 10,
+            "kg": 45
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "per-set-01",
+      "category": "per-set",
+      "text": "bench 60x8, 65x6, 70x4",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Bench press",
+            "sets": 1,
+            "reps": 8,
+            "kg": 60
+          },
+          {
+            "lift": "Bench press",
+            "sets": 1,
+            "reps": 6,
+            "kg": 65
+          },
+          {
+            "lift": "Bench press",
+            "sets": 1,
+            "reps": 4,
+            "kg": 70
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "per-set-02",
+      "category": "per-set",
+      "text": "squat 100 for 5, 5, 4",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Squat",
+            "sets": 2,
+            "reps": 5,
+            "kg": 100
+          },
+          {
+            "lift": "Squat",
+            "sets": 1,
+            "reps": 4,
+            "kg": 100
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "per-set-03",
+      "category": "per-set",
+      "text": "ohp 3x8 @40, last set only 6",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Overhead press",
+            "sets": 2,
+            "reps": 8,
+            "kg": 40
+          },
+          {
+            "lift": "Overhead press",
+            "sets": 1,
+            "reps": 6,
+            "kg": 40
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "per-set-04",
+      "category": "per-set",
+      "text": "squat 5x5 @80, 3x8 @60",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Squat",
+            "sets": 5,
+            "reps": 5,
+            "kg": 80
+          },
+          {
+            "lift": "Squat",
+            "sets": 3,
+            "reps": 8,
+            "kg": 60
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "typo-01",
+      "category": "typo",
+      "text": "bnech 4x8 @60",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Bench press",
+            "sets": 4,
+            "reps": 8,
+            "kg": 60
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "typo-02",
+      "category": "typo",
+      "text": "dedlift 3x5 @110",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Deadlift",
+            "sets": 3,
+            "reps": 5,
+            "kg": 110
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "typo-03",
+      "category": "typo",
+      "text": "squats 5 x5 @ 80kgs",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Squat",
+            "sets": 5,
+            "reps": 5,
+            "kg": 80
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "typo-04",
+      "category": "typo",
+      "text": "lat pull down 3x12 @40",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Lat pulldown",
+            "sets": 3,
+            "reps": 12,
+            "kg": 40
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "typo-05",
+      "category": "typo",
+      "text": "shoulder pres 3x10 @27.5",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Overhead press",
+            "sets": 3,
+            "reps": 10,
+            "kg": 27.5
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "units-01",
+      "category": "units",
+      "text": "bench 4x8 @135lb",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Bench press",
+            "sets": 4,
+            "reps": 8,
+            "kg": 61
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "units-02",
+      "category": "units",
+      "text": "curls 3x12 @ 25 lbs",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Biceps curl",
+            "sets": 3,
+            "reps": 12,
+            "kg": 11.5
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "units-03",
+      "category": "units",
+      "text": "db row 3x10 @20s",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Dumbbell row",
+            "sets": 3,
+            "reps": 10,
+            "kg": 20
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "units-04",
+      "category": "units",
+      "text": "pushups 3x20 bw",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Push-ups",
+            "sets": 3,
+            "reps": 20,
+            "kg": null
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "units-05",
+      "category": "units",
+      "text": "dips 3x10 +10kg",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Dips",
+            "sets": 3,
+            "reps": 10,
+            "kg": 10
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "units-06",
+      "category": "units",
+      "text": "plank 3 x 45 sec",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Plank",
+            "sets": 3,
+            "seconds": 45,
+            "kg": null
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "class-01",
+      "category": "class",
+      "text": "pilates 50 min",
+      "expect": {
+        "lifts": [],
+        "classes": [
+          {
+            "name": "Pilates",
+            "minutes": 50
+          }
+        ]
+      }
+    },
+    {
+      "id": "class-02",
+      "category": "class",
+      "text": "kettlebell class 45 mins",
+      "expect": {
+        "lifts": [],
+        "classes": [
+          {
+            "name": "Kettlebells",
+            "minutes": 45
+          }
+        ]
+      }
+    },
+    {
+      "id": "class-03",
+      "category": "class",
+      "text": "yoga 1 hr",
+      "expect": {
+        "lifts": [],
+        "classes": [
+          {
+            "name": "Yoga",
+            "minutes": 60
+          }
+        ]
+      }
+    },
+    {
+      "id": "class-04",
+      "category": "class",
+      "text": "hiit 30 minutes",
+      "expect": {
+        "lifts": [],
+        "classes": [
+          {
+            "name": "HIIT",
+            "minutes": 30
+          }
+        ]
+      }
+    },
+    {
+      "id": "class-05",
+      "category": "class",
+      "text": "ran 5k in 28 min",
+      "expect": {
+        "lifts": [],
+        "classes": [
+          {
+            "name": "Run",
+            "minutes": 28
+          }
+        ]
+      }
+    },
+    {
+      "id": "class-06",
+      "category": "class",
+      "text": "spin class 45min then abs: crunches 3x20",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Crunches",
+            "sets": 3,
+            "reps": 20,
+            "kg": null
+          }
+        ],
+        "classes": [
+          {
+            "name": "Spin",
+            "minutes": 45
+          }
+        ]
+      }
+    },
+    {
+      "id": "not-a-workout-01",
+      "category": "not-a-workout",
+      "text": "remind me to buy protein",
+      "expect": {
+        "lifts": [],
+        "classes": []
+      }
+    },
+    {
+      "id": "not-a-workout-02",
+      "category": "not-a-workout",
+      "text": "felt great today",
+      "expect": {
+        "lifts": [],
+        "classes": []
+      }
+    },
+    {
+      "id": "not-a-workout-03",
+      "category": "not-a-workout",
+      "text": "left knee a bit sore",
+      "expect": {
+        "lifts": [],
+        "classes": []
+      }
+    },
+    {
+      "id": "with-notes-01",
+      "category": "with-notes",
+      "text": "bench 4x8 @60 felt heavy, shoulder twingy",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Bench press",
+            "sets": 4,
+            "reps": 8,
+            "kg": 60
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "with-notes-02",
+      "category": "with-notes",
+      "text": "deadlift 3x5 @120 grip gave out on the last one",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Deadlift",
+            "sets": 3,
+            "reps": 5,
+            "kg": 120
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "history-01",
+      "category": "history",
+      "text": "laterals 3x15",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Lateral raise",
+            "sets": 3,
+            "reps": 15,
+            "kg": 8
+          }
+        ],
+        "classes": []
+      },
+      "lastWeights": {
+        "Lateral raise": 8
+      }
+    },
+    {
+      "id": "history-02",
+      "category": "history",
+      "text": "bench 4x8, up 2.5 from last time",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Bench press",
+            "sets": 4,
+            "reps": 8,
+            "kg": 62.5
+          }
+        ],
+        "classes": []
+      },
+      "lastWeights": {
+        "Bench press": 60
+      }
+    },
+    {
+      "id": "spoken-01",
+      "category": "spoken",
+      "text": "four sets of eight on bench at sixty",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Bench press",
+            "sets": 4,
+            "reps": 8,
+            "kg": 60
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "spoken-02",
+      "category": "spoken",
+      "text": "three by ten overhead press thirty kilos",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Overhead press",
+            "sets": 3,
+            "reps": 10,
+            "kg": 30
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "spoken-03",
+      "category": "spoken",
+      "text": "did pull ups three sets of eight then barbell rows four sets of ten at fifty",
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Pull-ups",
+            "sets": 3,
+            "reps": 8,
+            "kg": null
+          },
+          {
+            "lift": "Barbell row",
+            "sets": 4,
+            "reps": 10,
+            "kg": 50
+          }
+        ],
+        "classes": []
+      }
+    }
+  ]
+}

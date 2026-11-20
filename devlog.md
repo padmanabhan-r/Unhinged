@@ -18,7 +18,7 @@
 - **Firebase AI Logic features used:** none yet
 - **On-device and cloud models:** none yet
 - **Started:** 2026-11-18T09:49:15+05:30
-- **Last updated:** 2026-11-18T19:50:00+05:30
+- **Last updated:** 2026-11-20T10:40:00+05:30
 
 ## Log
 
@@ -71,3 +71,26 @@ lists saved sessions. Today and Insights are placeholders.
 - **Evidence:** the built screen at 412 x 915, checked beside the approved design.
 - **Next:** Firebase project with App Check; on-device parsing through Firebase AI Logic in Chrome; Today,
   Insights and the confirm states; the Android app.
+
+### 2026-11-20 - notes
+The team is now two people, and the accounts are decided: the Firebase project sits under one of our own Google
+accounts on the no-cost plan, and the Android app is published from our organisation Play account, package
+`site.hammerlimbo.unhinged`. No Firebase project exists yet and no model
+is wired in.
+
+- **Decision:** publish from the organisation Play account. Google's Play Console help says a personal account
+  created after 13 Nov 2023 must run a 14-day closed test with 12 testers before it can publish.
+- **Decision:** one team member's phone is the Android on-device test device, since the other phone has no
+  on-device model.
+- **Built:** continuous integration for the web app (`.github/workflows/ci.yml`): lint, tests and build on every
+  push. First run passed.
+- **Built:** removed the unused starter-template files and added our own favicon (`web/public/favicon.svg`).
+- **Built:** a shorthand test set of 49 lines with the sets each should be read as
+  (`shared/shorthand-cases.json`), written new for this project, and a scorer (`web/src/lib/score.ts`) that any
+  reader can be run through: the rules now, the on-device and cloud models later.
+- **Measured:** the rule-based reader reads 16 of 49: all 11 clean lines, and none of the per-set, typo, class or
+  spoken lines. That gap is the on-device model's job. No model run yet, so no field-notes row.
+- **Inference modes:** none added.
+- **Tests:** `npm test` in `web/` ran, 11 passed. `npm run build` succeeded.
+- **Next:** the data model and storage layer, then the confirm sheet; the Firebase project; the readiness check
+  on the Android on-device phone.
