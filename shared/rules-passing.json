@@ -1,0 +1,26 @@
+{
+  "about": "The test lines the rule-based reader reads correctly. The web and Android readers must both pass exactly these, so they stay in step.",
+  "ids": [
+    "clean-01",
+    "clean-02",
+    "clean-03",
+    "clean-04",
+    "clean-05",
+    "clean-06",
+    "clean-07",
+    "clean-08",
+    "clean-09",
+    "clean-10",
+    "clean-11",
+    "units-05",
+    "class-01",
+    "class-02",
+    "class-03",
+    "class-04",
+    "class-05",
+    "not-a-workout-01",
+    "not-a-workout-02",
+    "not-a-workout-03",
+    "history-01"
+  ]
+}
