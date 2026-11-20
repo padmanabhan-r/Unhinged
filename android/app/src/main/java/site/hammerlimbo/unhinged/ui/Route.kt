@@ -1,0 +1,246 @@
+package site.hammerlimbo.unhinged.ui
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import site.hammerlimbo.unhinged.core.Line
+import site.hammerlimbo.unhinged.core.Session
+import site.hammerlimbo.unhinged.core.lineDials
+import java.time.LocalDate
+import java.time.ZoneId
+
+/** Fast out, long settle: the one easing everything on the route uses. */
+val Out = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
+
+/** The rail sits in a 68dp gutter; the route's centre line is 52dp from the left edge. */
+val Gutter = 68.dp
+val RailX = 52.dp
+private val TrackWidth = 10.dp
+
+enum class Stop { ORIGIN, PASS, STATION, OPEN, CLASS, PLANNED, NONE }
+
+/**
+ * One row of the route: the rail on the left with whatever sits on it, the content on the right.
+ * Rows stack with no gap, so the tracks join into one line.
+ */
+@Composable
+fun RouteRow(
+    line: Color,
+    stop: Stop,
+    modifier: Modifier = Modifier,
+    dashed: Boolean = false,
+    ticks: Int = 0,
+    dimTicks: Boolean = false,
+    minHeight: Dp = 0.dp,
+    content: @Composable () -> Unit,
+) {
+    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(end = 16.dp)) {
+        Rail(line, stop, dashed, ticks, dimTicks, Modifier.width(Gutter).fillMaxHeight())
+        Box(Modifier.weight(1f).padding(start = 16.dp).then(if (minHeight > 0.dp) Modifier.height(minHeight) else Modifier)) { content() }
+    }
+}
+
+@Composable
+private fun Rail(line: Color, stop: Stop, dashed: Boolean, ticks: Int, dimTicks: Boolean, modifier: Modifier) {
+    // A station pops onto the line when it first appears; its ticks count in after it.
+    val pop = remember { Animatable(0f) }
+    val count = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { pop.animateTo(1f, tween(450, easing = Out)) }
+    LaunchedEffect(ticks) { count.animateTo(ticks.coerceAtMost(8).toFloat(), tween(120 + ticks.coerceAtMost(8) * 45 + 180, easing = Out)) }
+
+    Canvas(modifier.clearAndSetSemantics { }) {
+        val x = RailX.toPx()
+        val w = TrackWidth.toPx()
+        if (stop != Stop.NONE) {
+            if (dashed) {
+                // The first dashed station keeps a short solid lead-in down to its circle.
+                if (stop == Stop.OPEN) drawRect(line, Offset(x - w / 2, 0f), Size(w, 4.dp.toPx()))
+                drawLine(line, Offset(x, 4.dp.toPx()), Offset(x, size.height), w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(14.dp.toPx(), 7.dp.toPx())))
+            } else {
+                drawRect(line, Offset(x - w / 2, 0f), Size(w, size.height))
+            }
+        }
+        val s = pop.value
+        when (stop) {
+            Stop.ORIGIN -> {
+                val c = Offset(x, 25.dp.toPx())
+                drawLine(Ink.porcelain, c, Offset(x + 34.dp.toPx(), c.y), 2.5.dp.toPx())
+                drawCircle(Ink.ground, 8.dp.toPx(), c)
+                drawCircle(Ink.porcelain, 5.5.dp.toPx(), c)
+            }
+            Stop.STATION -> {
+                val c = Offset(x, 17.dp.toPx())
+                drawCircle(Ink.ground, 15.dp.toPx() * s, c)
+                drawCircle(Ink.porcelain, 11.dp.toPx() * s, c)
+            }
+            Stop.OPEN -> {
+                val c = Offset(x, 16.5.dp.toPx())
+                drawCircle(Ink.ground, 15.5.dp.toPx() * s, c)
+                drawCircle(Ink.porcelain, 11.dp.toPx() * s, c, style = Stroke(2.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))))
+            }
+            Stop.PLANNED -> {
+                val c = Offset(x, 16.dp.toPx())
+                drawCircle(Ink.ground, 16.dp.toPx() * s, c)
+                drawCircle(Ink.porcelain, 11.5.dp.toPx() * s, c, style = Stroke(3.dp.toPx()))
+            }
+            Stop.CLASS -> {
+                // A class is a stretch of time, so its station is long.
+                val h = 52.dp.toPx() * s
+                val top = 2.dp.toPx() + (52.dp.toPx() - h) / 2
+                drawRoundRect(Ink.ground, Offset(x - 15.dp.toPx(), top), Size(30.dp.toPx(), h), CornerRadius(15.dp.toPx()))
+                drawRoundRect(Ink.porcelain, Offset(x - 11.dp.toPx(), top + 4.dp.toPx()), Size(22.dp.toPx(), (h - 8.dp.toPx()).coerceAtLeast(0f)), CornerRadius(11.dp.toPx()))
+            }
+            else -> {}
+        }
+        // One tick per set, to the right of the line, counted in.
+        val shown = count.value
+        val tickColor = if (dimTicks) Ink.porcelain2 else Ink.porcelain
+        for (i in 0 until ticks.coerceAtMost(8)) {
+            val grow = (shown - i).coerceIn(0f, 1f)
+            if (grow <= 0f) continue
+            val y = 34.dp.toPx() + i * 7.dp.toPx()
+            drawRect(tickColor, Offset(x + w / 2, y), Size(16.dp.toPx() * grow, 3.dp.toPx()))
+        }
+    }
+}
+
+/**
+ * The week at a glance: one dial per line, in the line's own colour. The number is the sets logged on
+ * that line this week; the ring fills by the share of that line's muscles trained. When a line is
+ * active, today's route drops out from under its dial onto the rail below.
+ */
+@Composable
+fun Dials(
+    sessions: List<Session>,
+    active: Line?,
+    today: LocalDate,
+    zone: ZoneId,
+    modifier: Modifier = Modifier,
+    offset: Int = 0,
+    drop: Boolean = true,
+    aligned: Boolean = true,
+) {
+    val dials = remember(sessions, today, offset) { lineDials(sessions, today, zone, offset) }
+    BoxWithConstraints(modifier.fillMaxWidth().padding(top = 4.dp)) {
+        val size = if (maxWidth <= 340.dp) 64.dp else 74.dp
+        val left = if (aligned) RailX - size / 2 else 22.dp
+        val right = if (maxWidth <= 340.dp) 12.dp else 22.dp
+        val gap = (maxWidth - left - right - size * 4) / 3
+        Column {
+            Row(Modifier.padding(start = left, end = right)) {
+                Line.entries.forEachIndexed { i, line ->
+                    val d = dials.getValue(line)
+                    if (i > 0) HSpace(gap)
+                    Column(
+                        Modifier.width(size).semantics(mergeDescendants = true) {
+                            contentDescription = "${line.label}: ${d.sets} sets this week"
+                        },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Dial(line.ink, d.sets, d.covered, size)
+                        VSpace(7.dp)
+                        BasicText(caps(line.label), Modifier.clearAndSetSemantics { }, style = Type.label.copy(lineHeight = androidx.compose.ui.unit.TextUnit.Unspecified, color = if (line == active) Ink.porcelain else Ink.porcelain3))
+                    }
+                }
+            }
+            if (drop) {
+                val i = active?.let { Line.entries.indexOf(it) } ?: -1
+                key(active) { DropRoute(active?.ink, cx = left + size / 2 + (size + gap) * i.coerceAtLeast(0), straight = i <= 0) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Dial(ink: Color, sets: Int, covered: Float, size: Dp) {
+    val sweep = remember { Animatable(0f) }
+    LaunchedEffect(covered) { sweep.animateTo(covered, tween(900, easing = Out)) }
+    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(size)) {
+            val stroke = 7.dp.toPx() * (this.size.width / 74.dp.toPx())
+            val inset = stroke / 2 + 2.5.dp.toPx() * (this.size.width / 74.dp.toPx())
+            val arc = Size(this.size.width - inset * 2, this.size.height - inset * 2)
+            drawArc(Ink.ring, 0f, 360f, false, Offset(inset, inset), arc, style = Stroke(stroke))
+            if (sweep.value > 0f) {
+                drawArc(ink, -90f, 360f * sweep.value, false, Offset(inset, inset), arc, style = Stroke(stroke, cap = StrokeCap.Round))
+            }
+        }
+        Column(Modifier.clearAndSetSemantics { }, horizontalAlignment = Alignment.CenterHorizontally) {
+            BasicText("$sets", style = if (size < 74.dp) Type.dial.copy(fontSize = Type.dial.fontSize * 0.85f) else Type.dial)
+            BasicText(if (sets == 1) "SET" else "SETS", style = Type.tiny)
+        }
+    }
+}
+
+/** The active line's route, running from under its dial to the rail, turning only at 45 degrees. */
+@Composable
+private fun DropRoute(ink: Color?, cx: Dp, straight: Boolean) {
+    val drawn = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { drawn.animateTo(1f, tween(450, easing = Out)) }
+    Canvas(Modifier.fillMaxWidth().padding(top = 6.dp).height(34.dp).clearAndSetSemantics { }) {
+        if (ink == null) return@Canvas
+        val x = RailX.toPx()
+        val path = Path().apply {
+            if (straight) {
+                moveTo(x, 0f); lineTo(x, size.height)
+            } else {
+                val c = cx.toPx()
+                val k = 10.dp.toPx()
+                moveTo(c, 0f); lineTo(c, 4.dp.toPx()); lineTo(c - k, 4.dp.toPx() + k)
+                lineTo(x + k, 4.dp.toPx() + k); lineTo(x, 4.dp.toPx() + 2 * k); lineTo(x, size.height)
+            }
+        }
+        val length = PathMeasure().apply { setPath(path, false) }.length
+        drawPath(
+            path, ink,
+            style = Stroke(TrackWidth.toPx(), join = StrokeJoin.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(length * drawn.value + 0.01f, length))),
+        )
+    }
+}
+
+/** Content that slides a few dp into place when it first appears. Nothing fades in from nowhere. */
+@Composable
+fun SlideIn(delayMs: Int = 0, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val t = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { t.animateTo(1f, tween(400, delayMs, Out)) }
+    Box(modifier.graphicsLayer { alpha = t.value; translationY = -8.dp.toPx() * (1f - t.value) }) { content() }
+}
+
+@Suppress("unused")
+private fun DrawScope.noop() = Unit

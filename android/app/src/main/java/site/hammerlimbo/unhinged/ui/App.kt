@@ -1,0 +1,184 @@
+package site.hammerlimbo.unhinged.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import site.hammerlimbo.unhinged.core.Session
+import site.hammerlimbo.unhinged.core.Storage
+import site.hammerlimbo.unhinged.core.Suggestion
+import site.hammerlimbo.unhinged.core.ServedBy
+import site.hammerlimbo.unhinged.core.sampleSessions
+import site.hammerlimbo.unhinged.core.sampleSuggestion
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+enum class Tab(val label: String, val icon: String) {
+    LOG("Log", Icons.log), TODAY("Today", Icons.today), HISTORY("History", Icons.history), INSIGHTS("Insights", Icons.insights),
+}
+
+/** Where the app is and what it is in the middle of. Survives rotation in the view model. */
+class AppState(
+    val storage: Storage,
+    welcomed: Boolean,
+    private val onWelcomed: () -> Unit = {},
+    tab: Tab = Tab.LOG,
+) {
+    var welcomed by mutableStateOf(welcomed || storage.sessions.items.value.isNotEmpty())
+        private set
+    var tab by mutableStateOf(tab)
+        private set
+    var status by mutableStateOf<String?>(null)
+        private set
+    var log by mutableStateOf(LogState())
+        private set
+
+    fun go(to: Tab) {
+        if (log.revise != null || log.plan != null) log = LogState()
+        status = null
+        tab = to
+    }
+
+    fun enter(withSample: Boolean, today: LocalDate, zone: ZoneId) {
+        onWelcomed()
+        if (withSample) {
+            sampleSessions(today, zone).forEach(storage.sessions::put)
+            storage.suggestions.put(sampleSuggestion(today, zone))
+            tab = Tab.TODAY
+        }
+        welcomed = true
+    }
+
+    fun removeSample() {
+        storage.sessions.items.value.filter { it.sample }.forEach { storage.sessions.remove(it.id) }
+        storage.suggestions.items.value.filter { it.servedBy == ServedBy.SAMPLE }.forEach { storage.suggestions.remove(it.id) }
+        if (log.plan?.servedBy == ServedBy.SAMPLE || log.revise?.sample == true) log = LogState()
+    }
+
+    fun revise(s: Session) {
+        log = LogState(revise = s)
+        status = null
+        tab = Tab.LOG
+    }
+
+    fun start(s: Suggestion) {
+        log = LogState(plan = s)
+        tab = Tab.LOG
+    }
+
+    fun save(s: Session) {
+        val wasRevision = log.revise != null
+        val wasPlan = log.plan != null
+        storage.sessions.put(s)
+        if (wasRevision) {
+            log = LogState()
+            status = "Changes saved."
+            tab = Tab.HISTORY
+        } else if (wasPlan) {
+            // The next composition starts a fresh sheet, carrying the "Saved" line.
+            log = LogState().also { it.saved = s }
+        }
+    }
+
+    fun cancel() = go(if (log.plan != null) Tab.TODAY else Tab.HISTORY)
+}
+
+private val DATE = DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)
+
+@Composable
+fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = ZoneId.systemDefault()) {
+    val sessions by state.storage.sessions.items.collectAsState()
+    val suggestions by state.storage.suggestions.items.collectAsState()
+    val hasSample = sessions.any { it.sample } || suggestions.any { it.servedBy == ServedBy.SAMPLE }
+
+    Column(
+        Modifier.fillMaxSize()
+            .background(Ink.ground)
+            .background(Brush.radialGradient(listOf(Ink.bloom, Ink.bloom.copy(alpha = 0f)), center = Offset(120f, 0f), radius = 900f))
+            .windowInsetsPadding(WindowInsets.statusBars),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
+            BasicText("Unhinged", Modifier.weight(1f).semantics { heading() }, style = Type.wordmark)
+            if (state.welcomed) Label(today.format(DATE), Modifier.padding(bottom = 9.dp))
+        }
+
+        if (!state.welcomed) {
+            WelcomeScreen(today, zone, onStart = { state.enter(false, today, zone) }, onSample = { state.enter(true, today, zone) }, Modifier.weight(1f).windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)))
+            return@Column
+        }
+
+        if (hasSample) {
+            Row(
+                Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp).fillMaxWidth().heightIn(min = 40.dp).dashedBorder(Ink.porcelain3, 12.dp).padding(start = 12.dp, end = 4.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Label("Sample data, not yours", Modifier.weight(1f))
+                TextAction("Remove", bright = true, onClick = state::removeSample)
+            }
+        }
+
+        val screen = Modifier.weight(1f).windowInsetsPadding(WindowInsets.ime)
+        when (state.tab) {
+            Tab.LOG -> key(state.log) { LogScreen(state.log, sessions, today, zone, onSave = state::save, onCancel = state::cancel, modifier = screen) }
+            Tab.TODAY -> TodayScreen(suggestions, sessions, today, zone, onStart = state::start, onLog = { state.go(Tab.LOG) }, modifier = screen)
+            Tab.HISTORY -> HistoryScreen(sessions, today, zone, state.status, onEdit = state::revise, onDelete = { state.storage.sessions.remove(it.id) }, onRestore = state.storage.sessions::put, modifier = screen)
+            Tab.INSIGHTS -> Box(screen.fillMaxWidth().padding(16.dp)) { BasicText("Insights arrives in a later build.", style = Type.body) }
+        }
+
+        NavBar(state.tab, state::go)
+    }
+}
+
+@Composable
+private fun NavBar(current: Tab, onTab: (Tab) -> Unit) {
+    Row(Modifier.fillMaxWidth().background(Ink.dock).topRule().windowInsetsPadding(WindowInsets.navigationBars).height(72.dp)) {
+        for (tab in Tab.entries) {
+            val on = tab == current
+            val tint = if (on) Ink.porcelain else Ink.porcelain3
+            Column(
+                Modifier.weight(1f).height(72.dp).press(role = Role.Tab, sink = 0.94f) { onTab(tab) }.semantics { selected = on },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Icon(tab.icon, tint, 24.dp)
+                VSpace(6.dp)
+                BasicText(caps(tab.label), style = Type.nav.copy(color = tint, fontWeight = if (on) FontWeight.W800 else FontWeight.W700))
+            }
+        }
+    }
+}

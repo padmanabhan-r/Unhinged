@@ -234,3 +234,30 @@ stations and four line colours, and gains an instrument-panel finish (`web/src/i
 - **Inference modes:** none added.
 - **Next:** the Android screens in the same look.
 
+### 2026-11-20 - notes (9)
+Started the Android app (`android/`): native Kotlin with Jetpack Compose, package `site.hammerlimbo.unhinged`,
+Android Gradle plugin 9.5.1 on Gradle 9.6.1, Kotlin 2.4.21, Compose BOM 2026.11.01, compiled against API 37.2,
+minimum API 26.
+
+- **Ported from the web app** (`android/app/src/main/java/site/hammerlimbo/unhinged/core/`): the rule-based
+  reader, lift and class tables, confirm-sheet logic, week helpers, Insights numbers, Today logic and sample
+  data, with the same record shapes and field names so a session saved on one platform reads on the other.
+- **Decision:** both readers must pass exactly the lines listed in `shared/rules-passing.json` (21 of the 49 in
+  the shared test set). A change that makes one platform read a line differently fails that platform's tests.
+- **Storage:** records behind an interface, kept as files in the app's own storage, with body notes in a separate
+  private store. A test saves a session, reopens from disk and reads it back.
+- **Screens** (`ui/`): theme with the bundled fonts, the route rail and dials drawn on a Canvas, the Log screen
+  with its confirm sheet and editors, History with change, delete and undo, Today, first launch with sample
+  data, and the navigation bar. No Material components; press feedback, cards and buttons are the app's own.
+- **Checked without a phone:** screenshot tests render each screen on the JVM to `android/app/build/shots`. The
+  renders of Log, the editor, Today, History and the welcome match the web app's look.
+- **Not done:** the app has not been installed or run on a phone, so nothing is known yet about frame rate, the
+  keyboard, or touch. Insights on Android is not built.
+- **Tests:** `./gradlew :app:testDebugUnitTest` ran, 53 passed (the shared test set, the ported logic, storage,
+  the Log and app state, and six screen renders). `./gradlew :app:assembleDebug` produced a 13 MB debug app.
+  `npm test` in `web/` ran, 71 passed.
+- **Evidence:** `assets/screens/android-render-log.png` (a render from code, not a phone capture).
+- **Platforms:** Web (Chrome) working without a model; Android building, not yet run on a device.
+- **Inference modes:** none added.
+- **Next:** run it on the two phones; the Firebase project; the first prompt through Firebase AI Logic.
+

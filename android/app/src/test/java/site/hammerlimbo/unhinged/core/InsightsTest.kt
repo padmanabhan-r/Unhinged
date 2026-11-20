@@ -63,6 +63,15 @@ class InsightsTest {
     }
 
     @Test
+    fun fillsEachLinesDialByTheShareOfItsMusclesTrained() {
+        val d = lineDials(week, today, zone)
+        assertEquals(LineDial(13, 2f / 3f), d[Line.PUSH])
+        assertEquals(LineDial(7, 1f), d[Line.PULL])
+        assertEquals(LineDial(8, 0.5f), d[Line.LEGS])
+        assertEquals(LineDial(2, 0f), d[Line.CORE])
+    }
+
+    @Test
     fun countsCalendarDaysSinceEachMuscle() {
         val d = daysSince(
             listOf(session(on(20, 7), "bench 3x8 @62.5"), session(on(19, 23), "squat 5x5 @80"), session(on(10), "curls 3x12 @12, squat 3x5 @70")),

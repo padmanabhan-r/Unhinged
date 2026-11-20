@@ -5,8 +5,10 @@ it back as structured sets. An entry for [#BuildHybridAI 2026](https://firebaseh
 the Firebase AI Logic hybrid inference SDK, which runs prompts on-device when a local model is available and falls
 back to the cloud when it is not.
 
-**Status:** early build. The Log screen of the web app works, with its confirm sheet; no AI model is wired in yet, and the Android app
-has not been started. This README will be replaced with the full project README once the build is further along.
+**Status:** early build. The web app's screens work without a model. The Android app builds, with the Log,
+Today and History screens and first launch written in Kotlin and Compose and rendered to images, but it has not
+been run on a phone yet. No AI model is wired in on either platform. This README will be replaced with the full
+project README once the build is further along.
 
 <img src="assets/screens/web-log.png" width="320" alt="The Log screen: a typed line of gym shorthand drawn as a red route dropping from the Push dial, with three stations, Bench press 60 kg, Overhead press 30 kg and Lateral raise with a guessed 8 kg waiting to be confirmed. Each station has a Change control." />
 
@@ -42,11 +44,23 @@ has not been started. This README will be replaced with the full project README 
 - A shared test set of 49 shorthand lines (`shared/shorthand-cases.json`) scores any reader. The rule-based parser
   reads 21 of them, including every clean line; the rest is the on-device model's job.
 
+## Android, so far
+
+The Android app in `android/` is native Kotlin with Jetpack Compose. The reader, the lift and class tables, the
+confirm-sheet logic, the week's numbers and the sample data are ported from the web app with the same record
+shapes, and both readers are held to one shared list of test lines (`shared/rules-passing.json`). The Log, Today
+and History screens and first launch are built in the same look.
+
+<img src="assets/screens/android-render-log.png" width="300" alt="The Android Log screen rendered from the Compose code: four dials for the week, a red route with Bench press 60 kg, a guessed 8 kg for Lateral raise waiting to be confirmed, and a Pilates class as a long station." />
+
+That image is rendered from the Compose code on a computer by the screenshot tests. It is not a capture from a
+phone, and the app has not been run on one yet.
+
 ## Not built yet
 
 - On-device and cloud inference through Firebase AI Logic, with App Check.
 - Writing tomorrow's session (cloud), voice input and plan import.
-- The Android app.
+- Insights on Android, and everything on Android that needs a real phone to check.
 
 ## Run the web app
 
@@ -57,6 +71,16 @@ cd web
 npm install
 npm run dev     # then open the URL it prints
 npm test        # unit tests: the reader, the confirm sheet, storage
+```
+
+## Build the Android app
+
+Needs a JDK 17 or newer and the Android SDK (Android Studio provides both).
+
+```bash
+cd android
+./gradlew :app:testDebugUnitTest   # unit tests, and screen renders into app/build/shots
+./gradlew :app:assembleDebug       # the debug app, in app/build/outputs/apk/debug
 ```
 
 ## Licence

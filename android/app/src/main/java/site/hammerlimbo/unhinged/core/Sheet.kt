@@ -104,7 +104,8 @@ data class Limits(val min: Double, val max: Double, val step: Double) {
     fun clamp(n: Double): Double = n.coerceIn(min, max)
 }
 
-object LIMITS {
+/** The range and step of each number on the confirm sheet. */
+object Bounds {
     val sets = Limits(1.0, 20.0, 1.0)
     val reps = Limits(1.0, 200.0, 1.0)
     val seconds = Limits(5.0, 3600.0, 5.0)

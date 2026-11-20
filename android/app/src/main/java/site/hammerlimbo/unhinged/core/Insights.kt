@@ -46,6 +46,24 @@ fun setsInRange(sessions: List<Session>, start: LocalDate, end: LocalDate, zone:
     return WeekSets(muscles, lines, other, sets, count)
 }
 
+data class LineDial(val sets: Int, val covered: Float)
+
+/**
+ * For each line's dial: the sets logged on it, and how much of the line was covered, as the share of its
+ * muscles that were trained at least once (Push has three: train two and the ring is two-thirds full).
+ */
+fun lineDials(week: WeekSets): Map<Line, LineDial> = Line.entries.associateWith { line ->
+    val muscles = MUSCLES.getValue(line)
+    val trained = muscles.count { week.muscles.getValue(it) > 0 }
+    LineDial(week.lines.getValue(line), trained.toFloat() / muscles.size)
+}
+
+/** The dials for the week containing [today], or an earlier one with a negative [offset]. */
+fun lineDials(sessions: List<Session>, today: LocalDate, zone: ZoneId, offset: Int = 0): Map<Line, LineDial> {
+    val (start, end) = weekRange(today, offset)
+    return lineDials(setsInRange(sessions, start, end, zone))
+}
+
 /** Whole calendar days since each muscle was last trained: 0 is today, null is never. */
 fun daysSince(sessions: List<Session>, today: LocalDate, zone: ZoneId): Map<Muscle, Int?> {
     val out = Muscle.entries.associateWith<Muscle, Int?> { null }.toMutableMap()

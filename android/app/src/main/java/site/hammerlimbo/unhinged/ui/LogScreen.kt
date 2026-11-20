@@ -1,0 +1,516 @@
+package site.hammerlimbo.unhinged.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import site.hammerlimbo.unhinged.core.ClassBlock
+import site.hammerlimbo.unhinged.core.ClassEdit
+import site.hammerlimbo.unhinged.core.Edit
+import site.hammerlimbo.unhinged.core.Guess
+import site.hammerlimbo.unhinged.core.Bounds
+import site.hammerlimbo.unhinged.core.Limits
+import site.hammerlimbo.unhinged.core.Line
+import site.hammerlimbo.unhinged.core.Question
+import site.hammerlimbo.unhinged.core.Session
+import site.hammerlimbo.unhinged.core.Station
+import site.hammerlimbo.unhinged.core.lastWeightFrom
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+private val DATE = DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)
+
+/**
+ * The Log screen: say what you did, watch it become a route of stations, fix a guess with a tap, save.
+ * The route is the confirm sheet; there is no separate dialog.
+ */
+@Composable
+fun LogScreen(
+    state: LogState,
+    sessions: List<Session>,
+    today: LocalDate,
+    zone: ZoneId,
+    onSave: (Session) -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val lastWeight = remember(sessions) { lastWeightFrom(sessions) }
+    val read = remember(state.words, lastWeight) { state.read(lastWeight) }
+    val items = state.items(read)
+    val line = activeLine(items)
+    val ink = line?.ink ?: Ink.porcelain3
+    val open = items.count { it is SheetItem.Lift && it.question != null }
+    val firstOpen = items.indexOfFirst { it is SheetItem.Lift && it.question != null }
+    val session = state.build(items, read.isNotEmpty())
+    val starting = state.revise != null || state.plan != null
+
+    Column(modifier) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Dials(sessions, line, today, zone)
+
+            if (items.isEmpty() && !starting) {
+                RouteRow(ink, Stop.ORIGIN, minHeight = 150.dp) {
+                    Column(Modifier.padding(top = 12.dp)) {
+                        state.saved?.let { s ->
+                            SlideIn { BasicText("Saved. ${savedSummary(s)} on the ${s.line.label} line.", Modifier.padding(bottom = 10.dp), style = Type.bodyBright.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.W700)) }
+                        }
+                        BasicText("Type what you did, the way you would text it.", style = Type.body)
+                        BasicText("bench 4x8 @60, ohp 3x10 @30", style = Type.words)
+                        BasicText("pilates 50 min", style = Type.words)
+                    }
+                }
+            }
+
+            state.revise?.let { r ->
+                val day = Instant.parse(r.at).atZone(zone).toLocalDate().format(DATE)
+                StartPlate(ink, "Changing $day", r.words.ifEmpty { null }, italic = true, onCancel)
+            }
+            if (state.plan != null) StartPlate(ink, "Suggested session", "Change anything that went differently, then save.", italic = false, onCancel)
+
+            if (read.isNotEmpty()) {
+                RouteRow(ink, if (starting) Stop.PASS else Stop.ORIGIN) {
+                    Column(Modifier.padding(bottom = 12.dp).fillMaxWidth().card().padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 12.dp)) {
+                        Label(if (starting) "You added" else "You typed")
+                        VSpace(3.dp)
+                        BasicText(state.words.trim(), style = Type.words)
+                    }
+                }
+                RouteRow(ink, Stop.PASS) {
+                    Row(Modifier.padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.phone, Ink.porcelain2, 16.dp, stroke = 2f)
+                        HSpace(6.dp)
+                        Label("Read on this phone")
+                    }
+                }
+            } else if (!starting && items.isNotEmpty()) {
+                RouteRow(ink, Stop.ORIGIN) { Label("Entered by hand", Modifier.padding(start = 26.dp, top = 17.dp, bottom = 14.dp)) }
+            }
+
+            items.forEachIndexed { i, item ->
+                val dashed = firstOpen != -1 && i >= firstOpen
+                val isEditing = state.editing?.first == item.key
+                key(item.key) {
+                    when (item) {
+                        is SheetItem.Lift -> LiftRow(item, ink, dashed, if (isEditing) state.editing?.second else null, state)
+                        is SheetItem.Class -> ClassRow(item, ink, dashed, isEditing, state)
+                    }
+                }
+            }
+
+            RouteRow(ink, if (items.isEmpty() && !starting) Stop.NONE else Stop.PASS, dashed = firstOpen != -1) {
+                AddButtons(Modifier.padding(top = 4.dp, bottom = 18.dp), onLift = { state.addByHand(false) }, onClass = { state.addByHand(true) })
+            }
+        }
+
+        Column(Modifier.fillMaxWidth().background(Ink.dock).topRule().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            WordsField(state.words, if (starting) "Add to this session" else "Say what you did") {
+                state.words = it
+                state.saved = null
+            }
+            SavePlate(
+                (if (state.revise != null) "Save changes" else "Save session") + if (open > 0) ", $open to check" else "",
+                Modifier.fillMaxWidth(),
+                enabled = session != null,
+            ) {
+                session?.let {
+                    onSave(it)
+                    state.clearAfterSave(it)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StartPlate(ink: Color, label: String, text: String?, italic: Boolean, onCancel: () -> Unit) {
+    RouteRow(ink, Stop.ORIGIN) {
+        Row(Modifier.padding(bottom = 12.dp).fillMaxWidth().card().padding(start = 14.dp, top = 6.dp, bottom = 10.dp, end = 4.dp)) {
+            Column(Modifier.weight(1f).padding(top = 6.dp)) {
+                Label(label)
+                if (text != null) {
+                    VSpace(3.dp)
+                    BasicText(text, style = if (italic) Type.words else Type.bodyBright.copy(lineHeight = Type.words.lineHeight))
+                }
+            }
+            TextAction("Cancel", onClick = onCancel)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AddButtons(modifier: Modifier, onLift: () -> Unit, onClass: () -> Unit) {
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for ((text, action) in listOf("Add a lift" to onLift, "Add a class" to onClass)) {
+            Row(
+                Modifier.press(onClick = action).height(48.dp).dashedBorder(Ink.ruleLift, 12.dp).padding(start = 12.dp, end = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.plus, Ink.porcelain2, 18.dp, stroke = 3.2f, cap = androidx.compose.ui.graphics.StrokeCap.Square)
+                HSpace(8.dp)
+                BasicText(caps(text), style = Type.button.copy(color = Ink.porcelain2))
+            }
+        }
+    }
+}
+
+/* ------------------------------------------------------------ one lift */
+
+@Composable
+private fun LiftRow(item: SheetItem.Lift, ink: Color, dashed: Boolean, editing: Field?, state: LogState) {
+    val s = item.shown
+    val q = if (editing != null) null else item.question
+    val kgOpen = q == Question.KG_GUESS || q == Question.KG_MISSING
+    RouteRow(ink, if (q != null || s.name.isEmpty()) Stop.OPEN else Stop.STATION, dashed = dashed, ticks = if (s.name.isEmpty()) 0 else s.sets) {
+        if (editing != null) {
+            LiftEditor(s, item.edit, editing, onPatch = { state.patch(item.key, it) }, onDone = { state.closeLift(item, it) }, onRemove = {
+                state.patch(item.key) { it.copy(removed = true) }
+                state.editing = null
+            })
+            return@RouteRow
+        }
+        SlideIn {
+            Column(Modifier.padding(bottom = 18.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    BasicText(s.name, Modifier.weight(1f).press(label = "${s.name}, change the lift", sink = 0.99f) { state.editing = item.key to Field.NAME }, style = Type.name)
+                    Row(
+                        Modifier.press(label = if (s.kg == null) "No weight, set one" else "${fmtKg(s.kg)} kilos, change the weight") { state.editing = item.key to Field.KG },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (q == Question.KG_GUESS) { Label("Guess"); HSpace(8.dp) }
+                        if (s.kg == null) Label(if (kgOpen) "No weight" else "Bodyweight")
+                        else Weight(s.kg, guessed = q == Question.KG_GUESS)
+                    }
+                }
+                Row(Modifier.height(30.dp), verticalAlignment = Alignment.CenterVertically) {
+                    BasicText(fmtWork(s.sets, s.reps, s.seconds), Modifier.press(label = "${fmtWork(s.sets, s.reps, s.seconds)}, change sets and reps") { state.editing = item.key to Field.SETS }, style = Type.work)
+                    HSpace(8.dp)
+                    Label(item.byHand?.label ?: if (s.seconds != null) "Sets × hold" else "Sets × reps", Modifier.weight(1f))
+                    TextAction("Change", Modifier.padding(end = 0.dp)) { state.editing = item.key to Field.NAME }
+                }
+                if (kgOpen) {
+                    WeightNotice(
+                        s.kg,
+                        onYes = { state.patch(item.key) { it.copy(kgChecked = true) } },
+                        onChange = { state.editing = item.key to Field.KG },
+                        onNone = { state.patch(item.key) { it.copy(kgSet = true, kg = null, kgChecked = true) } },
+                    )
+                }
+                if (q == Question.LIFT) {
+                    Notice {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            BasicText(buildAnnotatedString {
+                                withStyle(SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.W800)) { append(s.name) }
+                                append(" is new. Which line?")
+                            }, style = Type.bodyBright.copy(fontSize = Type.small.fontSize * 1.07f, lineHeight = Type.small.lineHeight))
+                            LinePicker(null) { line -> state.patch(item.key) { it.copy(line = line) } }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Weight(kg: Double, guessed: Boolean) {
+    val text = buildAnnotatedString {
+        append(fmtKg(kg))
+        withStyle(SpanStyle(fontSize = Type.label.fontSize, letterSpacing = Type.label.letterSpacing, fontWeight = Type.label.fontWeight, color = Ink.porcelain2)) { append(" KG") }
+    }
+    BasicText(text, if (guessed) Modifier.dashedBorder(Ink.porcelain, 8.dp).padding(start = 8.dp, end = 8.dp, top = 2.dp) else Modifier, style = Type.kg)
+}
+
+/** A raised notice on the route: a question, and the buttons that answer it. */
+@Composable
+private fun Notice(content: @Composable () -> Unit) {
+    SlideIn(delayMs = 80, modifier = Modifier.padding(top = 12.dp)) {
+        Box(Modifier.fillMaxWidth().card(Ink.lift, Ink.ruleLift).padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)) { content() }
+    }
+}
+
+@Composable
+private fun WeightNotice(kg: Double?, onYes: () -> Unit, onChange: () -> Unit, onNone: () -> Unit) {
+    Notice {
+        Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (kg == null) {
+                BasicText("No weight typed.", Modifier.weight(1f), style = Type.bodyBright.copy(fontSize = Type.small.fontSize * 1.07f, lineHeight = Type.small.lineHeight))
+                Btn("None", onClick = onNone)
+                HSpace(8.dp)
+                Btn("Set", filled = true, onClick = onChange)
+            } else {
+                Column(Modifier.weight(1f)) {
+                    BasicText(buildAnnotatedString {
+                        append(fmtKg(kg))
+                        withStyle(SpanStyle(fontSize = Type.label.fontSize, letterSpacing = Type.label.letterSpacing, fontWeight = Type.label.fontWeight, color = Ink.porcelain2)) { append(" KG,") }
+                    }, style = Type.work)
+                    BasicText("like last time?", style = Type.bodyBright.copy(fontSize = Type.small.fontSize * 1.07f, lineHeight = Type.small.lineHeight))
+                }
+                Btn("Yes", filled = true, onClick = onYes)
+                HSpace(8.dp)
+                Btn("Change", onClick = onChange)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LinePicker(value: Line?, onPick: (Line) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(end = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (line in Line.entries) {
+            val on = line == value
+            Column(
+                Modifier.weight(1f).press(label = "${line.label} line") { onPick(line) }.height(48.dp).clip(ControlShape)
+                    .background(if (on) Ink.lift else Ink.well)
+                    .border(if (on) 2.dp else 1.dp, if (on) Ink.porcelain else Ink.ruleLift, ControlShape)
+                    .padding(start = 8.dp, end = 8.dp, top = 9.dp),
+            ) {
+                Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(line.ink))
+                VSpace(5.dp)
+                BasicText(line.label, style = Type.row.copy(fontSize = Type.small.fontSize * 1.07f, lineHeight = Type.small.lineHeight))
+            }
+        }
+    }
+}
+
+/* -------------------------------------------------------------- editor */
+
+@Composable
+private fun EditorPlate(content: @Composable () -> Unit) {
+    SlideIn(Modifier.padding(bottom = 18.dp)) {
+        Column(Modifier.fillMaxWidth().card(Ink.lift, Ink.ruleLift).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
+    }
+}
+
+@Composable
+private fun SlideIn(modifier: Modifier, content: @Composable () -> Unit) = SlideIn(0, modifier, content)
+
+@Composable
+private fun NameField(label: String, value: String, placeholder: String, focus: Boolean, onChange: (String) -> Unit, onDone: () -> Unit) {
+    val requester = remember { FocusRequester() }
+    if (focus) LaunchedEffect(Unit) { runCatching { requester.requestFocus() } }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Label(label)
+        BasicTextField(
+            value, onChange,
+            Modifier.fillMaxWidth().focusRequester(requester).height(48.dp).clip(ControlShape).background(Ink.well).border(1.dp, Ink.ruleLift, ControlShape),
+            textStyle = Type.nameField, singleLine = true, cursorBrush = SolidColor(Ink.push),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onDone() }),
+            decorationBox = { inner ->
+                Box(Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
+                    if (value.isEmpty()) BasicText(placeholder, style = Type.nameField.copy(color = Ink.porcelain2, fontWeight = androidx.compose.ui.text.font.FontWeight.W600))
+                    inner()
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun EditorRow(label: @Composable () -> Unit, control: @Composable () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) { label() }
+        control()
+    }
+}
+
+@Composable
+private fun LiftEditor(s: Station, edit: Edit?, focus: Field, onPatch: ((Edit) -> Edit) -> Unit, onDone: (String) -> Unit, onRemove: () -> Unit) {
+    var name by remember { mutableStateOf(s.name) }
+    val timed = s.seconds != null
+    val unknown = Guess.LIFT in s.guess || (s.name.isNotEmpty() && edit?.line != null)
+    fun commit() {
+        val typed = name.trim()
+        if (typed.isNotEmpty() && !typed.equals(s.name, ignoreCase = true)) onPatch { it.copy(name = typed, line = null) }
+    }
+    EditorPlate {
+        NameField("Lift", name, "Which lift?", focus == Field.NAME && s.name.isEmpty(), { name = it }) { commit(); onDone(name.trim()) }
+        if (unknown && s.name.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Label("Line")
+                LinePicker(edit?.line) { line -> onPatch { it.copy(line = line) } }
+            }
+        }
+        EditorRow({ Label("Sets") }) { Stepper("sets", s.sets.toDouble(), Bounds.sets) { n -> onPatch { it.copy(sets = (n ?: 1.0).toInt()) } } }
+        EditorRow({
+            UnitPick(timed, onReps = { onPatch { it.copy(workSet = true, seconds = null, reps = s.reps ?: 10) } }, onTime = { onPatch { it.copy(workSet = true, seconds = s.seconds ?: 30, reps = null) } })
+        }) {
+            if (timed) Stepper("seconds", s.seconds!!.toDouble(), Bounds.seconds) { n -> onPatch { it.copy(workSet = true, seconds = (n ?: 30.0).toInt(), reps = null) } }
+            else Stepper("reps", (s.reps ?: 1).toDouble(), Bounds.reps) { n -> onPatch { it.copy(workSet = true, reps = (n ?: 1.0).toInt(), seconds = null) } }
+        }
+        EditorRow({ Label("Weight kg") }) { Stepper("weight in kilos", s.kg, Bounds.kg, empty = "none", decimal = true) { n -> onPatch { it.copy(kgSet = true, kg = n) } } }
+        Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Btn("Remove", onClick = onRemove)
+            Btn("Done", filled = true, minWidth = 112.dp) { commit(); onDone(name.trim()) }
+        }
+    }
+}
+
+@Composable
+private fun UnitPick(timed: Boolean, onReps: () -> Unit, onTime: () -> Unit) {
+    Row(Modifier.clip(ControlShape).background(Ink.well).border(1.dp, Ink.ruleLift, ControlShape).padding(2.dp)) {
+        for ((text, on, action) in listOf(Triple("Reps", !timed, onReps), Triple("Time", timed, onTime))) {
+            Box(
+                Modifier.press(label = "Count $text") { action() }.height(32.dp).clip(RoundedCornerShape(9.dp)).background(if (on) Ink.porcelain else Color.Transparent).padding(horizontal = 9.dp),
+                contentAlignment = Alignment.Center,
+            ) { BasicText(caps(text), style = Type.label.copy(color = if (on) Ink.ground else Ink.porcelain2)) }
+        }
+    }
+}
+
+@Composable
+private fun Stepper(label: String, value: Double?, limits: Limits, empty: String? = null, decimal: Boolean = false, onSet: (Double?) -> Unit) {
+    var text by remember { mutableStateOf<String?>(null) }
+    val shown = text ?: value?.let(::fmtKg) ?: ""
+    fun nudge(dir: Int) {
+        text = null
+        onSet(limits.clamp((value ?: 0.0) + dir * limits.step))
+    }
+    Row(Modifier.height(48.dp).clip(ControlShape).background(Ink.well).border(1.dp, Ink.ruleLift, ControlShape)) {
+        Box(Modifier.press(enabled = value != null && value > limits.min, label = "Less $label") { nudge(-1) }.width(46.dp).height(48.dp), contentAlignment = Alignment.Center) {
+            Icon(Icons.minus, Ink.porcelain, 18.dp, stroke = 3.2f, cap = androidx.compose.ui.graphics.StrokeCap.Square)
+        }
+        Box(Modifier.width(1.dp).height(48.dp).background(Ink.ruleLift))
+        BasicTextField(
+            shown,
+            { raw ->
+                val t = raw.replace(',', '.').filter { it.isDigit() || it == '.' }.take(6)
+                text = t
+                if (t.isBlank()) { if (empty != null) onSet(null) }
+                else t.toDoubleOrNull()?.let { n -> onSet(limits.clamp(if (decimal) n else Math.round(n).toDouble())) }
+            },
+            Modifier.width(60.dp).height(48.dp).semantics { contentDescription = label },
+            textStyle = Type.stepper.copy(textAlign = TextAlign.Center), singleLine = true, cursorBrush = SolidColor(Ink.push),
+            keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number, imeAction = ImeAction.Done),
+            decorationBox = { inner ->
+                Box(contentAlignment = Alignment.Center) {
+                    if (shown.isEmpty() && empty != null) BasicText(caps(empty), style = Type.label)
+                    inner()
+                }
+            },
+        )
+        Box(Modifier.width(1.dp).height(48.dp).background(Ink.ruleLift))
+        Box(Modifier.press(enabled = value == null || value < limits.max, label = "More $label") { nudge(1) }.width(46.dp).height(48.dp), contentAlignment = Alignment.Center) {
+            Icon(Icons.plus, Ink.porcelain, 18.dp, stroke = 3.2f, cap = androidx.compose.ui.graphics.StrokeCap.Square)
+        }
+    }
+}
+
+/* ------------------------------------------------------------ one class */
+
+@Composable
+private fun ClassRow(item: SheetItem.Class, ink: Color, dashed: Boolean, editing: Boolean, state: LogState) {
+    val c = item.shown
+    RouteRow(ink, if (c.name.isEmpty()) Stop.OPEN else Stop.CLASS, dashed = dashed) {
+        if (editing) {
+            ClassEditor(c, onPatch = { state.patchClass(item.key, it) }, onDone = { state.closeClass(item, it) }, onRemove = {
+                state.patchClass(item.key) { it.copy(removed = true) }
+                state.editing = null
+            })
+            return@RouteRow
+        }
+        SlideIn {
+            Column(Modifier.padding(bottom = 18.dp).heightIn(min = 56.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    BasicText(c.name, Modifier.weight(1f).press(label = "${c.name}, change the class", sink = 0.99f) { state.editing = item.key to Field.NAME }, style = Type.name)
+                    BasicText(buildAnnotatedString {
+                        append("${c.minutes}")
+                        withStyle(SpanStyle(fontSize = Type.label.fontSize, letterSpacing = Type.label.letterSpacing, fontWeight = Type.label.fontWeight, color = Ink.porcelain2)) { append(" MIN") }
+                    }, Modifier.press(label = "${c.minutes} minutes, change the time") { state.editing = item.key to Field.NAME }, style = Type.kg)
+                }
+                Row(Modifier.height(30.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Label(item.byHand?.label ?: "Class on the ${c.line.label} line", Modifier.weight(1f))
+                    TextAction("Change") { state.editing = item.key to Field.NAME }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ClassEditor(c: ClassBlock, onPatch: ((ClassEdit) -> ClassEdit) -> Unit, onDone: (String) -> Unit, onRemove: () -> Unit) {
+    var name by remember { mutableStateOf(c.name) }
+    fun commit() {
+        val typed = name.trim()
+        if (typed.isNotEmpty() && !typed.equals(c.name, ignoreCase = true)) onPatch { it.copy(name = typed) }
+    }
+    EditorPlate {
+        NameField("Class", name, "Which class?", c.name.isEmpty(), { name = it }) { commit(); onDone(name.trim()) }
+        EditorRow({ Label("Minutes") }) { Stepper("minutes", c.minutes.toDouble(), Bounds.minutes) { n -> onPatch { it.copy(minutes = (n ?: 45.0).toInt()) } } }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Label("Line")
+            LinePicker(c.line) { line -> onPatch { it.copy(line = line) } }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Btn("Remove", onClick = onRemove)
+            Btn("Done", filled = true, minWidth = 112.dp) { commit(); onDone(name.trim()) }
+        }
+    }
+}
+
+/* ----------------------------------------------------------------- dock */
+
+@Composable
+fun WordsField(value: String, placeholder: String, onChange: (String) -> Unit) {
+    BasicTextField(
+        value, onChange,
+        Modifier.fillMaxWidth().heightIn(min = 56.dp, max = 120.dp).clip(CardShape).background(Ink.well).border(1.dp, Ink.ruleLift, CardShape),
+        textStyle = Type.field, cursorBrush = SolidColor(Ink.push),
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
+        decorationBox = { inner ->
+            Box(Modifier.padding(16.dp), contentAlignment = Alignment.CenterStart) {
+                if (value.isEmpty()) BasicText(placeholder, style = Type.field.copy(color = Ink.porcelain2))
+                inner()
+            }
+        },
+    )
+}
+
+/** A hairline along the top edge, separating the dock and the navigation from the screen. */
+fun Modifier.topRule(): Modifier = this.drawBehind { drawRect(Ink.rule, size = Size(size.width, 1.dp.toPx())) }
