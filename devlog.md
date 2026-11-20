@@ -13,9 +13,9 @@
 - **Hosting:** Firebase Hosting, https://unhinged-log.web.app
 - **Auth:** none
 - **External services:** Firebase (App Check, AI Logic enabled)
-- **AI models (product):** none
+- **AI models (product):** `gemini-3.5-flash-lite` in the cloud through Firebase AI Logic; the device's built-in model where available (Chrome's built-in model on the web, the phone's AICore model on Android)
 - **Platforms:** planned: Web (Chrome) and Android
-- **Firebase AI Logic features used:** none yet
+- **Firebase AI Logic features used:** hybrid inference (PREFER_ON_DEVICE), App Check enforcement
 - **On-device and cloud models:** none yet
 - **Started:** 2026-11-18T09:49:15+05:30
 - **Last updated:** 2026-11-20T10:40:00+05:30
@@ -365,4 +365,26 @@ Deployed the web app to Firebase Hosting on the no-cost plan: https://unhinged-l
   files under `/assets/` are cached for a year.
 - **Firebase products wired in:** App Check, Hosting.
 - **Next:** the first prompt through Firebase AI Logic on both platforms, with the on-device or cloud badge.
+
+### 2026-11-20 - notes (16)
+First prompts through Firebase AI Logic on both platforms (`web/src/lib/ai.ts`, `web/src/screens/AiCheck.tsx`,
+`android/app/src/main/java/site/hammerlimbo/unhinged/ai/ReadingModel.kt`, `ui/AiCheckScreen.kt`).
+
+- **Inference mode:** one reading model per platform, PREFER_ON_DEVICE, with `gemini-3.5-flash-lite` (free tier)
+  as the cloud fallback and a 200-token cap. On Android the on-device option is STABLE, with PREVIEW behind a flag
+  for phones that offer the newest model.
+- **Built:** a "Where the reading happens" check opened from a button in the header: whether this device can read
+  on its own, the one-time model download started by a tap (Chrome refuses to start one otherwise), and one prompt
+  with a badge saying whether the device or the cloud answered, and the time taken. On the web the download runs
+  in the background and the cloud answers meanwhile; the first version waited for the download, which on a
+  multi-gigabyte model meant no answer at all.
+- **Measured** (field notes): Chrome on the Mac, cloud while the on-device model downloads, 2,285 ms. OnePlus 11R,
+  which has no on-device model: the SDK logged "On-device model is not available" and the cloud answered,
+  3,395 ms. Both answers correct.
+- **Found:** this OnePlus holds every install from a computer on its own "Continue installation" screen, which is
+  why earlier installs looked stuck.
+- **Not done:** the on-device answer in Chrome; the model was still downloading. Disk space fell to 16 GB during
+  the download, under Chrome's 22 GB minimum, and was freed by clearing the build tool's download cache.
+- **Tests:** `npm test` in `web/` ran, 76 passed. `./gradlew :app:testDebugUnitTest` ran, 60 passed. The web app was
+  redeployed to https://unhinged-log.web.app with the check.
 
