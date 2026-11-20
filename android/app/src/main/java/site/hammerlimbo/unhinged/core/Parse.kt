@@ -34,22 +34,21 @@ private fun readLift(source: String, lastWeight: LastWeight): Station? {
     val w = WEIGHT.find(rest)
     val label = (if (w != null) rest.replaceRange(w.range, " ") else rest).replace(NOT_LETTERS, " ").trim()
     if (label.isEmpty()) return null
-    val (info, known) = findLift(label)
+    val info = findLift(label).info
     val guess = mutableListOf<Guess>()
     var kg: Double? = w?.let { (it.groupValues[1].ifEmpty { it.groupValues[2] }).toDouble() }
     if (kg == null) {
         kg = lastWeight(info.name)
         if (kg != null) guess += Guess.KG
     }
-    if (!known) guess += Guess.LIFT
     return Station(
-        source = source, name = info.name, line = info.line,
+        source = source, name = info.name, group = info.group,
         sets = sr.groupValues[1].toInt(), reps = sr.groupValues[2].toInt(), seconds = null, kg = kg, guess = guess,
     )
 }
 
-/** A class or other timed block: a name and how long, with no sets. "pilates 50 min", "ran 5k in 28 min". */
-private fun readClass(source: String): ClassBlock? {
+/** A stretch of time with no sets: a name and how long. "pilates 50 min", "ran 5k in 28 min", "badminton 1 hr". */
+private fun readClass(source: String, learned: Learned): ClassBlock? {
     val d = DURATION.find(source) ?: return null
     val hours = d.groupValues[2].startsWith("h", ignoreCase = true)
     val minutes = (d.groupValues[1].toDouble() * (if (hours) 60 else 1)).roundToInt()
@@ -61,8 +60,8 @@ private fun readClass(source: String): ClassBlock? {
         .replace(SPACES, " ")
         .trim()
     if (label.isEmpty() || REST.matches(label)) return null
-    val info = findClass(label).info
-    return ClassBlock(source = source, name = info.name, minutes = minutes, line = info.line)
+    val (info, known) = findClass(label, learned)
+    return ClassBlock(source = source, name = info.name, minutes = minutes, line = info.line, unsure = !known)
 }
 
 /**
@@ -70,7 +69,7 @@ private fun readClass(source: String): ClassBlock? {
  * This is the instant path and the fallback when no model is available. Anything it has to
  * assume is listed in a station's `guess` so the interface can flag it.
  */
-fun readLine(text: String, lastWeight: LastWeight = { null }): List<Read> {
+fun readLine(text: String, lastWeight: LastWeight = { null }, learned: Learned = emptyMap()): List<Read> {
     val out = mutableListOf<Read>()
     for (part in text.split(SEPARATORS)) {
         val source = part.trim()
@@ -80,7 +79,7 @@ fun readLine(text: String, lastWeight: LastWeight = { null }): List<Read> {
             out += Read.Lift(station)
             continue
         }
-        readClass(source)?.let { out += Read.Class(it) }
+        readClass(source, learned)?.let { out += Read.Class(it) }
     }
     return out
 }
@@ -89,15 +88,18 @@ fun readLine(text: String, lastWeight: LastWeight = { null }): List<Read> {
 fun readShorthand(text: String, lastWeight: LastWeight = { null }): List<Station> =
     readLine(text, lastWeight).filterIsInstance<Read.Lift>().map { it.station }
 
-/** The line a session rides on: the one most of its sets belong to, or its longest class when there are no lifts. */
+/**
+ * The line a session rides on. A session with lifts is a Strength session, unless the time spent on
+ * another line clearly outweighs them (more than three minutes for every set). With no lifts it is the
+ * line with the most minutes.
+ */
 fun sessionLine(stations: List<Station>, classes: List<ClassBlock> = emptyList()): Line {
-    if (stations.isEmpty() && classes.isNotEmpty()) {
-        return classes.reduce { a, b -> if (b.minutes > a.minutes) b else a }.line
-    }
-    val count = LinkedHashMap<Line, Int>()
-    for (s in stations) count[s.line] = (count[s.line] ?: 0) + s.sets
-    var best = Line.PUSH
-    var n = -1
-    for ((line, c) in count) if (c > n) { best = line; n = c }
+    val minutes = LinkedHashMap<Line, Int>()
+    for (c in classes) minutes[c.line] = (minutes[c.line] ?: 0) + c.minutes
+    var best = Line.STRENGTH
+    var most = -1
+    for ((line, m) in minutes) if (m > most) { best = line; most = m }
+    val sets = stations.sumOf { it.sets }
+    if (sets > 0 && (best == Line.STRENGTH || most <= sets * 3)) return Line.STRENGTH
     return best
 }

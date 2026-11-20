@@ -22,6 +22,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         storage = localStorage(FileTextStore(File(app.filesDir, "records"))),
         welcomed = prefs.getBoolean("welcomed", false),
         onWelcomed = { prefs.edit().putBoolean("welcomed", true).apply() },
+        notes = FileTextStore(File(app.filesDir, "notes")),
     )
 }
 

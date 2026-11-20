@@ -19,7 +19,7 @@ class LogStateTest {
     private val zone = ZoneId.of("Asia/Kolkata")
     private val today = LocalDate.of(2026, 11, 20)
 
-    private fun LogState.sheet(last: Map<String, Double> = emptyMap()) = read { last[it] }.let { it to items(it) }
+    private fun LogState.sheet(last: Map<String, Double> = emptyMap()) = read({ last[it] }).let { it to items(it) }
 
     @Test
     fun turnsTypedWordsIntoASessionReadByTheRules() {
@@ -29,7 +29,9 @@ class LogStateTest {
         assertEquals(listOf("Bench press"), s.stations.map { it.name })
         assertEquals(listOf("Pilates"), s.classes.map { it.name })
         assertEquals(ReadBy.RULES, s.readBy)
-        assertEquals(Line.PUSH, s.line)
+        // Fifty minutes of Pilates outweighs four sets, so the session rides the Mobility line.
+        assertEquals(Line.MOBILITY, s.line)
+        assertEquals(Line.MOBILITY, s.classes.single().line)
     }
 
     @Test
@@ -88,7 +90,7 @@ class LogStateTest {
 
     @Test
     fun changingASavedSessionKeepsItsIdAndAddsNewWords() {
-        val saved = Session("s1", "2026-11-18T12:00:00Z", "bench 4x8 @60", Line.PUSH, readShorthand("bench 4x8 @60"))
+        val saved = Session("s1", "2026-11-18T12:00:00Z", "bench 4x8 @60", Line.STRENGTH, readShorthand("bench 4x8 @60"))
         val log = LogState(revise = saved).apply { words = "dips 3x10" }
         val (read, items) = log.sheet()
         val s = log.build(items, read.isNotEmpty())!!
@@ -98,13 +100,30 @@ class LogStateTest {
     }
 
     @Test
+    fun asksOnceWhichLineAnUnknownActivityIsOnAndRemembers() {
+        val app = AppState(localStorage(MemoryTextStore()), welcomed = true)
+        app.log.words = "aerial hoop 40 min"
+        val first = app.log.items(app.log.read({ null }, app.learned), app.learned).single() as SheetItem.Class
+        assertTrue(first.asking)
+        app.log.patchClass(first.key) { it.copy(line = Line.MOBILITY) }
+        app.learn(first.shown.name, Line.MOBILITY)
+        val settled = app.log.items(app.log.read({ null }, app.learned), app.learned).single() as SheetItem.Class
+        assertEquals(false to Line.MOBILITY, settled.asking to settled.shown.line)
+
+        // The next time it is typed, it is not asked about.
+        val next = LogState().apply { words = "aerial hoop 30 min" }
+        val again = next.items(next.read({ null }, app.learned), app.learned).single() as SheetItem.Class
+        assertEquals(false to Line.MOBILITY, again.asking to again.shown.line)
+    }
+
+    @Test
     fun theAppSavesRevisesStartsAPlanAndClearsSampleData() {
         val storage = localStorage(MemoryTextStore())
         val app = AppState(storage, welcomed = false)
         app.enter(withSample = true, today, zone)
         assertTrue(app.welcomed)
         assertEquals(Tab.TODAY, app.tab)
-        assertEquals(8, storage.sessions.items.value.size)
+        assertEquals(9, storage.sessions.items.value.size)
 
         // Start the sample suggestion and save it as done.
         val suggestion = storage.suggestions.items.value.single()
@@ -113,7 +132,7 @@ class LogStateTest {
         val (read, items) = app.log.sheet()
         assertEquals(4, items.size)
         app.save(app.log.build(items, read.isNotEmpty())!!)
-        assertEquals(9, storage.sessions.items.value.size)
+        assertEquals(10, storage.sessions.items.value.size)
         assertNull(app.log.plan)
 
         // Change that session; it is replaced, not duplicated.
@@ -122,7 +141,7 @@ class LogStateTest {
         app.log.words = "curls 3x12 @12"
         val (r2, i2) = app.log.sheet()
         app.save(app.log.build(i2, r2.isNotEmpty())!!)
-        assertEquals(9, storage.sessions.items.value.size)
+        assertEquals(10, storage.sessions.items.value.size)
         assertEquals(5, storage.sessions.items.value.last().stations.size)
         assertEquals(Tab.HISTORY, app.tab)
         assertEquals("Changes saved.", app.status)

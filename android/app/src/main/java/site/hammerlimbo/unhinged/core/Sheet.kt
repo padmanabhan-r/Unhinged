@@ -6,8 +6,6 @@ package site.hammerlimbo.unhinged.core
  */
 data class Edit(
     val name: String? = null,
-    /** A line chosen by hand for a lift the table does not know. */
-    val line: Line? = null,
     val sets: Int? = null,
     /** True once the user has chosen reps or a timed hold themselves; [reps] and [seconds] then apply. */
     val workSet: Boolean = false,
@@ -25,18 +23,13 @@ data class Edit(
 fun applyEdit(read: Station, e: Edit?): Station {
     if (e == null) return read
     var name = read.name
-    var line = read.line
+    var group = read.group
     var guess = read.guess
 
     if (!e.name.isNullOrBlank()) {
-        val (info, known) = findLift(e.name)
+        val info = findLift(e.name).info
         name = info.name
-        guess = guess - Guess.LIFT
-        if (known) line = info.line else guess = guess + Guess.LIFT
-    }
-    if (e.line != null) {
-        line = e.line
-        guess = guess - Guess.LIFT
+        group = info.group
     }
 
     val kg = if (e.kgSet) e.kg else read.kg
@@ -47,7 +40,7 @@ fun applyEdit(read: Station, e: Edit?): Station {
 
     return read.copy(
         name = name,
-        line = line,
+        group = group,
         sets = e.sets ?: read.sets,
         // A station counts reps or holds for seconds, never both.
         reps = if (seconds != null) null else (reps ?: 1),
@@ -57,22 +50,21 @@ fun applyEdit(read: Station, e: Edit?): Station {
     )
 }
 
-enum class Question { KG_GUESS, KG_MISSING, LIFT }
+enum class Question { KG_GUESS, KG_MISSING }
 
 /** Why a station still needs a glance, or null when it does not. */
 fun openQuestion(shown: Station, e: Edit?): Question? {
     if (Guess.KG in shown.guess) return Question.KG_GUESS
     if (shown.kg == null && e?.kgChecked != true && e?.kgSet != true && !isBodyweight(shown.name)) return Question.KG_MISSING
-    if (Guess.LIFT in shown.guess) return Question.LIFT
     return null
 }
 
 /** True when the user changed what was read, as opposed to only confirming it. */
 fun changedByHand(e: Edit?): Boolean =
-    e != null && (e.name != null || e.line != null || e.sets != null || e.workSet || e.kgSet)
+    e != null && (e.name != null || e.sets != null || e.workSet || e.kgSet)
 
 /** A blank station for a lift added by hand. */
-fun blankStation() = Station(source = "", name = "", line = Line.CORE, sets = 3, reps = 10, seconds = null, kg = null)
+fun blankStation() = Station(source = "", name = "", group = null, sets = 3, reps = 10, seconds = null, kg = null)
 
 /** What the user changed on a class block of the confirm sheet. */
 data class ClassEdit(
@@ -82,23 +74,32 @@ data class ClassEdit(
     val removed: Boolean = false,
 )
 
-/** A class as read, with the user's changes laid over it. A known class name brings its own line. */
-fun applyClassEdit(read: ClassBlock, e: ClassEdit?): ClassBlock {
+/**
+ * An activity as read, with the user's changes laid over it. A name the app knows brings its own line;
+ * a line picked by hand always wins, and settles a name the app was unsure of.
+ */
+fun applyClassEdit(read: ClassBlock, e: ClassEdit?, learned: Learned = emptyMap()): ClassBlock {
     if (e == null) return read
     var name = read.name
     var line = read.line
+    var unsure = read.unsure
     if (!e.name.isNullOrBlank()) {
-        val (info, known) = findClass(e.name)
+        val (info, known) = findClass(e.name, learned)
         name = info.name
-        if (known) line = info.line
+        line = info.line
+        unsure = !known
     }
-    return read.copy(name = name, line = e.line ?: line, minutes = e.minutes ?: read.minutes)
+    if (e.line != null) {
+        line = e.line
+        unsure = false
+    }
+    return read.copy(name = name, line = line, unsure = unsure, minutes = e.minutes ?: read.minutes)
 }
 
 fun classChangedByHand(e: ClassEdit?): Boolean = e != null && (e.name != null || e.minutes != null || e.line != null)
 
 /** A blank class for one added by hand. */
-fun blankClass() = ClassBlock(source = "", name = "", minutes = 45, line = Line.CORE)
+fun blankClass() = ClassBlock(source = "", name = "", minutes = 45, line = Line.CARDIO)
 
 data class Limits(val min: Double, val max: Double, val step: Double) {
     fun clamp(n: Double): Double = n.coerceIn(min, max)

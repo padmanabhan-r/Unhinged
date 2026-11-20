@@ -134,7 +134,7 @@ private fun SessionCard(s: Session, zone: ZoneId, onEdit: () -> Unit, onDelete: 
         for (st in s.stations) {
             ListRow(st.name, fmtWork(st.sets, st.reps, st.seconds), if (st.kg == null) "bodyweight" else "${fmtKg(st.kg)} kg", numberMiddle = true)
         }
-        for (c in s.classes) ListRow(c.name, "CLASS", fmtMinutes(c.minutes), numberMiddle = false)
+        for (c in s.classes) ListRow(c.name, c.line.label, fmtMinutes(c.minutes), numberMiddle = false)
         Box(Modifier.padding(top = 8.dp, end = 8.dp).fillMaxWidth().height(1.dp).background(Ink.rule))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             TextAction("Change", onClick = onEdit)
@@ -272,16 +272,16 @@ private fun Quiet(title: String, text: String, list: @Composable () -> Unit) {
 /** First launch: what the app is, shown by example, and two ways in. */
 @Composable
 fun WelcomeScreen(today: LocalDate, zone: ZoneId, onStart: () -> Unit, onSample: () -> Unit, modifier: Modifier = Modifier) {
-    val ink = Line.PUSH.ink
+    val ink = Line.STRENGTH.ink
     Column(modifier) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             SlideIn {
                 Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 18.dp)) {
                     BasicText("A workout tracker for those who do not have a structured workout.", Modifier.semantics { heading() }, style = Type.pitch)
-                    BasicText("Type what you did, the way you would text it. It comes back as sets for you to check, and nothing is saved until you have looked.", Modifier.padding(top = 8.dp), style = Type.body)
+                    BasicText("Lifting, a run, a game of badminton, a class: type what you did, the way you would text it. It comes back sorted for you to check, and nothing is saved until you have looked.", Modifier.padding(top = 8.dp), style = Type.body)
                 }
             }
-            Dials(emptyList(), Line.PUSH, today, zone)
+            Dials(emptyList(), Line.STRENGTH, today, zone)
             RouteRow(ink, Stop.ORIGIN) {
                 Column(Modifier.padding(bottom = 12.dp).fillMaxWidth().card().padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 12.dp)) {
                     Label("You type")

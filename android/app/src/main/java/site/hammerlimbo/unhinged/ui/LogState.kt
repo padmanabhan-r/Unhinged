@@ -9,6 +9,7 @@ import site.hammerlimbo.unhinged.core.ClassBlock
 import site.hammerlimbo.unhinged.core.ClassEdit
 import site.hammerlimbo.unhinged.core.Edit
 import site.hammerlimbo.unhinged.core.LastWeight
+import site.hammerlimbo.unhinged.core.Learned
 import site.hammerlimbo.unhinged.core.Line
 import site.hammerlimbo.unhinged.core.Question
 import site.hammerlimbo.unhinged.core.Read
@@ -38,7 +39,8 @@ sealed interface SheetItem {
     val byHand: ByHand?
 
     data class Lift(override val key: String, val shown: Station, val edit: Edit?, override val byHand: ByHand?, val question: Question?) : SheetItem
-    data class Class(override val key: String, val shown: ClassBlock, val edit: ClassEdit?, override val byHand: ByHand?) : SheetItem
+    /** [asking]: the app does not know this activity, and is asking which line it rides on. */
+    data class Class(override val key: String, val shown: ClassBlock, val edit: ClassEdit?, override val byHand: ByHand?, val asking: Boolean) : SheetItem
 }
 
 /**
@@ -59,9 +61,9 @@ class LogState(
     private val added = mutableStateListOf<Pair<String, Boolean>>() // key, isClass
     private var nextId = 0
 
-    fun read(lastWeight: LastWeight): List<Read> = readLine(words, lastWeight)
+    fun read(lastWeight: LastWeight, learned: Learned = emptyMap()): List<Read> = readLine(words, lastWeight, learned)
 
-    fun items(read: List<Read>): List<SheetItem> {
+    fun items(read: List<Read>, learned: Learned = emptyMap()): List<SheetItem> {
         val out = mutableListOf<SheetItem>()
         fun lift(key: String, from: Station, hand: Boolean) {
             val e = edits[key]
@@ -74,7 +76,8 @@ class LogState(
             val e = classEdits[key]
             if (e?.removed == true) return
             val by = if (hand) ByHand.ADDED else if (classChangedByHand(e)) ByHand.CHANGED else null
-            out += SheetItem.Class(key, applyClassEdit(from, e), e, by)
+            val shown = applyClassEdit(from, e, learned)
+            out += SheetItem.Class(key, shown, e, by, asking = shown.name.isNotEmpty() && shown.unsure)
         }
         plan?.lifts?.forEachIndexed { i, l -> lift("plan#$i", l.toStation(), false) }
         revise?.stations?.forEachIndexed { i, s -> lift("saved-lift#$i", s, false) }
@@ -116,6 +119,7 @@ class LogState(
         val stations = items.filterIsInstance<SheetItem.Lift>().map { it.shown }.filter { it.name.isNotEmpty() }
         val classes = items.filterIsInstance<SheetItem.Class>().map { it.shown }.filter { it.name.isNotEmpty() }
         if (stations.isEmpty() && classes.isEmpty()) return null
+        // An activity saved while the app was still unsure of its line keeps the default; the flag is not stored.
         val line = sessionLine(stations, classes)
         val typed = words.trim()
         return revise?.copy(
@@ -143,5 +147,5 @@ fun activeLine(items: List<SheetItem>): Line? {
 
 fun savedSummary(s: Session): String = buildList {
     if (s.stations.isNotEmpty()) add("${s.stations.size} ${if (s.stations.size == 1) "lift" else "lifts"}")
-    if (s.classes.isNotEmpty()) add("${s.classes.size} ${if (s.classes.size == 1) "class" else "classes"}")
+    if (s.classes.isNotEmpty()) add("${s.classes.size} ${if (s.classes.size == 1) "activity" else "activities"}")
 }.joinToString(" and ")

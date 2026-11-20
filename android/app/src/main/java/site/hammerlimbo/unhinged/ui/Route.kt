@@ -141,9 +141,9 @@ private fun Rail(line: Color, stop: Stop, dashed: Boolean, ticks: Int, dimTicks:
 }
 
 /**
- * The week at a glance: one dial per line, in the line's own colour. The number is the sets logged on
- * that line this week; the ring fills by the share of that line's muscles trained. When a line is
- * active, today's route drops out from under its dial onto the rail below.
+ * The week at a glance: one dial for each of the four lines, in the line's own colour. Strength shows
+ * sets; Cardio, Sport and Mobility show minutes. The ring fills by how many of the seven days that line
+ * was active. When a line is active now, today's route drops out from under its dial onto the rail below.
  */
 @Composable
 fun Dials(
@@ -169,11 +169,11 @@ fun Dials(
                     if (i > 0) HSpace(gap)
                     Column(
                         Modifier.width(size).semantics(mergeDescendants = true) {
-                            contentDescription = "${line.label}: ${d.sets} sets this week"
+                            contentDescription = "${line.label}: ${d.value} ${if (d.inMinutes) "minutes" else d.unit}, on ${d.days} of 7 days"
                         },
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Dial(line.ink, d.sets, d.covered, size)
+                        Dial(line.ink, d.value, d.unit, d.filled, size)
                         VSpace(7.dp)
                         BasicText(caps(line.label), Modifier.clearAndSetSemantics { }, style = Type.label.copy(lineHeight = androidx.compose.ui.unit.TextUnit.Unspecified, color = if (line == active) Ink.porcelain else Ink.porcelain3))
                     }
@@ -188,7 +188,7 @@ fun Dials(
 }
 
 @Composable
-private fun Dial(ink: Color, sets: Int, covered: Float, size: Dp) {
+private fun Dial(ink: Color, value: Int, unit: String, covered: Float, size: Dp) {
     val sweep = remember { Animatable(0f) }
     LaunchedEffect(covered) { sweep.animateTo(covered, tween(900, easing = Out)) }
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
@@ -202,8 +202,8 @@ private fun Dial(ink: Color, sets: Int, covered: Float, size: Dp) {
             }
         }
         Column(Modifier.clearAndSetSemantics { }, horizontalAlignment = Alignment.CenterHorizontally) {
-            BasicText("$sets", style = if (size < 74.dp) Type.dial.copy(fontSize = Type.dial.fontSize * 0.85f) else Type.dial)
-            BasicText(if (sets == 1) "SET" else "SETS", style = Type.tiny)
+            BasicText("$value", style = if (size < 74.dp) Type.dial.copy(fontSize = Type.dial.fontSize * 0.85f) else Type.dial)
+            BasicText(caps(unit), style = Type.tiny)
         }
     }
 }

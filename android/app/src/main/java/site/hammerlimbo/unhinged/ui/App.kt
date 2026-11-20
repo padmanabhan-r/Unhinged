@@ -35,7 +35,12 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import site.hammerlimbo.unhinged.core.Line
+import site.hammerlimbo.unhinged.core.MemoryTextStore
 import site.hammerlimbo.unhinged.core.Session
+import site.hammerlimbo.unhinged.core.TextStore
+import site.hammerlimbo.unhinged.core.learn
+import site.hammerlimbo.unhinged.core.loadLearned
 import site.hammerlimbo.unhinged.core.Storage
 import site.hammerlimbo.unhinged.core.Suggestion
 import site.hammerlimbo.unhinged.core.ServedBy
@@ -56,7 +61,17 @@ class AppState(
     welcomed: Boolean,
     private val onWelcomed: () -> Unit = {},
     tab: Tab = Tab.LOG,
+    /** Where the lines chosen for unknown activities are remembered. */
+    private val notes: TextStore = MemoryTextStore(),
 ) {
+    var learned by mutableStateOf(loadLearned(notes))
+        private set
+
+    /** Remembers which line an activity rides on, so it is asked only once. */
+    fun learn(name: String, line: Line) {
+        learned = learn(notes, learned, name, line)
+    }
+
     var welcomed by mutableStateOf(welcomed || storage.sessions.items.value.isNotEmpty())
         private set
     var tab by mutableStateOf(tab)
@@ -153,7 +168,7 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
 
         val screen = Modifier.weight(1f).windowInsetsPadding(WindowInsets.ime)
         when (state.tab) {
-            Tab.LOG -> key(state.log) { LogScreen(state.log, sessions, today, zone, onSave = state::save, onCancel = state::cancel, modifier = screen) }
+            Tab.LOG -> key(state.log) { LogScreen(state.log, sessions, today, zone, onSave = state::save, onCancel = state::cancel, modifier = screen, learned = state.learned, onLearn = state::learn) }
             Tab.TODAY -> TodayScreen(suggestions, sessions, today, zone, onStart = state::start, onLog = { state.go(Tab.LOG) }, modifier = screen)
             Tab.HISTORY -> HistoryScreen(sessions, today, zone, state.status, onEdit = state::revise, onDelete = { state.storage.sessions.remove(it.id) }, onRestore = state.storage.sessions::put, modifier = screen)
             Tab.INSIGHTS -> InsightsScreen(sessions, today, zone, screen)

@@ -28,18 +28,19 @@ object Ink {
     val porcelain = Color(0xFFF4F1E8)
     val porcelain2 = porcelain.copy(alpha = 0.68f)
     val porcelain3 = porcelain.copy(alpha = 0.30f)
-    val push = Color(0xFFE23B2E)
-    val pull = Color(0xFF2F6BFF)
-    val legs = Color(0xFFF2A900)
-    val core = Color(0xFF1F9D55)
+    // The four lines: the four kinds of activity.
+    val strength = Color(0xFFE23B2E)
+    val cardio = Color(0xFF2F6BFF)
+    val sport = Color(0xFFF2A900)
+    val mobility = Color(0xFF1F9D55)
 }
 
 val Line.ink: Color
     get() = when (this) {
-        Line.PUSH -> Ink.push
-        Line.PULL -> Ink.pull
-        Line.LEGS -> Ink.legs
-        Line.CORE -> Ink.core
+        Line.STRENGTH -> Ink.strength
+        Line.CARDIO -> Ink.cardio
+        Line.SPORT -> Ink.sport
+        Line.MOBILITY -> Ink.mobility
     }
 
 val Sans = FontFamily(

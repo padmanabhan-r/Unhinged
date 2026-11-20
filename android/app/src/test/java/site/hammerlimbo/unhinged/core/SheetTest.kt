@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SheetTest {
-    private fun read(text: String, last: Map<String, Double> = emptyMap()) = readShorthand(text) { last[it] }.first()
+    private fun read(text: String, last: Map<String, Double> = emptyMap()) = readShorthand(text, { last[it] }).first()
 
     @Test
     fun returnsTheReadingUntouchedWhenNothingChanged() {
@@ -23,19 +23,18 @@ class SheetTest {
     }
 
     @Test
-    fun renamesToAKnownLiftAndMovesItToThatLine() {
+    fun renamesToAKnownLiftAndTakesOnItsPartOfTheBody() {
         val s = applyEdit(read("zercher carry 3x20 @40"), Edit(name = "squats"))
         assertEquals("Squat", s.name)
-        assertEquals(Line.LEGS, s.line)
-        assertTrue(s.guess.isEmpty())
+        assertEquals(Group.LEGS, s.group)
     }
 
     @Test
-    fun keepsAnUnknownNameFlaggedUntilALineIsChosen() {
-        assertEquals(listOf(Guess.LIFT), applyEdit(read("bench 4x8 @60"), Edit(name = "sled push")).guess)
-        val picked = applyEdit(read("bench 4x8 @60"), Edit(name = "sled push", line = Line.LEGS))
-        assertEquals(Line.LEGS, picked.line)
-        assertTrue(picked.guess.isEmpty())
+    fun keepsALiftItDoesNotKnowUnderTheNameTyped() {
+        val s = applyEdit(read("bench 4x8 @60"), Edit(name = "sled push"))
+        assertEquals("Sled push", s.name)
+        assertNull(s.group)
+        assertTrue(s.guess.isEmpty())
     }
 
     @Test
@@ -57,10 +56,10 @@ class SheetTest {
     }
 
     @Test
-    fun asksAboutAGuessedWeightAMissingWeightAndAnUnknownLift() {
+    fun asksAboutAGuessedWeightAndAMissingWeightAndNothingElse() {
         assertEquals(Question.KG_GUESS, openQuestion(read("laterals 3x15", mapOf("Lateral raise" to 8.0)), null))
         assertEquals(Question.KG_MISSING, openQuestion(read("squat 5x5"), null))
-        assertEquals(Question.LIFT, openQuestion(read("zercher carry 3x20 @40"), null))
+        assertNull(openQuestion(read("zercher carry 3x20 @40"), null))
         assertNull(openQuestion(read("pull ups 4x8"), null))
     }
 
@@ -69,8 +68,6 @@ class SheetTest {
         val s = read("squat 5x5")
         assertNull(openQuestion(applyEdit(s, Edit(kgChecked = true)), Edit(kgChecked = true)))
         assertNull(openQuestion(applyEdit(s, Edit(kgSet = true, kg = 80.0)), Edit(kgSet = true, kg = 80.0)))
-        val lift = read("zercher carry 3x20 @40")
-        assertNull(openQuestion(applyEdit(lift, Edit(line = Line.CORE)), Edit(line = Line.CORE)))
     }
 
     @Test
@@ -82,12 +79,20 @@ class SheetTest {
     }
 
     @Test
-    fun editsAClass() {
-        val block = ClassBlock("pilates 50 min", "Pilates", 50, Line.CORE)
+    fun editsAnActivity() {
+        val block = ClassBlock("pilates 50 min", "Pilates", 50, Line.MOBILITY)
         assertEquals(block.copy(minutes = 60), applyClassEdit(block, ClassEdit(minutes = 60)))
-        assertEquals(Line.LEGS, applyClassEdit(block, ClassEdit(name = "spin")).line)
-        assertEquals(Line.PUSH, applyClassEdit(block, ClassEdit(name = "spin", line = Line.PUSH)).line)
+        assertEquals(Line.SPORT, applyClassEdit(block, ClassEdit(name = "badminton")).line)
+        assertEquals(Line.CARDIO, applyClassEdit(block, ClassEdit(name = "badminton", line = Line.CARDIO)).line)
         assertTrue(classChangedByHand(ClassEdit(minutes = 60)))
         assertFalse(classChangedByHand(null))
+    }
+
+    @Test
+    fun isUnsureOfANameItDoesNotKnowUntilALineIsPickedOrWasPickedBefore() {
+        val block = ClassBlock("pilates 50 min", "Pilates", 50, Line.MOBILITY)
+        assertEquals(block.copy(name = "Aerial hoop", line = Line.CARDIO, unsure = true), applyClassEdit(block, ClassEdit(name = "aerial hoop")))
+        assertEquals(block.copy(name = "Aerial hoop", line = Line.MOBILITY), applyClassEdit(block, ClassEdit(name = "aerial hoop", line = Line.MOBILITY)))
+        assertEquals(block.copy(name = "Aerial hoop", line = Line.SPORT), applyClassEdit(block, ClassEdit(name = "aerial hoop"), mapOf("aerial hoop" to Line.SPORT)))
     }
 }

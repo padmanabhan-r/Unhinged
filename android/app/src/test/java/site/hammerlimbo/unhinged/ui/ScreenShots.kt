@@ -48,7 +48,7 @@ class ScreenShots {
 
     @Test
     fun logTyped() = shoot("log", AppState(seeded(), welcomed = true).also {
-        it.log.words = "bench 4x8 @60, laterals 3x15, pilates 50 min"
+        it.log.words = "badminton 1 hr, curls 3x12 @12, aerial hoop 40 min"
     })
 
     @Test

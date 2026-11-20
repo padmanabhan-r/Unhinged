@@ -13,9 +13,9 @@ class WeekTodaySampleTest {
 
     private fun at(day: Int, hour: Int = 10) = LocalDate.of(2026, 11, day).atTime(hour, 0).atZone(zone).toInstant().toString()
     private fun session(id: String, at: String, kg: Double = 60.0) =
-        Session(id, at, "", Line.PUSH, listOf(Station("", "Bench press", Line.PUSH, 4, 8, null, kg)))
+        Session(id, at, "", Line.STRENGTH, listOf(Station("", "Bench press", Group.PUSH, 4, 8, null, kg)))
     private fun suggestion(id: String, forDay: String, at: String = at(19, 21)) =
-        Suggestion(id, forDay, at, ServedBy.CLOUD, Line.PULL, listOf(PlannedLift("Barbell row", Line.PULL, 4, 10, null, 50.0)), "Back has had six days off.")
+        Suggestion(id, forDay, at, ServedBy.CLOUD, Line.STRENGTH, listOf(PlannedLift("Barbell row", Group.PULL, 4, 10, null, 50.0)), "Back has had six days off.")
 
     @Test
     fun groupsSessionsByLocalDayNewestFirst() {
@@ -31,13 +31,11 @@ class WeekTodaySampleTest {
     }
 
     @Test
-    fun lastWeightAndWeekStripFollowTheSessionsThatRemain() {
+    fun lastWeightFollowsTheSessionsThatRemain() {
         val all = listOf(session("a", at(18), 60.0), session("b", at(19), 65.0))
         assertEquals(65.0, lastWeightFrom(all)("Bench press"))
         assertEquals(60.0, lastWeightFrom(all.filter { it.id != "b" })("Bench press"))
         assertEquals(65.0, lastWeightFrom(all.reversed())("Bench press"))
-        assertEquals(listOf(2, 3), weekStops(all, today, zone).getValue(Line.PUSH))
-        assertEquals(listOf(2), weekStops(all.filter { it.id != "b" }, today, zone).getValue(Line.PUSH))
     }
 
     @Test
@@ -54,7 +52,8 @@ class WeekTodaySampleTest {
     @Test
     fun sampleDataIsMarkedPastFullyReadAndGivesTodayASession() {
         val sessions = sampleSessions(today, zone)
-        assertEquals(8, sessions.size)
+        assertEquals(9, sessions.size)
+        assertEquals(setOf(Line.STRENGTH, Line.CARDIO, Line.SPORT, Line.MOBILITY), sessions.map { it.line }.toSet())
         assertTrue(sessions.all { it.sample })
         for (s in sessions) {
             assertNotEquals(today, s.day(zone))

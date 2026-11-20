@@ -120,7 +120,7 @@ fun SavePlate(text: String, modifier: Modifier = Modifier, enabled: Boolean = tr
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Canvas(Modifier.size(32.dp)) {
-            drawCircle(Ink.push, radius = size.minDimension / 2 - 3.5.dp.toPx(), style = Stroke(7.dp.toPx()))
+            drawCircle(Ink.strength, radius = size.minDimension / 2 - 3.5.dp.toPx(), style = Stroke(7.dp.toPx()))
         }
         BasicText(caps(text), Modifier.weight(1f), style = Type.save)
         Icon(Icons.arrow, Ink.ground, 28.dp, stroke = 3.2f, cap = StrokeCap.Square)

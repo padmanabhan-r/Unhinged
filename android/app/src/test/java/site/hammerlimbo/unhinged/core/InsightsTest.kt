@@ -16,24 +16,33 @@ class InsightsTest {
 
     private fun on(day: Int, hour: Int = 10) = LocalDate.of(2026, 11, day).atTime(hour, 0).atZone(zone).toInstant().toString()
 
-    private fun session(at: String, words: String, stations: List<Station>? = null, classes: List<ClassBlock> = emptyList()) =
-        Session("${n++}", at, words, Line.PUSH, stations ?: readShorthand(words), classes)
+    /** A session as the app would save it from these words. */
+    private fun session(at: String, words: String, stations: List<Station>? = null): Session {
+        val read = readLine(words)
+        val lifts = stations ?: read.filterIsInstance<Read.Lift>().map { it.station }
+        val blocks = read.filterIsInstance<Read.Class>().map { it.block }
+        return Session("${n++}", at, words, sessionLine(lifts, blocks), lifts, blocks)
+    }
 
-    private fun hold(name: String, sets: Int, seconds: Int) = Station("", name, Line.CORE, sets, null, seconds, null)
+    private fun hold(name: String, sets: Int, seconds: Int) = Station("", name, Group.CORE, sets, null, seconds, null)
 
-    private val week = listOf(
+    // A mixed, unplanned week: two lifting days, a game, a run, a class, and one day with two things.
+    private val mixed = listOf(
         session(on(16), "bench 4x8 @60, ohp 3x10 @30, laterals 3x15 @8"),
+        session(on(17, 19), "badminton 1 hr"),
         session(on(18), "squat 5x5 @80, rdl 3x10 @70, zercher carry 2x20 @40"),
-        session(on(20, 7), "bench 3x8 @62.5, pull ups 4x8"),
-        session(on(12), "bench 5x5 @65"),
+        session(on(19, 7), "ran 5k in 28 min"),
+        session(on(19, 18), "pilates 50 min"),
+        session(on(20, 7), "bench 3x8 @62.5, pull ups 4x8, then a 20 min run"),
+        session(on(12), "bench 5x5 @65, badminton 45 min"),
         session(on(22, 23), "curls 3x12 @12"),
     )
 
     @Test
-    fun everyMuscleIsOnTheSameLineAsItsLifts() {
+    fun everyMuscleIsInTheSamePartOfTheBodyAsItsLifts() {
         for (text in listOf("bench 1x1", "ohp 1x1", "dips 1x1", "rows 1x1", "curls 1x1", "squat 1x1", "rdl 1x1", "hip thrust 1x1", "calves 1x1", "plank 1x1")) {
             val s = readShorthand(text).single()
-            assertTrue(s.name, muscleOf(s.name) in MUSCLES.getValue(s.line))
+            assertTrue(s.name, muscleOf(s.name) in MUSCLES.getValue(s.group!!))
         }
         assertNull(muscleOf("Zercher carry"))
     }
@@ -45,42 +54,65 @@ class InsightsTest {
     }
 
     @Test
-    fun addsUpSetsPerMuscleAndLineForTheWeekOnly() {
+    fun addsUpEverythingLoggedInTheWeek() {
         val (start, end) = weekRange(today)
-        val w = setsInRange(week, start, end, zone)
+        val w = weekTotals(mixed, start, end, zone)
         assertEquals(7, w.muscles[Muscle.CHEST])
         assertEquals(6, w.muscles[Muscle.SHOULDERS])
         assertEquals(4, w.muscles[Muscle.BACK])
         assertEquals(3, w.muscles[Muscle.BICEPS])
-        assertEquals(5, w.muscles[Muscle.QUADS])
-        assertEquals(3, w.muscles[Muscle.HAMSTRINGS])
-        assertEquals(mapOf(Line.PUSH to 13, Line.PULL to 7, Line.LEGS to 8, Line.CORE to 2), w.lines)
-        assertEquals(2, w.other[Line.CORE])
+        assertEquals(mapOf(Group.PUSH to 13, Group.PULL to 7, Group.LEGS to 8, Group.CORE to 0), w.groups)
+        assertEquals(2, w.otherSets)
         assertEquals(30, w.sets)
-        assertEquals(4, w.sessions)
+        // A run and a game are counted, not only lifting.
+        assertEquals(mapOf(Line.STRENGTH to 0, Line.CARDIO to 48, Line.SPORT to 60, Line.MOBILITY to 50), w.minutes)
+        assertEquals(listOf(ActivityRow("Run", 2, 48)), w.activities[Line.CARDIO])
+        assertEquals(listOf(ActivityRow("Badminton", 1, 60)), w.activities[Line.SPORT])
+        // The days each line was active, and a day with two things counted once.
+        assertEquals(mapOf(Line.STRENGTH to 4, Line.CARDIO to 2, Line.SPORT to 1, Line.MOBILITY to 1), w.days)
+        assertEquals(6, w.activeDays)
+        assertEquals(7, w.sessions)
         val (lastStart, lastEnd) = weekRange(today, -1)
-        assertEquals(5, setsInRange(week, lastStart, lastEnd, zone).sets)
+        val last = weekTotals(mixed, lastStart, lastEnd, zone)
+        assertEquals(Triple(5, 45, 1), Triple(last.sets, last.minutes[Line.SPORT], last.activeDays))
     }
 
     @Test
-    fun fillsEachLinesDialByTheShareOfItsMusclesTrained() {
-        val d = lineDials(week, today, zone)
-        assertEquals(LineDial(13, 2f / 3f), d[Line.PUSH])
-        assertEquals(LineDial(7, 1f), d[Line.PULL])
-        assertEquals(LineDial(8, 0.5f), d[Line.LEGS])
-        assertEquals(LineDial(2, 0f), d[Line.CORE])
+    fun dialsShowSetsForStrengthAndMinutesForTheRest() {
+        val d = lineDials(mixed, today, zone)
+        assertEquals(Dial(30, inMinutes = false, days = 4), d[Line.STRENGTH])
+        assertEquals(Dial(48, inMinutes = true, days = 2), d[Line.CARDIO])
+        assertEquals(Dial(60, inMinutes = true, days = 1), d[Line.SPORT])
+        assertEquals(Dial(50, inMinutes = true, days = 1), d[Line.MOBILITY])
+        assertEquals(4 / 7f, d.getValue(Line.STRENGTH).filled)
+        assertEquals("sets" to "min", d.getValue(Line.STRENGTH).unit to d.getValue(Line.SPORT).unit)
     }
 
     @Test
-    fun countsCalendarDaysSinceEachMuscle() {
+    fun aWeekWithNoLiftingStillFillsItsDials() {
+        val d = lineDials(listOf(session(on(17), "badminton 1 hr"), session(on(18), "yoga 45 min"), session(on(19), "football 90 min")), today, zone)
+        assertEquals(Dial(0, inMinutes = false, days = 0), d[Line.STRENGTH])
+        assertEquals(Dial(150, inMinutes = true, days = 2), d[Line.SPORT])
+        assertEquals(Dial(45, inMinutes = true, days = 1), d[Line.MOBILITY])
+    }
+
+    @Test
+    fun strengthShowsMinutesWhenItWasOnlyLoggedAsTime() {
+        val d = lineDials(listOf(session(on(17), "gym 1 hr"), session(on(18), "kettlebell class 45 mins")), today, zone)
+        assertEquals(Dial(105, inMinutes = true, days = 2), d[Line.STRENGTH])
+    }
+
+    @Test
+    fun countsCalendarDaysSinceEachMuscleAndEachLine() {
         val d = daysSince(
-            listOf(session(on(20, 7), "bench 3x8 @62.5"), session(on(19, 23), "squat 5x5 @80"), session(on(10), "curls 3x12 @12, squat 3x5 @70")),
+            listOf(session(on(20, 7), "bench 3x8 @62.5"), session(on(19, 23), "squat 5x5 @80, then a 20 min run"), session(on(10), "curls 3x12 @12, squat 3x5 @70, badminton 1 hr")),
             today, zone,
         )
-        assertEquals(0, d[Muscle.CHEST])
-        assertEquals(1, d[Muscle.QUADS])
-        assertEquals(10, d[Muscle.BICEPS])
-        assertNull(d[Muscle.CALVES])
+        assertEquals(0, d.muscles[Muscle.CHEST])
+        assertEquals(1, d.muscles[Muscle.QUADS])
+        assertEquals(10, d.muscles[Muscle.BICEPS])
+        assertNull(d.muscles[Muscle.CALVES])
+        assertEquals(mapOf(Line.STRENGTH to 0, Line.CARDIO to 1, Line.SPORT to 10, Line.MOBILITY to null), d.lines)
     }
 
     @Test
@@ -105,21 +137,5 @@ class InsightsTest {
         assertEquals(BestBy.REPS to 8, b.first { it.name == "Pull-ups" }.let { it.by to it.reps })
         assertEquals(BestBy.SECONDS to 60, b.first { it.name == "Plank" }.let { it.by to it.seconds })
         assertEquals(BestBy.KG to 10.0, b.first { it.name == "Dips" }.let { it.by to it.kg })
-    }
-
-    @Test
-    fun totalsClassesForTheWeekByName() {
-        fun cls(name: String, minutes: Int) = ClassBlock("", name, minutes, Line.CORE)
-        val (start, end) = weekRange(today)
-        val t = classesInRange(
-            listOf(
-                session(on(16), "", emptyList(), listOf(cls("Pilates", 50))),
-                session(on(18), "", emptyList(), listOf(cls("Pilates", 50), cls("Run", 28))),
-                session(on(10), "", emptyList(), listOf(cls("Yoga", 60))),
-            ),
-            start, end, zone,
-        )
-        assertEquals(3 to 128, t.count to t.minutes)
-        assertEquals(listOf(Triple("Pilates", 2, 100), Triple("Run", 1, 28)), t.byName.map { Triple(it.name, it.count, it.minutes) })
     }
 }

@@ -30,4 +30,4 @@ fun todayView(suggestions: List<Suggestion>, sessions: List<Session>, today: Loc
 }
 
 /** A planned lift laid on the confirm sheet, ready to be checked and saved as done. */
-fun PlannedLift.toStation() = Station(source = "", name = name, line = line, sets = sets, reps = reps, seconds = seconds, kg = kg)
+fun PlannedLift.toStation() = Station(source = "", name = name, group = group, sets = sets, reps = reps, seconds = seconds, kg = kg)

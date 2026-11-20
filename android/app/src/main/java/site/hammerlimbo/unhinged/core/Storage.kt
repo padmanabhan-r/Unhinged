@@ -4,6 +4,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import java.io.File
 
@@ -92,13 +94,29 @@ private class LocalRecords<T>(
 }
 
 fun localStorage(store: TextStore) = Storage(
-    sessions = LocalRecords(store, "sessions.v1", Session.serializer()) { it.id },
-    suggestions = LocalRecords(store, "suggestions.v1", Suggestion.serializer()) { it.id },
+    sessions = LocalRecords(store, "sessions.v2", Session.serializer()) { it.id },
+    suggestions = LocalRecords(store, "suggestions.v2", Suggestion.serializer()) { it.id },
 )
 
 fun privateStorage(store: TextStore) = PrivateStorage(
     bodyNotes = LocalRecords(store, "private.bodynotes.v1", BodyNote.serializer()) { it.id },
 )
+
+private val LEARNED = MapSerializer(String.serializer(), Line.serializer())
+
+/** The lines the user has chosen for activities the app did not know. Asked once, then remembered. */
+fun loadLearned(store: TextStore): Learned = try {
+    store.read("learned.v1")?.let { JSON.decodeFromString(LEARNED, it) } ?: emptyMap()
+} catch (_: Exception) {
+    emptyMap()
+}
+
+/** Remembers which line an activity rides on. Returns the updated record. */
+fun learn(store: TextStore, learned: Learned, name: String, line: Line): Learned {
+    val next = learned + (normalise(name) to line)
+    store.write("learned.v1", JSON.encodeToString(LEARNED, next))
+    return next
+}
 
 /** Sessions as the web app stores them, for reading a session saved on the other platform. */
 fun decodeSessions(json: String): List<Session> = JSON.decodeFromString(ListSerializer(Session.serializer()), json)

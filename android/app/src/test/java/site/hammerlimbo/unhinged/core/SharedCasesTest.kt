@@ -33,7 +33,7 @@ class SharedCasesTest {
 
     private fun passes(case: JsonObject): Boolean {
         val last = case["lastWeights"]?.jsonObject
-        val read = readLine(case.getValue("text").jsonPrimitive.content) { name -> last?.get(name)?.jsonPrimitive?.doubleOrNull }
+        val read = readLine(case.getValue("text").jsonPrimitive.content, { name -> last?.get(name)?.jsonPrimitive?.doubleOrNull })
         val lifts = read.filterIsInstance<Read.Lift>().map { it.station }
         val classes = read.filterIsInstance<Read.Class>().map { it.block }
         val expect = case.getValue("expect").jsonObject

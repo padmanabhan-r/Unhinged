@@ -6,14 +6,22 @@ import kotlinx.serialization.Serializable
 // The same records, with the same field names, as the web app (web/src/lib/model.ts),
 // so a session saved on one platform reads on the other.
 
+/** The four lines of the network: the four kinds of activity. Everything logged lands on one of them. */
 @Serializable
-enum class Line {
-    @SerialName("push") PUSH,
-    @SerialName("pull") PULL,
-    @SerialName("legs") LEGS,
-    @SerialName("core") CORE;
+enum class Line(val label: String) {
+    @SerialName("strength") STRENGTH("Strength"),
+    @SerialName("cardio") CARDIO("Cardio"),
+    @SerialName("sport") SPORT("Sport"),
+    @SerialName("mobility") MOBILITY("Mobility"),
+}
 
-    val label: String get() = name.lowercase().replaceFirstChar { it.uppercase() }
+/** Which part of the body a lift works. Detail inside the Strength line. */
+@Serializable
+enum class Group(val label: String) {
+    @SerialName("push") PUSH("Push"),
+    @SerialName("pull") PULL("Pull"),
+    @SerialName("legs") LEGS("Legs"),
+    @SerialName("core") CORE("Core"),
 }
 
 /** Who produced a reading: the rules, a model on the device, a model in the cloud, or the user by hand. */
@@ -29,7 +37,6 @@ enum class ReadBy {
 @Serializable
 enum class Guess {
     @SerialName("kg") KG,
-    @SerialName("lift") LIFT,
 }
 
 /** One lift in a session. A station on the route. */
@@ -38,7 +45,8 @@ data class Station(
     /** The fragment of the user's words this station was read from. */
     val source: String,
     val name: String,
-    val line: Line,
+    /** The part of the body it works, or null for a lift the table does not know. Every lift is on the Strength line. */
+    val group: Group? = null,
     val sets: Int,
     /** Reps per set, or null for a timed hold. */
     val reps: Int? = null,
@@ -49,14 +57,16 @@ data class Station(
     val guess: List<Guess> = emptyList(),
 )
 
-/** A class or other timed block with no sets: Pilates, kettlebells, a run. */
+/** Anything logged as a stretch of time with no sets: a run, a game of badminton, a Pilates class. */
 @Serializable
 data class ClassBlock(
     val source: String,
     val name: String,
     val minutes: Int,
-    /** The line it rides on in the week's network. */
-    val line: Line = Line.CORE,
+    /** Which of the four lines it rides on. */
+    val line: Line = Line.CARDIO,
+    /** True while the line is only a default for a name the app does not know, until the user picks one. */
+    val unsure: Boolean = false,
 )
 
 @Serializable
@@ -78,7 +88,7 @@ data class Session(
 @Serializable
 data class PlannedLift(
     val name: String,
-    val line: Line,
+    val group: Group? = null,
     val sets: Int,
     val reps: Int? = null,
     val seconds: Int? = null,

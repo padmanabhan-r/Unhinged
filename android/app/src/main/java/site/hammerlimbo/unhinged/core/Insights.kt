@@ -4,7 +4,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
-// Every number on the Insights screen is counted here, in code. No model is involved.
+// Every number on the dials and the Insights screen is counted here, in code. No model is involved.
 // A port of web/src/lib/insights.ts.
 
 /** Monday to the next Monday. [offset] 0 is this week, -1 the week before. */
@@ -13,77 +13,123 @@ fun weekRange(today: LocalDate, offset: Int = 0): Pair<LocalDate, LocalDate> {
     return start to start.plusWeeks(1)
 }
 
-data class WeekSets(
+/** One activity done in a week: how many times, and for how long in total. */
+data class ActivityRow(val name: String, val count: Int, val minutes: Int)
+
+data class Week(
     /** Sets per muscle. */
     val muscles: Map<Muscle, Int>,
-    /** Sets per line, including lifts whose muscle is not known. */
-    val lines: Map<Line, Int>,
-    /** Sets on each line from lifts whose muscle is not known. */
-    val other: Map<Line, Int>,
+    /** Sets per part of the body. */
+    val groups: Map<Group, Int>,
+    /** Sets from lifts the table does not know. */
+    val otherSets: Int,
+    /** All sets lifted. */
     val sets: Int,
+    /** Minutes logged as time on each line: runs, games, classes. */
+    val minutes: Map<Line, Int>,
+    /** How many different days each line was active. */
+    val days: Map<Line, Int>,
+    /** How many different days had anything logged. */
+    val activeDays: Int,
+    /** What was done as time on each line, longest first. */
+    val activities: Map<Line, List<ActivityRow>>,
     val sessions: Int,
 )
 
-/** Sets logged from [start] up to but not including [end], by muscle and by line. */
-fun setsInRange(sessions: List<Session>, start: LocalDate, end: LocalDate, zone: ZoneId): WeekSets {
+/** Everything logged from [start] up to but not including [end], by line, by part of the body and by muscle. */
+fun weekTotals(sessions: List<Session>, start: LocalDate, end: LocalDate, zone: ZoneId): Week {
     val muscles = Muscle.entries.associateWith { 0 }.toMutableMap()
-    val lines = Line.entries.associateWith { 0 }.toMutableMap()
-    val other = Line.entries.associateWith { 0 }.toMutableMap()
+    val groups = Group.entries.associateWith { 0 }.toMutableMap()
+    val minutes = Line.entries.associateWith { 0 }.toMutableMap()
+    val days = Line.entries.associateWith { mutableSetOf<LocalDate>() }
+    val allDays = mutableSetOf<LocalDate>()
+    val rows = Line.entries.associateWith { LinkedHashMap<String, ActivityRow>() }
+    var otherSets = 0
     var sets = 0
     var count = 0
     for (s in sessions) {
         val d = s.day(zone)
         if (d < start || d >= end) continue
         count++
+        if (s.stations.isNotEmpty() || s.classes.isNotEmpty()) allDays += d
         for (st in s.stations) {
             sets += st.sets
-            lines[st.line] = lines.getValue(st.line) + st.sets
-            val m = muscleOf(st.name)
-            if (m != null) muscles[m] = muscles.getValue(m) + st.sets
-            else other[st.line] = other.getValue(st.line) + st.sets
+            days.getValue(Line.STRENGTH) += d
+            if (st.group != null) groups[st.group] = groups.getValue(st.group) + st.sets else otherSets += st.sets
+            muscleOf(st.name)?.let { muscles[it] = muscles.getValue(it) + st.sets }
+        }
+        for (c in s.classes) {
+            minutes[c.line] = minutes.getValue(c.line) + c.minutes
+            days.getValue(c.line) += d
+            val row = rows.getValue(c.line)[c.name] ?: ActivityRow(c.name, 0, 0)
+            rows.getValue(c.line)[c.name] = row.copy(count = row.count + 1, minutes = row.minutes + c.minutes)
         }
     }
-    return WeekSets(muscles, lines, other, sets, count)
+    return Week(
+        muscles, groups, otherSets, sets, minutes,
+        days = days.mapValues { it.value.size },
+        activeDays = allDays.size,
+        activities = rows.mapValues { (_, r) -> r.values.sortedWith(compareByDescending<ActivityRow> { it.minutes }.thenBy { it.name }) },
+        sessions = count,
+    )
 }
 
-data class LineDial(val sets: Int, val covered: Float)
+/** What one dial shows. */
+data class Dial(
+    /** Sets for Strength, minutes for the other three. Strength shows minutes when it was only logged as time. */
+    val value: Int,
+    val inMinutes: Boolean,
+    /** How many of the week's seven days this line was active. */
+    val days: Int,
+) {
+    /** The ring: [days] out of seven. */
+    val filled: Float get() = days / 7f
+    val unit: String get() = if (inMinutes) "min" else if (value == 1) "set" else "sets"
+}
 
 /**
- * For each line's dial: the sets logged on it, and how much of the line was covered, as the share of its
- * muscles that were trained at least once (Push has three: train two and the ring is two-thirds full).
+ * One dial per line. The number is what was done on it this week; the ring fills by how many of the
+ * seven days it was active. That is a real fraction of the week, not progress toward a target.
  */
-fun lineDials(week: WeekSets): Map<Line, LineDial> = Line.entries.associateWith { line ->
-    val muscles = MUSCLES.getValue(line)
-    val trained = muscles.count { week.muscles.getValue(it) > 0 }
-    LineDial(week.lines.getValue(line), trained.toFloat() / muscles.size)
+fun lineDials(week: Week): Map<Line, Dial> = Line.entries.associateWith { line ->
+    val timed = line != Line.STRENGTH || (week.sets == 0 && week.minutes.getValue(Line.STRENGTH) > 0)
+    Dial(if (timed) week.minutes.getValue(line) else week.sets, timed, week.days.getValue(line))
 }
 
 /** The dials for the week containing [today], or an earlier one with a negative [offset]. */
-fun lineDials(sessions: List<Session>, today: LocalDate, zone: ZoneId, offset: Int = 0): Map<Line, LineDial> {
+fun lineDials(sessions: List<Session>, today: LocalDate, zone: ZoneId, offset: Int = 0): Map<Line, Dial> {
     val (start, end) = weekRange(today, offset)
-    return lineDials(setsInRange(sessions, start, end, zone))
+    return lineDials(weekTotals(sessions, start, end, zone))
 }
 
-/** Whole calendar days since each muscle was last trained: 0 is today, null is never. */
-fun daysSince(sessions: List<Session>, today: LocalDate, zone: ZoneId): Map<Muscle, Int?> {
-    val out = Muscle.entries.associateWith<Muscle, Int?> { null }.toMutableMap()
+data class Since(
+    /** Whole calendar days since each muscle was last trained: 0 is today, null is never. */
+    val muscles: Map<Muscle, Int?>,
+    /** The same for each line, counting anything logged on it. */
+    val lines: Map<Line, Int?>,
+)
+
+fun daysSince(sessions: List<Session>, today: LocalDate, zone: ZoneId): Since {
+    val muscles = Muscle.entries.associateWith<Muscle, Int?> { null }.toMutableMap()
+    val lines = Line.entries.associateWith<Line, Int?> { null }.toMutableMap()
+    fun sooner(cur: Int?, days: Int) = if (cur == null || days < cur) days else cur
     for (s in sessions) {
         val days = ChronoUnit.DAYS.between(s.day(zone), today).toInt()
         if (days < 0) continue
         for (st in s.stations) {
-            val m = muscleOf(st.name) ?: continue
-            val cur = out[m]
-            if (cur == null || days < cur) out[m] = days
+            lines[Line.STRENGTH] = sooner(lines[Line.STRENGTH], days)
+            muscleOf(st.name)?.let { muscles[it] = sooner(muscles[it], days) }
         }
+        for (c in s.classes) lines[c.line] = sooner(lines[c.line], days)
     }
-    return out
+    return Since(muscles, lines)
 }
 
 enum class BestBy { KG, REPS, SECONDS }
 
 data class Best(
     val name: String,
-    val line: Line,
+    val group: Group?,
     /** What makes it the best: the heaviest weight, or for an unweighted lift the most reps or the longest hold. */
     val by: BestBy,
     val kg: Double?,
@@ -118,28 +164,10 @@ fun bestLifts(sessions: List<Session>): List<Best> {
                 st.seconds != null -> BestBy.SECONDS
                 else -> BestBy.REPS
             }
-            val next = Best(st.name, st.line, by, st.kg, st.reps, st.seconds, s.at)
+            val next = Best(st.name, st.group, by, st.kg, st.reps, st.seconds, s.at)
             val cur = best[st.name]
             if (cur == null || beats(next, cur)) best[st.name] = next
         }
     }
     return best.values.sortedWith(compareByDescending<Best> { it.at }.thenBy { it.name })
-}
-
-data class ClassRow(val name: String, val line: Line, val count: Int, val minutes: Int)
-data class ClassTotals(val count: Int, val minutes: Int, val byName: List<ClassRow>)
-
-/** Classes logged from [start] up to but not including [end]. */
-fun classesInRange(sessions: List<Session>, start: LocalDate, end: LocalDate, zone: ZoneId): ClassTotals {
-    val rows = LinkedHashMap<String, ClassRow>()
-    for (s in sessions) {
-        val d = s.day(zone)
-        if (d < start || d >= end) continue
-        for (c in s.classes) {
-            val row = rows[c.name] ?: ClassRow(c.name, c.line, 0, 0)
-            rows[c.name] = row.copy(count = row.count + 1, minutes = row.minutes + c.minutes)
-        }
-    }
-    val sorted = rows.values.sortedWith(compareByDescending<ClassRow> { it.minutes }.thenBy { it.name })
-    return ClassTotals(sorted.sumOf { it.count }, sorted.sumOf { it.minutes }, sorted)
 }

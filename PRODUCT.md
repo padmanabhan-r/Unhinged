@@ -55,9 +55,12 @@ In the first version (to Google Play review by 25 Nov 2026):
 - Voice input: hold the mic, say it, the words land in the box for checking.
 - Today, with tomorrow's suggested session.
 - History.
-- Insights: sets per muscle per week, days since each muscle was trained, best lifts.
+- Insights: the week on the four lines; sets per muscle per week, days since each muscle was trained, minutes
+  of cardio, sport and mobility, best lifts.
 - Plan import from a photo or PDF (cloud only).
-- Classes (for example kettlebells, Pilates) logged as a timed block with no sets.
+- Anything timed (a run, a game of badminton, a Pilates class) logged as a block of time with no sets.
+- Four lines hold everything that is logged: Strength (sets), Cardio, Sport and Mobility (minutes). Push, pull,
+  legs and core, and each muscle, are detail inside Strength.
 
 Constraints:
 
@@ -86,6 +89,8 @@ Constraints:
 
 ## Product Principles
 
+0. Everything counts. A planned session, a random workout and a random game all land in the same place; the app
+   never assumes a programme or a lifting split.
 1. Your words first. The raw text is kept beside what it was read as.
 2. Structure afterwards, never demanded up front.
 3. Show the guess. An uncertain reading is flagged and fixed with a tap.

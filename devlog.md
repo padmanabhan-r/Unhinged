@@ -278,3 +278,31 @@ First run of the Android app on a real phone (a OnePlus 11R, Android 16, 120 Hz)
 - **Not done:** no baseline profile yet; nothing measured on the second phone.
 - **Inference modes:** none added.
 
+### 2026-11-20 - notes (11)
+Changed what the four lines mean, on both platforms. They were push, pull, legs and core, a lifter's split, in a
+product for people with no structured workout: a week of badminton, a run and a class filled nothing on the
+dials. The lines are now Strength, Cardio, Sport and Mobility.
+
+- **Decision:** everything logged lands on one of four lines. Strength counts sets; Cardio, Sport and Mobility
+  count minutes. Push, pull, legs and core, and each muscle, remain as detail inside Strength on Insights.
+- **Decision:** each dial's ring fills by how many of the week's seven days that line was active. That is a
+  fraction that means the same thing on every line, and it is not progress toward an invented target.
+- **Decision:** a session with lifts rides the Strength line unless time on another line clearly outweighs them
+  (more than three minutes per set); with no lifts it rides the line with the most minutes.
+- **Built:** sport and cardio are read from plain words by the rule-based reader ("badminton 1 hr", "played
+  football for 90 min"), and lifting logged as time ("gym 1 hr") lands on Strength in minutes
+  (`web/src/lib/classes.ts`, `android/.../core/Classes.kt`).
+- **Built:** an activity the app does not know is flagged and asks once which line it is on; the answer is stored
+  on the device and used the next time (`web/src/lib/learned.ts`, `loadLearned` in `core/Storage.kt`). Lifts are
+  no longer asked which line they are on.
+- **Built:** Insights redrawn around the four lines; sessions saved by earlier web builds are converted when
+  loaded (`tidySession` in `web/src/lib/storage.ts`), with a test.
+- **Measured:** the shared test set grew to 53 lines with sport and timed strength; the rule-based reader reads
+  25. Both platforms pass exactly the same 25.
+- **Tests:** `npm test` in `web/` ran, 76 passed. `./gradlew :app:testDebugUnitTest` ran, 60 passed, including
+  the screen renders. Checked in headless Chrome: a mixed week filled all four dials; an unknown activity was
+  asked about once and not again.
+- **Not done:** the reworked Android build has not been installed on a phone yet.
+- **Inference modes:** none added.
+- **Next:** install the new build on the phones; the Firebase project.
+

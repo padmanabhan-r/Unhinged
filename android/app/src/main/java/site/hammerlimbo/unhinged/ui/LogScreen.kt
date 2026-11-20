@@ -49,7 +49,7 @@ import androidx.compose.ui.unit.dp
 import site.hammerlimbo.unhinged.core.ClassBlock
 import site.hammerlimbo.unhinged.core.ClassEdit
 import site.hammerlimbo.unhinged.core.Edit
-import site.hammerlimbo.unhinged.core.Guess
+import site.hammerlimbo.unhinged.core.Learned
 import site.hammerlimbo.unhinged.core.Bounds
 import site.hammerlimbo.unhinged.core.Limits
 import site.hammerlimbo.unhinged.core.Line
@@ -78,14 +78,20 @@ fun LogScreen(
     onSave: (Session) -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The lines the user has chosen for activities the app did not know. */
+    learned: Learned = emptyMap(),
+    /** Called when the user says which line an unknown activity rides on, so it is not asked again. */
+    onLearn: (String, Line) -> Unit = { _, _ -> },
 ) {
     val lastWeight = remember(sessions) { lastWeightFrom(sessions) }
-    val read = remember(state.words, lastWeight) { state.read(lastWeight) }
-    val items = state.items(read)
+    val read = remember(state.words, lastWeight, learned) { state.read(lastWeight, learned) }
+    val items = state.items(read, learned)
     val line = activeLine(items)
     val ink = line?.ink ?: Ink.porcelain3
-    val open = items.count { it is SheetItem.Lift && it.question != null }
-    val firstOpen = items.indexOfFirst { it is SheetItem.Lift && it.question != null }
+    // What still needs a glance: a weight on a lift, or the line of an activity the app does not know.
+    fun isOpen(it: SheetItem) = (it is SheetItem.Lift && it.question != null) || (it is SheetItem.Class && it.asking)
+    val open = items.count(::isOpen)
+    val firstOpen = items.indexOfFirst(::isOpen)
     val session = state.build(items, read.isNotEmpty())
     val starting = state.revise != null || state.plan != null
 
@@ -101,7 +107,7 @@ fun LogScreen(
                         }
                         BasicText("Type what you did, the way you would text it.", style = Type.body)
                         BasicText("bench 4x8 @60, ohp 3x10 @30", style = Type.words)
-                        BasicText("pilates 50 min", style = Type.words)
+                        BasicText("badminton 1 hr, then a 20 min run", style = Type.words)
                     }
                 }
             }
@@ -137,7 +143,7 @@ fun LogScreen(
                 key(item.key) {
                     when (item) {
                         is SheetItem.Lift -> LiftRow(item, ink, dashed, if (isEditing) state.editing?.second else null, state)
-                        is SheetItem.Class -> ClassRow(item, ink, dashed, isEditing, state)
+                        is SheetItem.Class -> ClassRow(item, ink, dashed, isEditing, state, onLearn)
                     }
                 }
             }
@@ -186,7 +192,7 @@ private fun StartPlate(ink: Color, label: String, text: String?, italic: Boolean
 @Composable
 private fun AddButtons(modifier: Modifier, onLift: () -> Unit, onClass: () -> Unit) {
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for ((text, action) in listOf("Add a lift" to onLift, "Add a class" to onClass)) {
+        for ((text, action) in listOf("Add a lift" to onLift, "Add an activity" to onClass)) {
             Row(
                 Modifier.press(onClick = action).height(48.dp).dashedBorder(Ink.ruleLift, 12.dp).padding(start = 12.dp, end = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -208,7 +214,7 @@ private fun LiftRow(item: SheetItem.Lift, ink: Color, dashed: Boolean, editing: 
     val kgOpen = q == Question.KG_GUESS || q == Question.KG_MISSING
     RouteRow(ink, if (q != null || s.name.isEmpty()) Stop.OPEN else Stop.STATION, dashed = dashed, ticks = if (s.name.isEmpty()) 0 else s.sets) {
         if (editing != null) {
-            LiftEditor(s, item.edit, editing, onPatch = { state.patch(item.key, it) }, onDone = { state.closeLift(item, it) }, onRemove = {
+            LiftEditor(s, editing, onPatch = { state.patch(item.key, it) }, onDone = { state.closeLift(item, it) }, onRemove = {
                 state.patch(item.key) { it.copy(removed = true) }
                 state.editing = null
             })
@@ -240,17 +246,6 @@ private fun LiftRow(item: SheetItem.Lift, ink: Color, dashed: Boolean, editing: 
                         onChange = { state.editing = item.key to Field.KG },
                         onNone = { state.patch(item.key) { it.copy(kgSet = true, kg = null, kgChecked = true) } },
                     )
-                }
-                if (q == Question.LIFT) {
-                    Notice {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            BasicText(buildAnnotatedString {
-                                withStyle(SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.W800)) { append(s.name) }
-                                append(" is new. Which line?")
-                            }, style = Type.bodyBright.copy(fontSize = Type.small.fontSize * 1.07f, lineHeight = Type.small.lineHeight))
-                            LinePicker(null) { line -> state.patch(item.key) { it.copy(line = line) } }
-                        }
-                    }
                 }
             }
         }
@@ -308,11 +303,11 @@ private fun LinePicker(value: Line?, onPick: (Line) -> Unit) {
                 Modifier.weight(1f).press(label = "${line.label} line") { onPick(line) }.height(48.dp).clip(ControlShape)
                     .background(if (on) Ink.lift else Ink.well)
                     .border(if (on) 2.dp else 1.dp, if (on) Ink.porcelain else Ink.ruleLift, ControlShape)
-                    .padding(start = 8.dp, end = 8.dp, top = 9.dp),
+                    .padding(start = 6.dp, end = 4.dp, top = 9.dp),
             ) {
                 Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(line.ink))
                 VSpace(5.dp)
-                BasicText(line.label, style = Type.row.copy(fontSize = Type.small.fontSize * 1.07f, lineHeight = Type.small.lineHeight))
+                BasicText(line.label, maxLines = 1, softWrap = false, style = Type.row.copy(fontSize = Type.small.fontSize * 0.93f, lineHeight = Type.small.lineHeight))
             }
         }
     }
@@ -339,7 +334,7 @@ private fun NameField(label: String, value: String, placeholder: String, focus: 
         BasicTextField(
             value, onChange,
             Modifier.fillMaxWidth().focusRequester(requester).height(48.dp).clip(ControlShape).background(Ink.well).border(1.dp, Ink.ruleLift, ControlShape),
-            textStyle = Type.nameField, singleLine = true, cursorBrush = SolidColor(Ink.push),
+            textStyle = Type.nameField, singleLine = true, cursorBrush = SolidColor(Ink.strength),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { onDone() }),
             decorationBox = { inner ->
@@ -361,22 +356,15 @@ private fun EditorRow(label: @Composable () -> Unit, control: @Composable () -> 
 }
 
 @Composable
-private fun LiftEditor(s: Station, edit: Edit?, focus: Field, onPatch: ((Edit) -> Edit) -> Unit, onDone: (String) -> Unit, onRemove: () -> Unit) {
+private fun LiftEditor(s: Station, focus: Field, onPatch: ((Edit) -> Edit) -> Unit, onDone: (String) -> Unit, onRemove: () -> Unit) {
     var name by remember { mutableStateOf(s.name) }
     val timed = s.seconds != null
-    val unknown = Guess.LIFT in s.guess || (s.name.isNotEmpty() && edit?.line != null)
     fun commit() {
         val typed = name.trim()
-        if (typed.isNotEmpty() && !typed.equals(s.name, ignoreCase = true)) onPatch { it.copy(name = typed, line = null) }
+        if (typed.isNotEmpty() && !typed.equals(s.name, ignoreCase = true)) onPatch { it.copy(name = typed) }
     }
     EditorPlate {
         NameField("Lift", name, "Which lift?", focus == Field.NAME && s.name.isEmpty(), { name = it }) { commit(); onDone(name.trim()) }
-        if (unknown && s.name.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Label("Line")
-                LinePicker(edit?.line) { line -> onPatch { it.copy(line = line) } }
-            }
-        }
         EditorRow({ Label("Sets") }) { Stepper("sets", s.sets.toDouble(), Bounds.sets) { n -> onPatch { it.copy(sets = (n ?: 1.0).toInt()) } } }
         EditorRow({
             UnitPick(timed, onReps = { onPatch { it.copy(workSet = true, seconds = null, reps = s.reps ?: 10) } }, onTime = { onPatch { it.copy(workSet = true, seconds = s.seconds ?: 30, reps = null) } })
@@ -426,7 +414,7 @@ private fun Stepper(label: String, value: Double?, limits: Limits, empty: String
                 else t.toDoubleOrNull()?.let { n -> onSet(limits.clamp(if (decimal) n else Math.round(n).toDouble())) }
             },
             Modifier.width(60.dp).height(48.dp).semantics { contentDescription = label },
-            textStyle = Type.stepper.copy(textAlign = TextAlign.Center), singleLine = true, cursorBrush = SolidColor(Ink.push),
+            textStyle = Type.stepper.copy(textAlign = TextAlign.Center), singleLine = true, cursorBrush = SolidColor(Ink.strength),
             keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number, imeAction = ImeAction.Done),
             decorationBox = { inner ->
                 Box(contentAlignment = Alignment.Center) {
@@ -445,9 +433,10 @@ private fun Stepper(label: String, value: Double?, limits: Limits, empty: String
 /* ------------------------------------------------------------ one class */
 
 @Composable
-private fun ClassRow(item: SheetItem.Class, ink: Color, dashed: Boolean, editing: Boolean, state: LogState) {
+private fun ClassRow(item: SheetItem.Class, ink: Color, dashed: Boolean, editing: Boolean, state: LogState, onLearn: (String, Line) -> Unit) {
     val c = item.shown
-    RouteRow(ink, if (c.name.isEmpty()) Stop.OPEN else Stop.CLASS, dashed = dashed) {
+    val asking = item.asking && !editing
+    RouteRow(ink, if (c.name.isEmpty() || asking) Stop.OPEN else Stop.CLASS, dashed = dashed) {
         if (editing) {
             ClassEditor(c, onPatch = { state.patchClass(item.key, it) }, onDone = { state.closeClass(item, it) }, onRemove = {
                 state.patchClass(item.key) { it.copy(removed = true) }
@@ -458,15 +447,29 @@ private fun ClassRow(item: SheetItem.Class, ink: Color, dashed: Boolean, editing
         SlideIn {
             Column(Modifier.padding(bottom = 18.dp).heightIn(min = 56.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    BasicText(c.name, Modifier.weight(1f).press(label = "${c.name}, change the class", sink = 0.99f) { state.editing = item.key to Field.NAME }, style = Type.name)
+                    BasicText(c.name, Modifier.weight(1f).press(label = "${c.name}, change the activity", sink = 0.99f) { state.editing = item.key to Field.NAME }, style = Type.name)
                     BasicText(buildAnnotatedString {
                         append("${c.minutes}")
                         withStyle(SpanStyle(fontSize = Type.label.fontSize, letterSpacing = Type.label.letterSpacing, fontWeight = Type.label.fontWeight, color = Ink.porcelain2)) { append(" MIN") }
                     }, Modifier.press(label = "${c.minutes} minutes, change the time") { state.editing = item.key to Field.NAME }, style = Type.kg)
                 }
                 Row(Modifier.height(30.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Label(item.byHand?.label ?: "Class on the ${c.line.label} line", Modifier.weight(1f))
+                    Label(item.byHand?.label ?: if (asking) "New to the app" else "${c.line.label} line", Modifier.weight(1f))
                     TextAction("Change") { state.editing = item.key to Field.NAME }
+                }
+                if (asking) {
+                    Notice {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            BasicText(buildAnnotatedString {
+                                withStyle(SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.W800)) { append(c.name) }
+                                append(" is new to the app. Which line is it on?")
+                            }, style = Type.bodyBright.copy(fontSize = Type.small.fontSize * 1.07f, lineHeight = Type.small.lineHeight))
+                            LinePicker(null) { line ->
+                                state.patchClass(item.key) { it.copy(line = line) }
+                                onLearn(c.name, line)
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -481,7 +484,7 @@ private fun ClassEditor(c: ClassBlock, onPatch: ((ClassEdit) -> ClassEdit) -> Un
         if (typed.isNotEmpty() && !typed.equals(c.name, ignoreCase = true)) onPatch { it.copy(name = typed) }
     }
     EditorPlate {
-        NameField("Class", name, "Which class?", c.name.isEmpty(), { name = it }) { commit(); onDone(name.trim()) }
+        NameField("Activity", name, "What did you do?", c.name.isEmpty(), { name = it }) { commit(); onDone(name.trim()) }
         EditorRow({ Label("Minutes") }) { Stepper("minutes", c.minutes.toDouble(), Bounds.minutes) { n -> onPatch { it.copy(minutes = (n ?: 45.0).toInt()) } } }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Label("Line")
@@ -501,7 +504,7 @@ fun WordsField(value: String, placeholder: String, onChange: (String) -> Unit) {
     BasicTextField(
         value, onChange,
         Modifier.fillMaxWidth().heightIn(min = 56.dp, max = 120.dp).clip(CardShape).background(Ink.well).border(1.dp, Ink.ruleLift, CardShape),
-        textStyle = Type.field, cursorBrush = SolidColor(Ink.push),
+        textStyle = Type.field, cursorBrush = SolidColor(Ink.strength),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
         decorationBox = { inner ->
             Box(Modifier.padding(16.dp), contentAlignment = Alignment.CenterStart) {

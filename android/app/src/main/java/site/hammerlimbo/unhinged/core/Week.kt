@@ -23,20 +23,6 @@ fun lastWeightFrom(sessions: List<Session>): LastWeight {
 /** The Monday of the week containing [day]. */
 fun weekStart(day: LocalDate): LocalDate = day.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
-/** For each line, which weekdays (0 = Monday) had a session in the week containing [today]. */
-fun weekStops(sessions: List<Session>, today: LocalDate, zone: ZoneId): Map<Line, List<Int>> {
-    val start = weekStart(today)
-    val out = Line.entries.associateWith { mutableListOf<Int>() }
-    for (s in sessions) {
-        val d = s.day(zone)
-        val index = ChronoUnit.DAYS.between(start, d).toInt()
-        if (index !in 0..6) continue
-        val stops = out.getValue(s.line)
-        if (index !in stops) stops += index
-    }
-    return out
-}
-
 /** The local calendar day, as YYYY-MM-DD. */
 fun dayKey(day: LocalDate): String = day.toString()
 
