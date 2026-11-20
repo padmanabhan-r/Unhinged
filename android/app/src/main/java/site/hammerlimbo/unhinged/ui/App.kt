@@ -2,6 +2,10 @@ package site.hammerlimbo.unhinged.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -35,6 +39,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import site.hammerlimbo.unhinged.ai.ReadingModel
 import site.hammerlimbo.unhinged.core.Line
 import site.hammerlimbo.unhinged.core.MemoryTextStore
 import site.hammerlimbo.unhinged.core.Session
@@ -63,7 +68,12 @@ class AppState(
     tab: Tab = Tab.LOG,
     /** Where the lines chosen for unknown activities are remembered. */
     private val notes: TextStore = MemoryTextStore(),
+    /** The model behind Firebase AI Logic, or null in tests and builds with no Firebase. */
+    val reading: ReadingModel? = null,
 ) {
+    /** Whether the where-the-reading-happens check is open over the current screen. */
+    var aiOpen by mutableStateOf(false)
+
     var learned by mutableStateOf(loadLearned(notes))
         private set
 
@@ -82,6 +92,7 @@ class AppState(
         private set
 
     fun go(to: Tab) {
+        aiOpen = false
         if (log.revise != null || log.plan != null) log = LogState()
         status = null
         tab = to
@@ -148,6 +159,13 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
             BasicText("Unhinged", Modifier.weight(1f).semantics { heading() }, style = Type.wordmark)
             if (state.welcomed) Label(today.format(DATE), Modifier.padding(bottom = 9.dp))
+            if (state.welcomed && state.reading != null) {
+                Box(
+                    Modifier.padding(start = 6.dp).press(label = "Where the reading happens", sink = 0.92f) { state.aiOpen = !state.aiOpen }
+                        .size(40.dp).clip(ControlShape).background(if (state.aiOpen) Ink.porcelain.copy(alpha = 0.08f) else Color.Transparent),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.chip, if (state.aiOpen) Ink.porcelain else Ink.porcelain2, 22.dp, stroke = 2f) }
+            }
         }
 
         if (!state.welcomed) {
@@ -167,6 +185,11 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
         }
 
         val screen = Modifier.weight(1f).windowInsetsPadding(WindowInsets.ime)
+        if (state.aiOpen && state.reading != null) {
+            AiCheckScreen(state.reading, onClose = { state.aiOpen = false }, modifier = screen)
+            NavBar(state.tab, state::go)
+            return@Column
+        }
         when (state.tab) {
             Tab.LOG -> key(state.log) { LogScreen(state.log, sessions, today, zone, onSave = state::save, onCancel = state::cancel, modifier = screen, learned = state.learned, onLearn = state::learn) }
             Tab.TODAY -> TodayScreen(suggestions, sessions, today, zone, onStart = state::start, onLog = { state.go(Tab.LOG) }, modifier = screen)

@@ -6,6 +6,7 @@ import { isSampleSession, isSampleSuggestion, sampleSessions, sampleSuggestion }
 import { localStorageFor } from './lib/storage'
 import { useCollection } from './lib/useCollection'
 import { useMedia } from './lib/useMedia'
+import { AiCheck } from './screens/AiCheck'
 import { History } from './screens/History'
 import { Insights } from './screens/Insights'
 import { Log } from './screens/Log'
@@ -27,6 +28,7 @@ export default function App() {
   const [revise, setRevise] = useState<Session | null>(null)
   const [status, setStatus] = useState<string | null>(null)
   const [plan, setPlan] = useState<Suggestion | null>(null)
+  const [aiOpen, setAiOpen] = useState(false)
   const sessions = useCollection(storage.sessions)
   const suggestions = useCollection(storage.suggestions)
   const wide = useMedia(WIDE)
@@ -56,6 +58,7 @@ export default function App() {
   }
 
   const go = (t: Tab) => {
+    setAiOpen(false)
     setRevise(null)
     setPlan(null)
     setStatus(null)
@@ -79,6 +82,9 @@ export default function App() {
       <header className="head">
         <h1 className="wordmark">Unhinged</h1>
         <span className="date">{fmtDate(new Date())}</span>
+        <button className="aibtn" aria-label="Where the reading happens" aria-expanded={aiOpen} onClick={() => setAiOpen((v) => !v)}>
+          <ChipIcon />
+        </button>
       </header>
       {hasSample && (
         <div className="samplebar" role="status">
@@ -89,7 +95,8 @@ export default function App() {
         </div>
       )}
       <div className="stage">
-        {tab === 'log' && (
+        {aiOpen && <AiCheck onClose={() => setAiOpen(false)} />}
+        {!aiOpen && tab === 'log' && (
           <Log
             key={revise?.id ?? plan?.id ?? 'new'}
             sessions={sessions}
@@ -109,7 +116,7 @@ export default function App() {
             }}
           />
         )}
-        {tab === 'history' && (
+        {!aiOpen && tab === 'history' && (
           <History
             sessions={sessions}
             status={status}
@@ -125,8 +132,8 @@ export default function App() {
             onRestore={(s) => void storage.sessions.put(s)}
           />
         )}
-        {tab === 'insights' && <Insights sessions={sessions} />}
-        {tab === 'today' && (
+        {!aiOpen && tab === 'insights' && <Insights sessions={sessions} />}
+        {!aiOpen && tab === 'today' && (
           <Today
             suggestions={suggestions}
             sessions={sessions}
@@ -186,3 +193,11 @@ function Nav({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
     </nav>
   )
 }
+
+const ChipIcon = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="6" y="6" width="12" height="12" rx="2.5" />
+    <path d="M9.5 3v3M14.5 3v3M9.5 18v3M14.5 18v3M3 9.5h3M3 14.5h3M18 9.5h3M18 14.5h3" />
+  </svg>
+)
+

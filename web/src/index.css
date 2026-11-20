@@ -2412,3 +2412,194 @@ button {
 .weektotal {
   text-wrap: balance;
 }
+
+/* ------------------------------------------- where the reading happens */
+
+.head {
+  align-items: center;
+  gap: 8px;
+}
+
+.head .date {
+  margin-left: auto;
+}
+
+.aibtn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-right: -8px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--porcelain-2);
+  transition: color 0.15s, background-color 0.15s;
+}
+
+.aibtn:hover,
+.aibtn[aria-expanded='true'] {
+  color: var(--porcelain);
+  background: rgba(244, 241, 232, 0.08);
+}
+
+.aicheck {
+  padding: 8px 16px 28px;
+  animation: slide 0.35s var(--out) both;
+}
+
+.acbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.acbar h2 {
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -0.005em;
+  line-height: 30px;
+}
+
+.acbar .change {
+  margin: 0 -8px 0 0;
+}
+
+.acintro {
+  max-width: 34em;
+  margin-top: 6px;
+  font-size: 16px;
+  line-height: 22px;
+  color: var(--porcelain-2);
+}
+
+.acrows {
+  display: grid;
+  margin: 16px 0;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--card);
+}
+
+.acrows div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+}
+
+.acrows div + div {
+  border-top: 1px solid var(--rule);
+}
+
+.acrows dt {
+  font-family: var(--cond);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--porcelain-2);
+  align-self: center;
+}
+
+.acrows dd {
+  font-size: 16px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.acprog {
+  position: relative;
+  height: 40px;
+  margin-bottom: 12px;
+  overflow: hidden;
+  border: 1px solid var(--rule-lift);
+  border-radius: 12px;
+  background: var(--enamel-well);
+}
+
+.acprog i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--cardio);
+  opacity: 0.35;
+  transition: width 0.3s var(--out);
+}
+
+.acprog span {
+  position: relative;
+  display: block;
+  padding: 0 12px;
+  line-height: 38px;
+  font-family: var(--cond);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.acanswer {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--rule-lift);
+  border-radius: 14px;
+  background: var(--enamel-lift);
+  animation: slide 0.35s var(--out) both;
+}
+
+.acanswer p {
+  margin: 8px 0 4px;
+  font-size: 17px;
+  line-height: 23px;
+}
+
+.acanswer small {
+  font-family: var(--cond);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--porcelain-2);
+}
+
+/* Which path answered: always shown, in the same place, on every answer. */
+.served {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 13px;
+  font-family: var(--cond);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--enamel);
+  background: var(--porcelain);
+}
+
+.served::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mobility);
+}
+
+.served.cloud::before {
+  background: var(--cardio);
+}
+
+.acerror {
+  margin-top: 12px;
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--strength);
+}
+
+.acnote {
+  margin-bottom: 12px;
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--porcelain-2);
+}

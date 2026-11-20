@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.lifecycle.AndroidViewModel
+import site.hammerlimbo.unhinged.ai.ReadingModel
 import site.hammerlimbo.unhinged.core.FileTextStore
 import site.hammerlimbo.unhinged.core.localStorage
 import site.hammerlimbo.unhinged.ui.App
@@ -23,6 +24,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         welcomed = prefs.getBoolean("welcomed", false),
         onWelcomed = { prefs.edit().putBoolean("welcomed", true).apply() },
         notes = FileTextStore(File(app.filesDir, "notes")),
+        reading = ReadingModel(app),
     )
 }
 

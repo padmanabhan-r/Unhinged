@@ -141,6 +141,7 @@ object Icons {
     const val arrow = "M4 14h18M14 5.5l8.5 8.5-8.5 8.5"
     const val left = "M15 5 8 12l7 7"
     const val right = "M9 5l7 7-7 7"
+    const val chip = "M8.5 6h7A2.5 2.5 0 0 1 18 8.5v7a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 6 15.5v-7A2.5 2.5 0 0 1 8.5 6ZM9.5 3v3M14.5 3v3M9.5 18v3M14.5 18v3M3 9.5h3M3 14.5h3M18 9.5h3M18 14.5h3"
 }
 
 @Composable

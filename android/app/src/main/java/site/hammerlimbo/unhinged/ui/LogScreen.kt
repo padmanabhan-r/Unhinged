@@ -101,7 +101,7 @@ fun LogScreen(
 
             if (items.isEmpty() && !starting) {
                 RouteRow(ink, Stop.ORIGIN, minHeight = 150.dp) {
-                    Column(Modifier.padding(top = 12.dp)) {
+                    Column(Modifier.padding(start = 12.dp, top = 12.dp)) {
                         state.saved?.let { s ->
                             SlideIn { BasicText("Saved. ${savedSummary(s)} on the ${s.line.label} line.", Modifier.padding(bottom = 10.dp), style = Type.bodyBright.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.W700)) }
                         }
