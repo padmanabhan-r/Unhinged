@@ -6,6 +6,19 @@ import '@fontsource/sofia-sans-condensed/600.css'
 import '@fontsource/sofia-sans-condensed/700.css'
 import './index.css'
 import App from './App'
+import { startAppCheck } from './lib/firebase'
+
+// Before anything can reach Firebase AI Logic. Does nothing when no Firebase config was provided.
+startAppCheck()
+
+// For checking App Check by hand in development: await __appCheck() in the console.
+if (import.meta.env.DEV) {
+  void import('./lib/firebase').then((m) => {
+    const w = window as unknown as { __appCheck: typeof m.checkAppCheck; __appCheckToken: typeof m.appCheckToken }
+    w.__appCheck = m.checkAppCheck
+    w.__appCheckToken = m.appCheckToken
+  })
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

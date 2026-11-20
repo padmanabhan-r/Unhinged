@@ -4,6 +4,10 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+// The Firebase config (app/google-services.json) is downloaded from the console and kept out of git. Without it the
+// app still builds and runs fully, with no Firebase: the plugin is only applied when the file is there.
+if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
+
 android {
     namespace = "site.hammerlimbo.unhinged"
     compileSdk {
@@ -16,10 +20,13 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+        // Builds made on a computer prove themselves to App Check with a debug token; the Play build uses Play Integrity.
+        buildConfigField("boolean", "APP_CHECK_DEBUG", "true")
     }
 
     buildTypes {
         release {
+            buildConfigField("boolean", "APP_CHECK_DEBUG", "false")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -28,6 +35,7 @@ android {
         // A debug build of Compose is several times slower than what users get, so frame timing is read from this.
         create("perf") {
             initWith(getByName("release"))
+            buildConfigField("boolean", "APP_CHECK_DEBUG", "true")
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
         }
@@ -40,6 +48,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     testOptions {
@@ -70,6 +79,10 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     // Installs the ahead-of-time compile profiles that Compose ships, so the first runs are not interpreted.
     implementation(libs.androidx.profileinstaller)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.appcheck.playintegrity)
+    // The debug provider is in every build type but only installed when APP_CHECK_DEBUG is true.
+    implementation(libs.firebase.appcheck.debug)
     debugImplementation(libs.compose.ui.tooling)
 
     testImplementation(libs.junit)

@@ -10,9 +10,9 @@
 - **Demo:** not recorded
 - **Repo:** private
 - **Stack:** TypeScript, React 19, Vite 8 (web app in `web/`); Android app not started
-- **Hosting:** not deployed
+- **Hosting:** not deployed (Firebase project `unhinged-log` created)
 - **Auth:** none
-- **External services:** none
+- **External services:** Firebase (App Check, AI Logic enabled)
 - **AI models (product):** none
 - **Platforms:** planned: Web (Chrome) and Android
 - **Firebase AI Logic features used:** none yet
@@ -334,4 +334,24 @@ Rewrote the README in the house style, and made the first changes of the Android
 - **Not measured yet:** these three changes have not been timed on a phone. The last measurement (90th percentile
   16 ms at 120 Hz) is from the build before them.
 - **Tests:** `./gradlew :app:testDebugUnitTest` ran, 60 passed, with fresh renders of History and Insights.
+
+### 2026-11-20 - notes (14)
+Created the Firebase project and switched on App Check for both apps.
+
+- **Firebase:** project `unhinged-log` on the no-cost plan with no billing account and Analytics off; a web app and
+  an Android app (`site.hammerlimbo.unhinged`) registered; Firebase AI Logic turned on with the Gemini Developer API.
+  The config files stay out of git; `web/.env.example` lists what to fill in.
+- **App Check, web** (`web/src/lib/firebase.ts`): reCAPTCHA Enterprise with a site key for the hosted domains and
+  `localhost`; in local development a debug token registered in the console. Started before anything else loads.
+- **App Check, Android** (`android/app/src/main/java/site/hammerlimbo/unhinged/UnhingedApp.kt`): the debug
+  provider in builds made on a computer, Play Integrity in the release build. The Firebase plugin is applied only
+  when the config file is present, so a fresh clone still builds.
+- **Checked:** App Check is enforced for Firebase AI Logic. A request with no App Check token was refused (401,
+  "Firebase App Check token is invalid"). Chrome on this Mac obtained a token with its debug token, and a one-word
+  request to `gemini-3.5-flash-lite` with that token returned 200 and "OK". The OnePlus 11R obtained a token after
+  its debug secret was registered. Play Integrity is not checked yet: it needs the app on Google Play.
+- **Tests:** `npm test` in `web/` ran, 76 passed; `npm run build` succeeded. `./gradlew :app:testDebugUnitTest`
+  ran, 60 passed; the Android app built with and without the Firebase config file.
+- **Firebase products wired in:** App Check. **Inference modes:** none yet in the app.
+- **Next:** deploy the web app to Firebase Hosting; the first prompt through Firebase AI Logic on both platforms.
 

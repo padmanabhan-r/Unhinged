@@ -137,9 +137,10 @@ on-device and cloud models against the same 53 lines.
 | Screen renders | Roborazzi on Robolectric | Renders every Android screen to an image during the unit tests, with no phone attached |
 | Shared test set | `shared/shorthand-cases.json`, `shared/rules-passing.json` | 53 lines with what each should be read as, and the list both readers must pass |
 | Continuous integration | GitHub Actions, `.github/workflows/ci.yml` | Lint, tests and build for the web; unit tests and a debug build for Android |
+| App Check | Firebase App Check: reCAPTCHA Enterprise on the web, Play Integrity on Android, debug tokens for development; `web/src/lib/firebase.ts`, `android/.../UnhingedApp.kt` | Proves requests come from these apps, so the Gemini API behind Firebase AI Logic cannot be called with our config by anyone else. Enforced |
 
-The model layer is not in this table because it is not in the code yet. It goes through Firebase AI Logic hybrid
-inference: Gemini Nano on the device where one is available, cloud Gemini otherwise, with Firebase App Check.
+The model calls themselves are not in this table because they are not in the code yet. They go through Firebase
+AI Logic hybrid inference: Gemini Nano on the device where one is available, cloud Gemini otherwise, with Firebase App Check.
 
 ## Run it yourself
 
@@ -162,8 +163,18 @@ cd Unhinged/android
 ./gradlew :app:assemblePerf        # the release-speed build used for frame timing
 ```
 
-No environment variables are read by this build. Firebase configuration arrives with the model layer and will be
-listed here.
+Both apps run fully without Firebase. To connect your own Firebase project, copy `web/.env.example` to
+`web/.env.local` and fill it in, and put your Android app's `google-services.json` in `android/app/`. Neither file
+is committed.
+
+| Variable (web) | For |
+|---|---|
+| `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID` | Your Firebase web app's config, from Project settings |
+| `VITE_RECAPTCHA_SITE_KEY` | The reCAPTCHA Enterprise key registered with App Check for your web app |
+| `VITE_APPCHECK_DEBUG_TOKEN` | Optional, local development only: an App Check debug token registered in the console |
+
+On Android, builds made on a computer use the App Check debug provider: the token is printed to the log on first
+run, and is registered under App Check > Apps > Manage debug tokens. The release build uses Play Integrity.
 
 ## Status and limits
 
