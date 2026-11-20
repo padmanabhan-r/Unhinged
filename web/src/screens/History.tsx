@@ -66,7 +66,7 @@ export function History({
                   {s.classes.map((c, i) => (
                     <li key={'c' + i}>
                       <span>{c.name}</span>
-                      <span className="kind">class</span>
+                      <span className="kind">{LINE_NAME[c.line]}</span>
                       <span>{fmtMinutes(c.minutes)}</span>
                     </li>
                   ))}

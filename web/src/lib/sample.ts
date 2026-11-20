@@ -12,6 +12,7 @@ const LINES: Array<[number, number, string]> = [
   [9, 18, 'pilates 50 min'],
   [7, 19, 'pull ups 4x6, rows 4x10 @47.5, curls 3x12 @12'],
   [5, 18, 'bench 4x8 @60, incline 3x10 @20, pushdowns 3x12 @25'],
+  [6, 19, 'badminton 1 hr'],
   [4, 7, 'ran 5k in 28 min'],
   [3, 18, 'squat 5x5 @80, lunges 3x12 @16, leg raises 3x12'],
   [1, 19, 'kettlebell class 45 mins, crunches 3x20'],
@@ -44,13 +45,13 @@ export function sampleSuggestion(now: Date): Suggestion {
     forDay: dayKey(now),
     at: at.toISOString(),
     servedBy: 'sample',
-    line: 'pull',
-    why: 'Pull was last trained a week ago. Push and legs have both had a turn since.',
+    line: 'strength',
+    why: 'Back and biceps were last trained a week ago. Chest, legs and a run have all had a turn since.',
     lifts: [
-      { name: 'Barbell row', line: 'pull', sets: 4, reps: 10, seconds: null, kg: 50 },
-      { name: 'Lat pulldown', line: 'pull', sets: 3, reps: 12, seconds: null, kg: 45 },
-      { name: 'Pull-ups', line: 'pull', sets: 3, reps: 8, seconds: null, kg: null },
-      { name: 'Face pull', line: 'pull', sets: 3, reps: 15, seconds: null, kg: 20 },
+      { name: 'Barbell row', group: 'pull', sets: 4, reps: 10, seconds: null, kg: 50 },
+      { name: 'Lat pulldown', group: 'pull', sets: 3, reps: 12, seconds: null, kg: 45 },
+      { name: 'Pull-ups', group: 'pull', sets: 3, reps: 8, seconds: null, kg: null },
+      { name: 'Face pull', group: 'pull', sets: 3, reps: 15, seconds: null, kg: 20 },
     ],
   }
 }

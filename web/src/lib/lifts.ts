@@ -1,4 +1,8 @@
-export type Line = 'push' | 'pull' | 'legs' | 'core'
+/** The four lines of the network: the four kinds of activity. Everything logged lands on one of them. */
+export type Line = 'strength' | 'cardio' | 'sport' | 'mobility'
+
+/** Which part of the body a lift works. Detail inside the Strength line. */
+export type Group = 'push' | 'pull' | 'legs' | 'core'
 
 export type Muscle =
   | 'chest' | 'shoulders' | 'triceps'
@@ -8,44 +12,45 @@ export type Muscle =
 
 export interface LiftInfo {
   name: string
-  line: Line
+  /** Null for a lift the table does not know. */
+  group: Group | null
   /** The muscle a lift mainly trains. Missing for a lift the table does not know. */
   muscle?: Muscle
   /** Usually done with no added weight, so a missing weight is not a question. */
   bodyweight?: boolean
 }
 
-// Spoken and typed gym shorthand mapped to a canonical lift and the line it rides on.
+// Spoken and typed gym shorthand mapped to a canonical lift, the part of the body it works and its main muscle.
 const TABLE: Array<[string[], LiftInfo]> = [
-  [['bench', 'bench press', 'bp', 'flat bench'], { name: 'Bench press', line: 'push', muscle: 'chest' }],
-  [['incline', 'incline bench', 'incline press'], { name: 'Incline press', line: 'push', muscle: 'chest' }],
-  [['ohp', 'overhead press', 'shoulder press', 'military press', 'press'], { name: 'Overhead press', line: 'push', muscle: 'shoulders' }],
-  [['laterals', 'lateral', 'lateral raise', 'lateral raises', 'side raise', 'side raises'], { name: 'Lateral raise', line: 'push', muscle: 'shoulders' }],
-  [['dips', 'dip'], { name: 'Dips', line: 'push', bodyweight: true, muscle: 'triceps' }],
-  [['pushups', 'push ups', 'push-ups', 'pushup', 'press ups'], { name: 'Push-ups', line: 'push', bodyweight: true, muscle: 'chest' }],
-  [['triceps', 'tricep pushdown', 'pushdowns', 'pushdown', 'tricep extension'], { name: 'Triceps pushdown', line: 'push', muscle: 'triceps' }],
-  [['flyes', 'flies', 'fly', 'chest fly', 'pec deck'], { name: 'Chest fly', line: 'push', muscle: 'chest' }],
-  [['pullups', 'pull ups', 'pull-ups', 'pullup', 'chins', 'chin ups', 'chin-ups'], { name: 'Pull-ups', line: 'pull', bodyweight: true, muscle: 'back' }],
-  [['rows', 'row', 'barbell row', 'bent over row', 'bb row'], { name: 'Barbell row', line: 'pull', muscle: 'back' }],
-  [['db row', 'dumbbell row', 'one arm row'], { name: 'Dumbbell row', line: 'pull', muscle: 'back' }],
-  [['lat pulldown', 'pulldown', 'pulldowns', 'lats'], { name: 'Lat pulldown', line: 'pull', muscle: 'back' }],
-  [['curls', 'curl', 'bicep curl', 'biceps', 'db curl'], { name: 'Biceps curl', line: 'pull', muscle: 'biceps' }],
-  [['face pulls', 'face pull', 'facepulls'], { name: 'Face pull', line: 'pull', muscle: 'back' }],
-  [['deadlift', 'deadlifts', 'dl', 'deads'], { name: 'Deadlift', line: 'pull', muscle: 'back' }],
-  [['squat', 'squats', 'back squat', 'sq'], { name: 'Squat', line: 'legs', muscle: 'quads' }],
-  [['front squat', 'front squats'], { name: 'Front squat', line: 'legs', muscle: 'quads' }],
-  [['rdl', 'rdls', 'romanian deadlift'], { name: 'Romanian deadlift', line: 'legs', muscle: 'hamstrings' }],
-  [['leg press'], { name: 'Leg press', line: 'legs', muscle: 'quads' }],
-  [['lunges', 'lunge', 'walking lunges'], { name: 'Lunges', line: 'legs', muscle: 'quads' }],
-  [['leg curl', 'leg curls', 'hamstring curl'], { name: 'Leg curl', line: 'legs', muscle: 'hamstrings' }],
-  [['leg extension', 'leg extensions'], { name: 'Leg extension', line: 'legs', muscle: 'quads' }],
-  [['calf raise', 'calf raises', 'calves'], { name: 'Calf raise', line: 'legs', muscle: 'calves' }],
-  [['hip thrust', 'hip thrusts'], { name: 'Hip thrust', line: 'legs', muscle: 'glutes' }],
-  [['plank', 'planks'], { name: 'Plank', line: 'core', bodyweight: true, muscle: 'core' }],
-  [['crunches', 'crunch', 'situps', 'sit ups', 'sit-ups'], { name: 'Crunches', line: 'core', bodyweight: true, muscle: 'core' }],
-  [['leg raises', 'leg raise', 'hanging leg raise'], { name: 'Leg raise', line: 'core', bodyweight: true, muscle: 'core' }],
-  [['ab wheel', 'rollouts', 'rollout'], { name: 'Ab wheel', line: 'core', bodyweight: true, muscle: 'core' }],
-  [['russian twist', 'russian twists', 'twists'], { name: 'Russian twist', line: 'core', bodyweight: true, muscle: 'core' }],
+  [['bench', 'bench press', 'bp', 'flat bench'], { name: 'Bench press', group: 'push', muscle: 'chest' }],
+  [['incline', 'incline bench', 'incline press'], { name: 'Incline press', group: 'push', muscle: 'chest' }],
+  [['ohp', 'overhead press', 'shoulder press', 'military press', 'press'], { name: 'Overhead press', group: 'push', muscle: 'shoulders' }],
+  [['laterals', 'lateral', 'lateral raise', 'lateral raises', 'side raise', 'side raises'], { name: 'Lateral raise', group: 'push', muscle: 'shoulders' }],
+  [['dips', 'dip'], { name: 'Dips', group: 'push', bodyweight: true, muscle: 'triceps' }],
+  [['pushups', 'push ups', 'push-ups', 'pushup', 'press ups'], { name: 'Push-ups', group: 'push', bodyweight: true, muscle: 'chest' }],
+  [['triceps', 'tricep pushdown', 'pushdowns', 'pushdown', 'tricep extension'], { name: 'Triceps pushdown', group: 'push', muscle: 'triceps' }],
+  [['flyes', 'flies', 'fly', 'chest fly', 'pec deck'], { name: 'Chest fly', group: 'push', muscle: 'chest' }],
+  [['pullups', 'pull ups', 'pull-ups', 'pullup', 'chins', 'chin ups', 'chin-ups'], { name: 'Pull-ups', group: 'pull', bodyweight: true, muscle: 'back' }],
+  [['rows', 'row', 'barbell row', 'bent over row', 'bb row'], { name: 'Barbell row', group: 'pull', muscle: 'back' }],
+  [['db row', 'dumbbell row', 'one arm row'], { name: 'Dumbbell row', group: 'pull', muscle: 'back' }],
+  [['lat pulldown', 'pulldown', 'pulldowns', 'lats'], { name: 'Lat pulldown', group: 'pull', muscle: 'back' }],
+  [['curls', 'curl', 'bicep curl', 'biceps', 'db curl'], { name: 'Biceps curl', group: 'pull', muscle: 'biceps' }],
+  [['face pulls', 'face pull', 'facepulls'], { name: 'Face pull', group: 'pull', muscle: 'back' }],
+  [['deadlift', 'deadlifts', 'dl', 'deads'], { name: 'Deadlift', group: 'pull', muscle: 'back' }],
+  [['squat', 'squats', 'back squat', 'sq'], { name: 'Squat', group: 'legs', muscle: 'quads' }],
+  [['front squat', 'front squats'], { name: 'Front squat', group: 'legs', muscle: 'quads' }],
+  [['rdl', 'rdls', 'romanian deadlift'], { name: 'Romanian deadlift', group: 'legs', muscle: 'hamstrings' }],
+  [['leg press'], { name: 'Leg press', group: 'legs', muscle: 'quads' }],
+  [['lunges', 'lunge', 'walking lunges'], { name: 'Lunges', group: 'legs', muscle: 'quads' }],
+  [['leg curl', 'leg curls', 'hamstring curl'], { name: 'Leg curl', group: 'legs', muscle: 'hamstrings' }],
+  [['leg extension', 'leg extensions'], { name: 'Leg extension', group: 'legs', muscle: 'quads' }],
+  [['calf raise', 'calf raises', 'calves'], { name: 'Calf raise', group: 'legs', muscle: 'calves' }],
+  [['hip thrust', 'hip thrusts'], { name: 'Hip thrust', group: 'legs', muscle: 'glutes' }],
+  [['plank', 'planks'], { name: 'Plank', group: 'core', bodyweight: true, muscle: 'core' }],
+  [['crunches', 'crunch', 'situps', 'sit ups', 'sit-ups'], { name: 'Crunches', group: 'core', bodyweight: true, muscle: 'core' }],
+  [['leg raises', 'leg raise', 'hanging leg raise'], { name: 'Leg raise', group: 'core', bodyweight: true, muscle: 'core' }],
+  [['ab wheel', 'rollouts', 'rollout'], { name: 'Ab wheel', group: 'core', bodyweight: true, muscle: 'core' }],
+  [['russian twist', 'russian twists', 'twists'], { name: 'Russian twist', group: 'core', bodyweight: true, muscle: 'core' }],
 ]
 
 const INDEX = new Map<string, LiftInfo>()
@@ -56,7 +61,7 @@ export function findLift(raw: string): { info: LiftInfo; known: boolean } {
   const hit = INDEX.get(key)
   if (hit) return { info: hit, known: true }
   const name = key.replace(/^\w/, (c) => c.toUpperCase())
-  return { info: { name, line: 'core' }, known: false }
+  return { info: { name, group: null }, known: false }
 }
 
 /** True for a lift that is usually done with no added weight. */
@@ -65,8 +70,8 @@ export function isBodyweight(name: string): boolean {
   return false
 }
 
-/** The muscles on each line, in the order they are drawn. A lift's muscle is always on the lift's own line. */
-export const MUSCLES: Record<Line, Muscle[]> = {
+/** The muscles in each part of the body, in the order they are drawn. A lift's muscle is always in the lift's own group. */
+export const MUSCLES: Record<Group, Muscle[]> = {
   push: ['chest', 'shoulders', 'triceps'],
   pull: ['back', 'biceps'],
   legs: ['quads', 'hamstrings', 'glutes', 'calves'],

@@ -1,4 +1,7 @@
+import { findClass } from './classes'
+import { findLift, type Group, type Line } from './lifts'
 import type { BodyNote, Plan, Session, Station, Suggestion } from './model'
+import { sessionLine } from './parse'
 
 /**
  * A set of records that screens read and write without knowing where they live.
@@ -66,14 +69,23 @@ function localCollection<T extends { id: string }>(
   }
 }
 
-/** Fills in fields that sessions saved by earlier builds do not have. */
+const GROUPS = ['push', 'pull', 'legs', 'core']
+const LINES = ['strength', 'cardio', 'sport', 'mobility']
+
+/**
+ * Brings a session saved by an earlier build up to date. The first builds had four lines named after
+ * parts of the body; a lift's old line is now its group, and every line is one of the four kinds of activity.
+ */
 function tidySession(s: Session): Session {
-  return {
-    ...s,
-    classes: (s.classes ?? []).map((c) => ({ ...c, line: c.line ?? 'core' })),
-    readBy: s.readBy ?? 'rules',
-    stations: s.stations.map((st: Station) => ({ ...st, reps: st.reps ?? null, seconds: st.seconds ?? null })),
-  }
+  const stations = s.stations.map((raw) => {
+    const st = raw as Station & { line?: string }
+    const { line: oldLine, ...rest } = st
+    const group = (rest.group ?? (GROUPS.includes(oldLine ?? '') ? oldLine : findLift(st.name).info.group) ?? null) as Group | null
+    return { ...rest, group, reps: st.reps ?? null, seconds: st.seconds ?? null, guess: (st.guess ?? []).filter((g) => g === 'kg') }
+  })
+  const classes = (s.classes ?? []).map((c) => (LINES.includes(c.line) ? c : { ...c, line: findClass(c.name).info.line }))
+  const line = (LINES.includes(s.line) ? s.line : sessionLine(stations, classes)) as Line
+  return { ...s, line, stations, classes, readBy: s.readBy ?? 'rules' }
 }
 
 export function localStorageFor(kv: KeyValue): Storage {

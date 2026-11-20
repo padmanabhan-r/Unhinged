@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { readLine, readShorthand, sessionLine } from './parse'
+import { readLine, readShorthand } from './parse'
 
 describe('readShorthand', () => {
   it('reads sets, reps and weight for known lifts', () => {
     const s = readShorthand('bench 4x8 @60, ohp 3x10 @30')
     expect(s).toMatchObject([
-      { name: 'Bench press', line: 'push', sets: 4, reps: 8, kg: 60, guess: [] },
-      { name: 'Overhead press', line: 'push', sets: 3, reps: 10, kg: 30, guess: [] },
+      { name: 'Bench press', group: 'push', sets: 4, reps: 8, kg: 60, guess: [] },
+      { name: 'Overhead press', group: 'push', sets: 3, reps: 10, kg: 30, guess: [] },
     ])
   })
   it('leaves weight empty when none was typed and none is known', () => {
@@ -19,11 +19,11 @@ describe('readShorthand', () => {
   })
   it('accepts kg suffix, the × sign and decimals', () => {
     const [s] = readShorthand('squat 5×5 82.5kg')
-    expect(s).toMatchObject({ name: 'Squat', line: 'legs', sets: 5, reps: 5, kg: 82.5 })
+    expect(s).toMatchObject({ name: 'Squat', group: 'legs', sets: 5, reps: 5, kg: 82.5 })
   })
-  it('keeps an unknown lift and flags it', () => {
+  it('keeps a lift it does not know under the name typed', () => {
     const [s] = readShorthand('zercher carry 3x20 @40')
-    expect(s).toMatchObject({ name: 'Zercher carry', guess: ['lift'], kg: 40 })
+    expect(s).toMatchObject({ name: 'Zercher carry', group: null, guess: [], kg: 40 })
   })
   it('ignores fragments with no sets and reps yet', () => {
     expect(readShorthand('bench 4x8 @60, oh')).toHaveLength(1)
@@ -34,28 +34,33 @@ describe('readShorthand', () => {
   })
 })
 
-describe('sessionLine', () => {
-  it('picks the line with the most sets', () => {
-    expect(sessionLine(readShorthand('bench 4x8 @60, curls 2x10 @12'))).toBe('push')
-    expect(sessionLine(readShorthand('squat 5x5 @80, plank 1x60'))).toBe('legs')
-  })
-})
-
-describe('classes', () => {
+describe('activities logged as time', () => {
   const classes = (text: string) => readLine(text).flatMap((r) => (r.kind === 'class' ? [r.block] : []))
 
   it('reads a class as a name and minutes, with no sets', () => {
-    expect(classes('pilates 50 min')).toMatchObject([{ name: 'Pilates', minutes: 50, line: 'core' }])
+    expect(classes('pilates 50 min')).toEqual([{ source: 'pilates 50 min', name: 'Pilates', minutes: 50, line: 'mobility' }])
     expect(classes('kettlebell class 45 mins')).toMatchObject([{ name: 'Kettlebells', minutes: 45 }])
     expect(classes('hiit 30 minutes')).toMatchObject([{ name: 'HIIT', minutes: 30 }])
   })
   it('converts hours and ignores a distance', () => {
     expect(classes('yoga 1 hr')).toMatchObject([{ name: 'Yoga', minutes: 60 }])
     expect(classes('yoga 1.5 hours')).toMatchObject([{ minutes: 90 }])
-    expect(classes('ran 5k in 28 min')).toMatchObject([{ name: 'Run', minutes: 28, line: 'legs' }])
+    expect(classes('ran 5k in 28 min')).toMatchObject([{ name: 'Run', minutes: 28, line: 'cardio' }])
   })
-  it('keeps a class it does not know, under the name typed', () => {
-    expect(classes('aerial hoop 60 min')).toMatchObject([{ name: 'Aerial hoop', minutes: 60 }])
+  it('reads sport, and puts it on the Sport line', () => {
+    expect(classes('badminton 1 hr')).toMatchObject([{ name: 'Badminton', minutes: 60, line: 'sport' }])
+    expect(classes('played football for 90 min')).toMatchObject([{ name: 'Football', minutes: 90, line: 'sport' }])
+    expect(classes('tennis 45 mins')).toMatchObject([{ name: 'Tennis', line: 'sport' }])
+  })
+  it('reads lifting that was logged as time, and puts it on the Strength line', () => {
+    expect(classes('gym 1 hr')).toMatchObject([{ name: 'Weights', minutes: 60, line: 'strength' }])
+  })
+  it('keeps an activity it does not know under the name typed, and is unsure of its line', () => {
+    expect(classes('aerial hoop 60 min')).toEqual([{ source: 'aerial hoop 60 min', name: 'Aerial hoop', minutes: 60, line: 'cardio', unsure: true }])
+  })
+  it('remembers the line the user chose for it', () => {
+    const r = readLine('aerial hoop 60 min', () => null, { 'aerial hoop': 'mobility' })
+    expect(r).toEqual([{ kind: 'class', block: { source: 'aerial hoop 60 min', name: 'Aerial hoop', minutes: 60, line: 'mobility' } }])
   })
   it('keeps lifts and classes in the order they were written', () => {
     const r = readLine('spin class 45min then crunches 3x20, bench 4x8 @60')
@@ -65,8 +70,5 @@ describe('classes', () => {
     expect(readLine('felt great today')).toEqual([])
     expect(readLine('rest 2 min')).toEqual([])
     expect(readLine('remind me to buy protein')).toEqual([])
-  })
-  it('gives a class-only session the line of its longest class', () => {
-    expect(sessionLine([], classes('yoga 30 min, ran 5k in 40 min'))).toBe('legs')
   })
 })

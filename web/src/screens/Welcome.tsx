@@ -5,13 +5,13 @@ import { ArrowIcon, Rail } from './Log'
 export function Welcome({ onStart, onSample }: { onStart: () => void; onSample: () => void }) {
   return (
     <>
-      <main className="page log welcome" style={{ ['--line' as string]: 'var(--push)' }}>
+      <main className="page log welcome" style={{ ['--line' as string]: 'var(--strength)' }}>
         <div className="pitch">
           <h2>A workout tracker for those who do not have a structured workout.</h2>
-          <p>Type what you did, the way you would text it. It comes back as sets for you to check, and nothing is saved until you have looked.</p>
+          <p>Lifting, a run, a game of badminton, a class: type what you did, the way you would text it. It comes back sorted for you to check, and nothing is saved until you have looked.</p>
         </div>
 
-        <Dials sessions={[]} active="push" />
+        <Dials sessions={[]} active="strength" />
 
         <div className="row">
           <Rail kind="origin" />

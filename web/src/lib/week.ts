@@ -1,4 +1,3 @@
-import type { Line } from './lifts'
 import type { Session } from './model'
 
 /** The most recent weight logged for a lift, by when the session was saved, or null. */
@@ -18,20 +17,6 @@ export function weekStart(d: Date): Date {
   const s = new Date(d.getFullYear(), d.getMonth(), d.getDate())
   s.setDate(s.getDate() - ((s.getDay() + 6) % 7))
   return s
-}
-
-/** For each line, which weekdays (0 = Monday) had a session this week. */
-export function weekStops(sessions: Session[], now: Date): Record<Line, number[]> {
-  const start = weekStart(now).getTime()
-  const end = start + 7 * 864e5
-  const out: Record<Line, number[]> = { push: [], pull: [], legs: [], core: [] }
-  for (const s of sessions) {
-    const t = new Date(s.at).getTime()
-    if (t < start || t >= end) continue
-    const day = (new Date(s.at).getDay() + 6) % 7
-    if (!out[s.line].includes(day)) out[s.line].push(day)
-  }
-  return out
 }
 
 /** The local calendar day of a timestamp, as YYYY-MM-DD. */

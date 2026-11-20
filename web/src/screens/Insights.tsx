@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { fmtKg, fmtMinutes, LINE_NAME, LINES } from '../lib/format'
-import { bestLifts, classesInRange, daysSince, setsInRange, weekRange, type Best } from '../lib/insights'
-import { MUSCLE_NAME, MUSCLES } from '../lib/lifts'
+import { fmtKg, fmtMinutes, GROUP_NAME, GROUPS, LINE_NAME, LINES } from '../lib/format'
+import { bestLifts, daysSince, weekRange, weekTotals, type Best } from '../lib/insights'
+import { MUSCLE_NAME, MUSCLES, type Line } from '../lib/lifts'
 import type { Session } from '../lib/model'
 import { dayLabel } from '../lib/week'
 import { Dials } from './Dials'
@@ -18,15 +18,24 @@ function sinceLabel(days: number | null): string {
   return `${days} days ago`
 }
 
+const sinceShort = (days: number | null) => (days === null ? 'never' : days === 0 ? 'today' : `${days}d`)
+
 function bestLabel(b: Best): { value: string; unit: string; detail: string } {
   if (b.by === 'kg') return { value: fmtKg(b.kg!), unit: 'kg', detail: b.reps !== null ? `× ${b.reps}` : '' }
   if (b.by === 'seconds') return { value: String(b.seconds), unit: 'sec', detail: 'hold' }
   return { value: String(b.reps ?? 0), unit: 'reps', detail: 'no weight' }
 }
 
+const EMPTY: Record<Exclude<Line, 'strength'>, string> = {
+  cardio: 'No runs, rides or swims',
+  sport: 'No games',
+  mobility: 'No yoga, Pilates or stretching',
+}
+
 /**
- * The week as a network: each line carries its muscles as stations, each set is a tick.
- * Every number here is counted in code from saved sessions (see lib/insights.ts).
+ * The week as a network of four lines. Strength carries the parts of the body as stations, each set a
+ * tick; Cardio, Sport and Mobility carry whatever was done on them. Every number here is counted in
+ * code from saved sessions (see lib/insights.ts).
  */
 export function Insights({ sessions }: { sessions: Session[] }) {
   const [offset, setOffset] = useState(0)
@@ -35,12 +44,12 @@ export function Insights({ sessions }: { sessions: Session[] }) {
   const { start, end } = weekRange(now, offset)
   const lastDay = new Date(end.getTime() - 864e5)
 
-  const week = setsInRange(sessions, start, end)
+  const week = weekTotals(sessions, start, end)
   const since = daysSince(sessions, now)
   const bests = bestLifts(sessions)
-  const classes = classesInRange(sessions, start, end)
   const hasEarlier = sessions.some((s) => new Date(s.at).getTime() < start.getTime())
   const title = offset === 0 ? 'This week' : offset === -1 ? 'Last week' : `${-offset} weeks ago`
+  const minutes = LINES.reduce((n, l) => n + week.minutes[l], 0)
 
   return (
     <main className="page insights">
@@ -60,63 +69,118 @@ export function Insights({ sessions }: { sessions: Session[] }) {
       </div>
 
       <p className="weektotal">
-        <b>{week.sets}</b> {week.sets === 1 ? 'set' : 'sets'} in <b>{week.sessions}</b>{' '}
-        {week.sessions === 1 ? 'session' : 'sessions'}
-        {sessions.length === 0 && <span>Log a session and this map fills in.</span>}
+        Active <b>{week.activeDays}</b> of 7 days: <b>{week.sets}</b> {week.sets === 1 ? 'set' : 'sets'} and <b>{fmtMinutes(minutes)}</b>
+        {sessions.length === 0 && <span>Log something and this map fills in.</span>}
       </p>
 
       <Dials key={`d${offset}`} sessions={sessions} active={null} offset={offset} drop={false} />
 
       {/* Re-keyed by week so the ticks count in again when the week changes. */}
       <div className="map" key={offset}>
-        {LINES.map((line) => (
+        <section style={{ ['--line' as string]: 'var(--strength)' }}>
+          <header>
+            <i />
+            <h3>{LINE_NAME.strength}</h3>
+            <span className="tot">
+              <b>{week.sets}</b> {week.sets === 1 ? 'set' : 'sets'}
+              {week.minutes.strength > 0 && (
+                <>
+                  , <b>{fmtMinutes(week.minutes.strength)}</b>
+                </>
+              )}
+            </span>
+          </header>
+          <ol>
+            {GROUPS.map((g) => {
+              const sets = week.groups[g]
+              const groupSince = MUSCLES[g].reduce<number | null>((best, m) => {
+                const d = since.muscles[m]
+                return d === null ? best : best === null || d < best ? d : best
+              }, null)
+              return (
+                <li key={g} className={sets ? undefined : 'idle'}>
+                  <span className="mrail" aria-hidden="true">
+                    <span className="mdot" />
+                  </span>
+                  <div className="mhead">
+                    <h4>{GROUP_NAME[g]}</h4>
+                    <span className="msets">
+                      <b>{sets}</b>
+                      <span>{sets === 1 ? 'set' : 'sets'}</span>
+                    </span>
+                  </div>
+                  <div className="mfoot">
+                    <span className={`since${groupSince !== null && groupSince > 7 ? ' long' : ''}`}>
+                      <span className="vh">Last trained: </span>
+                      {sinceLabel(groupSince)}
+                    </span>
+                    {sets > 0 && (
+                      <span className="tks" aria-hidden="true">
+                        {Array.from({ length: Math.min(sets, MAX_TICKS) }, (_, i) => (
+                          <i key={i} style={{ animationDelay: `${80 + i * 22}ms` }} />
+                        ))}
+                      </span>
+                    )}
+                  </div>
+                  {/* Each muscle in this part of the body: sets this week, and how long since it was trained. */}
+                  <ul className="muscles">
+                    {MUSCLES[g].map((m) => (
+                      <li key={m} className={week.muscles[m] ? undefined : 'none'}>
+                        <span>{MUSCLE_NAME[m]}</span>
+                        <b>{week.muscles[m]}</b>
+                        <em>
+                          <span className="vh">last trained </span>
+                          {sinceShort(since.muscles[m])}
+                        </em>
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              )
+            })}
+            {week.otherSets > 0 && (
+              <li className="other">
+                <span className="mrail" aria-hidden="true" />
+                <div className="mhead">
+                  <h4>Other lifts</h4>
+                  <span className="msets">
+                    <b>{week.otherSets}</b>
+                    <span>{week.otherSets === 1 ? 'set' : 'sets'}</span>
+                  </span>
+                </div>
+              </li>
+            )}
+            {week.activities.strength.map((a) => (
+              <ActivityStation key={a.name} name={a.name} count={a.count} minutes={a.minutes} />
+            ))}
+          </ol>
+        </section>
+
+        {(['cardio', 'sport', 'mobility'] as const).map((line) => (
           <section key={line} style={{ ['--line' as string]: `var(--${line})` }}>
             <header>
               <i />
               <h3>{LINE_NAME[line]}</h3>
               <span className="tot">
-                <b>{week.lines[line]}</b> {week.lines[line] === 1 ? 'set' : 'sets'}
+                <b>{fmtMinutes(week.minutes[line])}</b>
               </span>
             </header>
             <ol>
-              {MUSCLES[line].map((m) => {
-                const sets = week.muscles[m]
-                return (
-                  <li key={m} className={sets ? undefined : 'idle'}>
-                    <span className="mrail" aria-hidden="true">
-                      <span className="mdot" />
-                    </span>
-                    <div className="mhead">
-                      <h4>{MUSCLE_NAME[m]}</h4>
-                      <span className="msets">
-                        <b>{sets}</b>
-                        <span>{sets === 1 ? 'set' : 'sets'}</span>
-                      </span>
-                    </div>
-                    <div className="mfoot">
-                      <span className={`since${since[m] !== null && since[m] > 7 ? ' long' : ''}`}>
-                        <span className="vh">Last trained: </span>
-                        {sinceLabel(since[m])}
-                      </span>
-                      {sets > 0 && (
-                        <span className="tks" aria-hidden="true">
-                          {Array.from({ length: Math.min(sets, MAX_TICKS) }, (_, i) => (
-                            <i key={i} style={{ animationDelay: `${80 + i * 22}ms` }} />
-                          ))}
-                        </span>
-                      )}
-                    </div>
-                  </li>
-                )
-              })}
-              {week.other[line] > 0 && (
-                <li className="other">
-                  <span className="mrail" aria-hidden="true" />
+              {week.activities[line].map((a) => (
+                <ActivityStation key={a.name} name={a.name} count={a.count} minutes={a.minutes} />
+              ))}
+              {week.activities[line].length === 0 && (
+                <li className="idle">
+                  <span className="mrail" aria-hidden="true">
+                    <span className="mdot" />
+                  </span>
                   <div className="mhead">
-                    <h4>Other lifts</h4>
-                    <span className="msets">
-                      <b>{week.other[line]}</b>
-                      <span>{week.other[line] === 1 ? 'set' : 'sets'}</span>
+                    <h4>{EMPTY[line]}</h4>
+                  </div>
+                  <div className="mfoot">
+                    <span className={`since${since.lines[line] !== null && since.lines[line] > 7 ? ' long' : ''}`}>
+                      <span className="vh">Last time: </span>
+                      {sinceLabel(since.lines[line])}
                     </span>
                   </div>
                 </li>
@@ -125,27 +189,6 @@ export function Insights({ sessions }: { sessions: Session[] }) {
           </section>
         ))}
       </div>
-
-      {classes.count > 0 && (
-        <section className="block">
-          <header>
-            <h3>Classes</h3>
-            <span className="tot">
-              <b>{classes.count}</b> in <b>{fmtMinutes(classes.minutes)}</b>
-            </span>
-          </header>
-          <ul className="rows">
-            {classes.byName.map((c) => (
-              <li key={c.name} style={{ ['--line' as string]: `var(--${c.line})` }}>
-                <i />
-                <span className="rname">{c.name}</span>
-                <span className="rnote">{c.count === 1 ? 'once' : `${c.count} times`}</span>
-                <span className="rval">{fmtMinutes(c.minutes)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       <section className="block">
         <header>
@@ -160,7 +203,7 @@ export function Insights({ sessions }: { sessions: Session[] }) {
               {(allBests ? bests : bests.slice(0, BESTS_SHOWN)).map((b) => {
                 const l = bestLabel(b)
                 return (
-                  <li key={b.name} style={{ ['--line' as string]: `var(--${b.line})` }}>
+                  <li key={b.name} style={{ ['--line' as string]: 'var(--strength)' }}>
                     <i />
                     <span className="rname">{b.name}</span>
                     <span className="rnote">{dayLabel(new Date(b.at), now)}</span>
@@ -182,6 +225,27 @@ export function Insights({ sessions }: { sessions: Session[] }) {
         )}
       </section>
     </main>
+  )
+}
+
+/** Something done as time, as a station on its line: a run, a game, a class. */
+function ActivityStation({ name, count, minutes }: { name: string; count: number; minutes: number }) {
+  return (
+    <li>
+      <span className="mrail" aria-hidden="true">
+        <span className="mdot" />
+      </span>
+      <div className="mhead">
+        <h4>{name}</h4>
+        <span className="msets">
+          <b>{minutes}</b>
+          <span>min</span>
+        </span>
+      </div>
+      <div className="mfoot">
+        <span className="since">{count === 1 ? 'Once' : `${count} times`}</span>
+      </div>
+    </li>
   )
 }
 

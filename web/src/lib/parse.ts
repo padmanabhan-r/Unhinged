@@ -1,5 +1,5 @@
 import { findLift, type Line } from './lifts'
-import { findClass } from './classes'
+import { findClass, type Learned } from './classes'
 import type { ClassBlock, Station } from './model'
 
 export type { Station }
@@ -23,19 +23,18 @@ function readLift(source: string, lastWeight: LastWeight): Station | null {
   const w = rest.match(WEIGHT)
   const label = rest.replace(WEIGHT, ' ').replace(/[^a-zA-Z\- ]+/g, ' ').trim()
   if (!label) return null
-  const { info, known } = findLift(label)
+  const { info } = findLift(label)
   const guess: Station['guess'] = []
   let kg: number | null = w ? Number(w[1] ?? w[2]) : null
   if (kg === null) {
     kg = lastWeight(info.name)
     if (kg !== null) guess.push('kg')
   }
-  if (!known) guess.push('lift')
-  return { source, name: info.name, line: info.line, sets: Number(sr[1]), reps: Number(sr[2]), seconds: null, kg, guess }
+  return { source, name: info.name, group: info.group, sets: Number(sr[1]), reps: Number(sr[2]), seconds: null, kg, guess }
 }
 
-/** A class or other timed block: a name and how long, with no sets. "pilates 50 min", "ran 5k in 28 min". */
-function readClass(source: string): ClassBlock | null {
+/** A stretch of time with no sets: a name and how long. "pilates 50 min", "ran 5k in 28 min", "badminton 1 hr". */
+function readClass(source: string, learned: Learned): ClassBlock | null {
   const d = source.match(DURATION)
   if (!d) return null
   const hours = /^h/i.test(d[2])
@@ -49,8 +48,8 @@ function readClass(source: string): ClassBlock | null {
     .replace(/\s+/g, ' ')
     .trim()
   if (!label || /^(rest|rested|break)$/i.test(label)) return null
-  const { info } = findClass(label)
-  return { source, name: info.name, minutes, line: info.line }
+  const { info, known } = findClass(label, learned)
+  return known ? { source, name: info.name, minutes, line: info.line } : { source, name: info.name, minutes, line: info.line, unsure: true }
 }
 
 /**
@@ -58,7 +57,7 @@ function readClass(source: string): ClassBlock | null {
  * This is the instant path and the fallback when no model is available. Anything it has to
  * assume is listed in a station's `guess` so the interface can flag it.
  */
-export function readLine(text: string, lastWeight: LastWeight = () => null): Read[] {
+export function readLine(text: string, lastWeight: LastWeight = () => null, learned: Learned = {}): Read[] {
   const out: Read[] = []
   for (const part of text.split(/[,;\n]+|\bthen\b/i)) {
     const source = part.trim()
@@ -68,7 +67,7 @@ export function readLine(text: string, lastWeight: LastWeight = () => null): Rea
       out.push({ kind: 'lift', station })
       continue
     }
-    const block = readClass(source)
+    const block = readClass(source, learned)
     if (block) out.push({ kind: 'class', block })
   }
   return out
@@ -79,15 +78,18 @@ export function readShorthand(text: string, lastWeight: LastWeight = () => null)
   return readLine(text, lastWeight).flatMap((r) => (r.kind === 'lift' ? [r.station] : []))
 }
 
-/** The line a session rides on: the one most of its sets belong to, or its longest class when there are no lifts. */
+/**
+ * The line a session rides on. A session with lifts is a Strength session, unless the time spent on
+ * another line clearly outweighs them (more than three minutes for every set). With no lifts it is the
+ * line with the most minutes.
+ */
 export function sessionLine(stations: Station[], classes: ClassBlock[] = []): Line {
-  if (!stations.length && classes.length) {
-    return classes.reduce((a, b) => (b.minutes > a.minutes ? b : a)).line
-  }
-  const count = new Map<Line, number>()
-  for (const s of stations) count.set(s.line, (count.get(s.line) ?? 0) + s.sets)
-  let best: Line = 'push'
-  let n = -1
-  for (const [line, c] of count) if (c > n) [best, n] = [line, c]
+  const minutes = new Map<Line, number>()
+  for (const c of classes) minutes.set(c.line, (minutes.get(c.line) ?? 0) + c.minutes)
+  let best: Line = 'strength'
+  let most = -1
+  for (const [line, m] of minutes) if (m > most) [best, most] = [line, m]
+  const sets = stations.reduce((n, s) => n + s.sets, 0)
+  if (sets > 0 && (best === 'strength' || most <= sets * 3)) return 'strength'
   return best
 }

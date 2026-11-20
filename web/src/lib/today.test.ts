@@ -4,11 +4,11 @@ import { todayView, toStation } from './today'
 
 const NOW = new Date(2026, 10, 20, 12)
 const suggestion = (id: string, forDay: string, at = '2026-11-19T15:30:00.000Z'): Suggestion => ({
-  id, forDay, at, servedBy: 'cloud', line: 'pull', why: 'Back has had six days off.',
-  lifts: [{ name: 'Barbell row', line: 'pull', sets: 4, reps: 10, seconds: null, kg: 50 }],
+  id, forDay, at, servedBy: 'cloud', line: 'strength', why: 'Back has had six days off.',
+  lifts: [{ name: 'Barbell row', group: 'pull', sets: 4, reps: 10, seconds: null, kg: 50 }],
 })
 const session = (day: number): Session => ({
-  id: 's' + day, at: new Date(2026, 10, day, 9).toISOString(), words: '', line: 'push', stations: [], classes: [], readBy: 'rules',
+  id: 's' + day, at: new Date(2026, 10, day, 9).toISOString(), words: '', line: 'strength', stations: [], classes: [], readBy: 'rules',
 })
 
 describe('todayView', () => {
@@ -34,8 +34,8 @@ describe('todayView', () => {
 
 describe('toStation', () => {
   it('lays a planned lift on the sheet with nothing flagged', () => {
-    expect(toStation({ name: 'Plank', line: 'core', sets: 3, reps: null, seconds: 45, kg: null })).toEqual({
-      source: '', name: 'Plank', line: 'core', sets: 3, reps: null, seconds: 45, kg: null, guess: [],
+    expect(toStation({ name: 'Plank', group: 'core', sets: 3, reps: null, seconds: 45, kg: null })).toEqual({
+      source: '', name: 'Plank', group: 'core', sets: 3, reps: null, seconds: 45, kg: null, guess: [],
     })
   })
 })

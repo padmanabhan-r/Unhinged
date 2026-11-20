@@ -52,4 +52,4 @@ describe('shorthand test set', () => {
   })
 })
 
-const FLOOR = 21
+const FLOOR = 25

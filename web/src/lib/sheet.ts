@@ -1,4 +1,4 @@
-import { findClass } from './classes'
+import { findClass, type Learned } from './classes'
 import { findLift, isBodyweight, type Line } from './lifts'
 import type { ClassBlock, Station } from './model'
 
@@ -8,8 +8,6 @@ import type { ClassBlock, Station } from './model'
  */
 export interface Edit {
   name?: string
-  /** A line chosen by hand for a lift the table does not know. */
-  line?: Line
   sets?: number
   reps?: number | null
   seconds?: number | null
@@ -23,19 +21,13 @@ export interface Edit {
 /** A station as read, with the user's changes laid over it. */
 export function applyEdit(read: Station, e: Edit | undefined): Station {
   if (!e) return read
-  let { name, line } = read
+  let { name, group } = read
   let guess = [...read.guess]
 
   if (e.name !== undefined && e.name.trim()) {
-    const { info, known } = findLift(e.name)
+    const { info } = findLift(e.name)
     name = info.name
-    guess = guess.filter((g) => g !== 'lift')
-    if (known) line = info.line
-    else guess.push('lift')
-  }
-  if (e.line) {
-    line = e.line
-    guess = guess.filter((g) => g !== 'lift')
+    group = info.group
   }
 
   const kg = 'kg' in e ? (e.kg ?? null) : read.kg
@@ -47,7 +39,7 @@ export function applyEdit(read: Station, e: Edit | undefined): Station {
   return {
     ...read,
     name,
-    line,
+    group,
     sets: e.sets ?? read.sets,
     // A station counts reps or holds for seconds, never both.
     reps: seconds !== null ? null : (reps ?? 1),
@@ -58,10 +50,9 @@ export function applyEdit(read: Station, e: Edit | undefined): Station {
 }
 
 /** Why a station still needs a glance, or null when it does not. */
-export function openQuestion(shown: Station, e: Edit | undefined): 'kg-guess' | 'kg-missing' | 'lift' | null {
+export function openQuestion(shown: Station, e: Edit | undefined): 'kg-guess' | 'kg-missing' | null {
   if (shown.guess.includes('kg')) return 'kg-guess'
   if (shown.kg === null && !e?.kgChecked && !(e && 'kg' in e) && !isBodyweight(shown.name)) return 'kg-missing'
-  if (shown.guess.includes('lift')) return 'lift'
   return null
 }
 
@@ -69,14 +60,14 @@ export function openQuestion(shown: Station, e: Edit | undefined): 'kg-guess' | 
 export function changedByHand(e: Edit | undefined): boolean {
   if (!e) return false
   return (
-    e.name !== undefined || e.line !== undefined || e.sets !== undefined ||
+    e.name !== undefined || e.sets !== undefined ||
     e.reps !== undefined || e.seconds !== undefined || 'kg' in e
   )
 }
 
 /** A blank station for a lift added by hand. */
 export function blankStation(): Station {
-  return { source: '', name: '', line: 'core', sets: 3, reps: 10, seconds: null, kg: null, guess: [] }
+  return { source: '', name: '', group: null, sets: 3, reps: 10, seconds: null, kg: null, guess: [] }
 }
 
 /** What the user changed on a class block of the confirm sheet. */
@@ -87,16 +78,26 @@ export interface ClassEdit {
   removed?: boolean
 }
 
-/** A class as read, with the user's changes laid over it. A known class name brings its own line. */
-export function applyClassEdit(read: ClassBlock, e: ClassEdit | undefined): ClassBlock {
+/**
+ * An activity as read, with the user's changes laid over it. A name the app knows brings its own line;
+ * a line picked by hand always wins, and settles a name the app was unsure of.
+ */
+export function applyClassEdit(read: ClassBlock, e: ClassEdit | undefined, learned: Learned = {}): ClassBlock {
   if (!e) return read
-  let { name, line } = read
+  let { name, line, unsure } = read
   if (e.name !== undefined && e.name.trim()) {
-    const { info, known } = findClass(e.name)
+    const { info, known } = findClass(e.name, learned)
     name = info.name
-    if (known) line = info.line
+    line = info.line
+    unsure = !known
   }
-  return { ...read, name, line: e.line ?? line, minutes: e.minutes ?? read.minutes }
+  if (e.line) {
+    line = e.line
+    unsure = false
+  }
+  const out: ClassBlock = { source: read.source, name, minutes: e.minutes ?? read.minutes, line }
+  if (unsure) out.unsure = true
+  return out
 }
 
 export function classChangedByHand(e: ClassEdit | undefined): boolean {
@@ -105,7 +106,7 @@ export function classChangedByHand(e: ClassEdit | undefined): boolean {
 
 /** A blank class for one added by hand. */
 export function blankClass(): ClassBlock {
-  return { source: '', name: '', minutes: 45, line: 'core' }
+  return { source: '', name: '', minutes: 45, line: 'cardio' }
 }
 
 export const LIMITS = {

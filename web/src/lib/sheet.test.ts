@@ -14,15 +14,13 @@ describe('applyEdit', () => {
     expect(applyEdit(read('bench 4x8 @60'), { sets: 5, reps: 6, kg: 62.5 })).toMatchObject({ sets: 5, reps: 6, kg: 62.5 })
   })
 
-  it('renames to a known lift and moves it to that lift\'s line', () => {
+  it('renames to a known lift and takes on that lift\'s part of the body', () => {
     const s = applyEdit(read('zercher carry 3x20 @40'), { name: 'squats' })
-    expect(s).toMatchObject({ name: 'Squat', line: 'legs', guess: [] })
+    expect(s).toMatchObject({ name: 'Squat', group: 'legs', guess: [] })
   })
 
-  it('keeps an unknown name flagged until a line is chosen', () => {
-    const unknown = applyEdit(read('bench 4x8 @60'), { name: 'sled push' })
-    expect(unknown).toMatchObject({ name: 'Sled push', guess: ['lift'] })
-    expect(applyEdit(read('bench 4x8 @60'), { name: 'sled push', line: 'legs' })).toMatchObject({ line: 'legs', guess: [] })
+  it('keeps a lift it does not know under the name typed, with no part of the body', () => {
+    expect(applyEdit(read('bench 4x8 @60'), { name: 'sled push' })).toMatchObject({ name: 'Sled push', group: null, guess: [] })
   })
 
   it('clears a guessed weight when it is confirmed or replaced', () => {
@@ -40,11 +38,11 @@ describe('applyEdit', () => {
 })
 
 describe('openQuestion', () => {
-  it('asks about a guessed weight, a missing weight and an unknown lift', () => {
+  it('asks about a guessed weight and a missing weight, and nothing else', () => {
     const guessed = read('laterals 3x15', { 'Lateral raise': 8 })
     expect(openQuestion(guessed, undefined)).toBe('kg-guess')
     expect(openQuestion(read('squat 5x5'), undefined)).toBe('kg-missing')
-    expect(openQuestion(read('zercher carry 3x20 @40'), undefined)).toBe('lift')
+    expect(openQuestion(read('zercher carry 3x20 @40'), undefined)).toBeNull()
   })
 
   it('does not ask for a weight on a bodyweight lift', () => {
@@ -55,8 +53,6 @@ describe('openQuestion', () => {
     const s = read('squat 5x5')
     expect(openQuestion(applyEdit(s, { kgChecked: true }), { kgChecked: true })).toBeNull()
     expect(openQuestion(applyEdit(s, { kg: 80 }), { kg: 80 })).toBeNull()
-    const lift = read('zercher carry 3x20 @40')
-    expect(openQuestion(applyEdit(lift, { line: 'core' }), { line: 'core' })).toBeNull()
   })
 })
 
@@ -75,17 +71,22 @@ describe('blankStation', () => {
   })
 })
 
-describe('class edits', () => {
-  const block = { source: 'pilates 50 min', name: 'Pilates', minutes: 50, line: 'core' as const }
+describe('activity edits', () => {
+  const block = { source: 'pilates 50 min', name: 'Pilates', minutes: 50, line: 'mobility' as const }
   it('changes the minutes and leaves the rest', () => {
     expect(applyClassEdit(block, { minutes: 60 })).toEqual({ ...block, minutes: 60 })
     expect(applyClassEdit(block, undefined)).toBe(block)
   })
-  it('renaming to a known class moves it to that class\'s line, unless a line was picked', () => {
-    expect(applyClassEdit(block, { name: 'spin' })).toMatchObject({ name: 'Spin', line: 'legs' })
-    expect(applyClassEdit(block, { name: 'spin', line: 'push' })).toMatchObject({ name: 'Spin', line: 'push' })
+  it('renaming to a known activity moves it to that activity\'s line, unless a line was picked', () => {
+    expect(applyClassEdit(block, { name: 'badminton' })).toMatchObject({ name: 'Badminton', line: 'sport' })
+    expect(applyClassEdit(block, { name: 'badminton', line: 'cardio' })).toMatchObject({ name: 'Badminton', line: 'cardio' })
   })
-  it('tells a change from no change, and starts a blank class at 45 minutes', () => {
+  it('is unsure of a name it does not know until a line is picked, or it was picked before', () => {
+    expect(applyClassEdit(block, { name: 'aerial hoop' })).toMatchObject({ name: 'Aerial hoop', line: 'cardio', unsure: true })
+    expect(applyClassEdit(block, { name: 'aerial hoop', line: 'mobility' })).toEqual({ source: block.source, name: 'Aerial hoop', minutes: 50, line: 'mobility' })
+    expect(applyClassEdit(block, { name: 'aerial hoop' }, { 'aerial hoop': 'sport' })).toEqual({ source: block.source, name: 'Aerial hoop', minutes: 50, line: 'sport' })
+  })
+  it('tells a change from no change, and starts a blank activity at 45 minutes', () => {
     expect(classChangedByHand({ minutes: 60 })).toBe(true)
     expect(classChangedByHand(undefined)).toBe(false)
     expect(blankClass()).toMatchObject({ source: '', name: '', minutes: 45 })

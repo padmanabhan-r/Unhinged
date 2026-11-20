@@ -11,8 +11,8 @@ const session = (id: string): Session => ({
   id,
   at: '2026-11-20T10:00:00.000Z',
   words: 'bench 4x8 @60',
-  line: 'push',
-  stations: [{ source: 'bench 4x8 @60', name: 'Bench press', line: 'push', sets: 4, reps: 8, seconds: null, kg: 60, guess: [] }],
+  line: 'strength',
+  stations: [{ source: 'bench 4x8 @60', name: 'Bench press', group: 'push', sets: 4, reps: 8, seconds: null, kg: 60, guess: [] }],
   classes: [],
   readBy: 'rules',
 })
@@ -49,11 +49,18 @@ describe('local storage', () => {
     expect(calls).toBe(1)
   })
 
-  it('reads sessions saved by the first build, which had no classes, seconds or reader', () => {
-    const old = [{ id: 'x', at: '2026-11-18T10:00:00.000Z', words: 'squat 5x5 @80', line: 'legs',
-      stations: [{ source: 'squat 5x5 @80', name: 'Squat', line: 'legs', sets: 5, reps: 5, kg: 80, guess: [] }] }]
-    const [s] = localStorageFor(memory({ 'unhinged.sessions.v1': JSON.stringify(old) })).sessions.current()
-    expect(s).toMatchObject({ classes: [], readBy: 'rules', stations: [{ reps: 5, seconds: null }] })
+  it('reads sessions saved by earlier builds, whose lines were parts of the body', () => {
+    const old = [
+      { id: 'x', at: '2026-11-18T10:00:00.000Z', words: 'squat 5x5 @80', line: 'legs',
+        stations: [{ source: 'squat 5x5 @80', name: 'Squat', line: 'legs', sets: 5, reps: 5, kg: 80, guess: [] }] },
+      { id: 'y', at: '2026-11-19T10:00:00.000Z', words: 'ran 5k in 28 min, zercher carry 2x20', line: 'legs',
+        stations: [{ source: 'zercher carry 2x20', name: 'Zercher carry', line: 'core', sets: 2, reps: 20, seconds: null, kg: null, guess: ['lift'] }],
+        classes: [{ source: 'ran 5k in 28 min', name: 'Run', minutes: 28, line: 'legs' }] },
+    ]
+    const [x, y] = localStorageFor(memory({ 'unhinged.sessions.v1': JSON.stringify(old) })).sessions.current()
+    expect(x).toMatchObject({ line: 'strength', classes: [], readBy: 'rules', stations: [{ group: 'legs', reps: 5, seconds: null }] })
+    expect(x.stations[0]).not.toHaveProperty('line')
+    expect(y).toMatchObject({ line: 'cardio', stations: [{ group: 'core', guess: [] }], classes: [{ name: 'Run', line: 'cardio' }] })
   })
 
   it('survives unreadable stored data', () => {

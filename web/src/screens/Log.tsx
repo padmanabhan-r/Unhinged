@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { fmtDate, fmtKg, fmtWork, LINE_NAME, LINES } from '../lib/format'
+import type { Learned } from '../lib/classes'
 import type { Line } from '../lib/lifts'
 import type { ClassBlock, Session, Station, Suggestion } from '../lib/model'
 import { readLine, sessionLine } from '../lib/parse'
@@ -49,6 +50,8 @@ export function Log({
   revise,
   plan,
   onCancel,
+  learned = {},
+  onLearn,
 }: {
   sessions: Session[]
   onSave: (s: Session) => void
@@ -57,6 +60,10 @@ export function Log({
   /** A suggested session being started. Its lifts start on the sheet, to be checked and saved as done. */
   plan?: Suggestion
   onCancel?: () => void
+  /** The lines the user has chosen for activities the app did not know. */
+  learned?: Learned
+  /** Called when the user says which line an unknown activity rides on, so it is not asked again. */
+  onLearn?: (name: string, line: Line) => void
 }) {
   const [words, setWords] = useState('')
   const [edits, setEdits] = useState<Record<string, Edit>>({})
@@ -68,7 +75,7 @@ export function Log({
   const nextId = useRef(0)
 
   const lastWeight = useMemo(() => lastWeightFrom(sessions), [sessions])
-  const read = useMemo(() => readLine(words, lastWeight), [words, lastWeight])
+  const read = useMemo(() => readLine(words, lastWeight, learned), [words, lastWeight, learned])
 
   // The sheet: what was read from the words, then anything added by hand, minus anything removed.
   const items: Item[] = []
@@ -80,7 +87,7 @@ export function Log({
   const pushClass = (key: string, from: ClassBlock, hand: boolean) => {
     const edit = classEdits[key]
     if (edit?.removed) return
-    items.push({ kind: 'class', key, shown: applyClassEdit(from, edit), edit, byHand: hand ? 'added' : classChangedByHand(edit) ? 'changed' : null })
+    items.push({ kind: 'class', key, shown: applyClassEdit(from, edit, learned), edit, byHand: hand ? 'added' : classChangedByHand(edit) ? 'changed' : null })
   }
   plan?.lifts.forEach((l, i) => pushLift(`plan#${i}`, toStation(l), false))
   revise?.stations.forEach((st, i) => pushLift(`saved-lift#${i}`, st, false))
@@ -97,7 +104,10 @@ export function Log({
   // Something added by hand has no name until the user gives it one; it is not part of the session yet.
   const stations = items.flatMap((it) => (it.kind === 'lift' && it.shown.name ? [it.shown] : []))
   const classes = items.flatMap((it) => (it.kind === 'class' && it.shown.name ? [it.shown] : []))
-  const questions = items.map((it) => (it.kind === 'lift' && it.shown.name ? openQuestion(it.shown, it.edit) : null))
+  // What still needs a glance: a weight on a lift, or the line of an activity the app does not know.
+  const questions = items.map((it) =>
+    !it.shown.name ? null : it.kind === 'lift' ? openQuestion(it.shown, it.edit) : it.shown.unsure ? ('line' as const) : null,
+  )
   const open = questions.filter(Boolean).length
   const firstOpen = questions.findIndex(Boolean)
   const count = stations.length + classes.length
@@ -164,7 +174,7 @@ export function Log({
                 <br />
                 <i>bench 4x8 @60, ohp 3x10 @30</i>
                 <br />
-                <i>pilates 50 min</i>
+                <i>badminton 1 hr, then a 20 min run</i>
               </p>
             </div>
           </div>
@@ -230,8 +240,13 @@ export function Log({
               <ClassRow
                 key={it.key}
                 item={it}
+                asking={!isEditing && q === 'line'}
                 dashed={dashed}
                 editing={isEditing}
+                onPick={(line) => {
+                  patchClass(it.key, { line })
+                  onLearn?.(it.shown.name, line)
+                }}
                 onEdit={() => setEditing({ key: it.key, field: 'name' })}
                 onPatch={(e) => patchClass(it.key, e)}
                 onDone={(typedName) => {
@@ -248,7 +263,7 @@ export function Log({
             <StationRow
               key={it.key}
               item={it}
-              question={isEditing ? null : q}
+              question={isEditing || q === 'line' ? null : q}
               dashed={dashed}
               editing={isEditing ? editing.field : null}
               onEdit={(f) => setEditing({ key: it.key, field: f })}
@@ -269,7 +284,7 @@ export function Log({
               <PlusIcon /> Add a lift
             </button>
             <button className="addlift" onClick={() => addByHand('class')}>
-              <PlusIcon /> Add a class
+              <PlusIcon /> Add an activity
             </button>
           </div>
         </div>
@@ -313,7 +328,7 @@ export function Log({
 function savedSummary(s: Session): string {
   const parts: string[] = []
   if (s.stations.length) parts.push(`${s.stations.length} ${s.stations.length === 1 ? 'lift' : 'lifts'}`)
-  if (s.classes.length) parts.push(`${s.classes.length} ${s.classes.length === 1 ? 'class' : 'classes'}`)
+  if (s.classes.length) parts.push(`${s.classes.length} ${s.classes.length === 1 ? 'activity' : 'activities'}`)
   return parts.join(' and ')
 }
 
@@ -344,7 +359,7 @@ function StationRow({
     <div className={`row stn${dashed ? ' dashed' : ''}`}>
       <Rail kind={question || !s.name ? 'open' : 'station'} ticks={s.name ? s.sets : 0} />
       {editing ? (
-        <Editor station={s} edit={item.edit} focus={editing} onPatch={onPatch} onDone={onDone} onRemove={onRemove} />
+        <Editor station={s} focus={editing} onPatch={onPatch} onDone={onDone} onRemove={onRemove} />
       ) : (
         <div className="stnbody">
           <div className="r1">
@@ -390,7 +405,6 @@ function StationRow({
               onNone={() => onPatch({ kg: null, kgChecked: true })}
             />
           )}
-          {question === 'lift' && <LineNotice name={s.name} onPick={(line) => onPatch({ line })} />}
         </div>
       )}
     </div>
@@ -399,19 +413,24 @@ function StationRow({
 
 /* --------------------------------------------------------- one class */
 
-/** A class on the route: a long station, because it is a stretch of time and not a count of sets. */
+/** A run, a game or a class on the route: a long station, because it is a stretch of time and not a count of sets. */
 function ClassRow({
   item,
+  asking,
   dashed,
   editing,
+  onPick,
   onEdit,
   onPatch,
   onDone,
   onRemove,
 }: {
   item: ClassItem
+  /** The app does not know this activity, and is asking which line it rides on. */
+  asking: boolean
   dashed: boolean
   editing: boolean
+  onPick: (line: Line) => void
   onEdit: () => void
   onPatch: (e: ClassEdit) => void
   onDone: (typedName: string) => void
@@ -420,14 +439,14 @@ function ClassRow({
   const c = item.shown
   return (
     <div className={`row stn klass${dashed ? ' dashed' : ''}`}>
-      <Rail kind={c.name ? 'class' : 'open'} />
+      <Rail kind={c.name && !asking ? 'class' : 'open'} />
       {editing ? (
         <ClassEditor block={c} onPatch={onPatch} onDone={onDone} onRemove={onRemove} />
       ) : (
         <div className="stnbody">
           <div className="r1">
             <h2>
-              <button className="tap" onClick={onEdit} aria-label={`${c.name}, change the class`}>
+              <button className="tap" onClick={onEdit} aria-label={`${c.name}, change the activity`}>
                 {c.name}
               </button>
             </h2>
@@ -439,12 +458,14 @@ function ClassRow({
             </button>
           </div>
           <div className="r2">
-            <span className="unit">Class on the {LINE_NAME[c.line]} line</span>
-            {item.byHand && <span className="hand">{item.byHand === 'added' ? 'Added by hand' : 'Changed by hand'}</span>}
+            <span className="unit">
+              {item.byHand === 'added' ? 'Added by hand' : item.byHand === 'changed' ? 'Changed by hand' : asking ? 'New to the app' : `${LINE_NAME[c.line]} line`}
+            </span>
             <button className="change" onClick={onEdit}>
               Change
             </button>
           </div>
+          {asking && <LineNotice name={c.name} onPick={onPick} />}
         </div>
       )}
     </div>
@@ -484,10 +505,10 @@ function ClassEditor({
       }}
     >
       <label className="namefield">
-        <span>Class</span>
+        <span>Activity</span>
         <input
           value={name}
-          placeholder="Which class?"
+          placeholder="What did you do?"
           autoFocus={!c.name}
           autoCapitalize="words"
           autoComplete="off"
@@ -596,7 +617,7 @@ function LineNotice({ name, onPick }: { name: string; onPick: (l: Line) => void 
   return (
     <div className="ask stack">
       <p>
-        <b>{name}</b> is new. Which line?
+        <b>{name}</b> is new to the app. Which line is it on?
       </p>
       <LinePicker value={null} onPick={onPick} />
     </div>
@@ -627,14 +648,12 @@ function LinePicker({ value, onPick }: { value: Line | null; onPick: (l: Line) =
 
 function Editor({
   station: s,
-  edit,
   focus,
   onPatch,
   onDone,
   onRemove,
 }: {
   station: Station
-  edit: Edit | undefined
   focus: Field
   onPatch: (e: Edit) => void
   /** Called with the name as typed, which may not have reached the station yet. */
@@ -644,14 +663,13 @@ function Editor({
   const [name, setName] = useState(s.name)
   const box = useRef<HTMLFormElement>(null)
   const timed = s.seconds !== null
-  const unknown = s.guess.includes('lift') || (!!s.name && edit?.line !== undefined)
 
   useEffect(() => {
     box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   }, [])
 
   const commitName = () => {
-    if (name.trim() && name.trim().toLowerCase() !== s.name.toLowerCase()) onPatch({ name: name.trim(), line: undefined })
+    if (name.trim() && name.trim().toLowerCase() !== s.name.toLowerCase()) onPatch({ name: name.trim() })
   }
 
   return (
@@ -677,13 +695,6 @@ function Editor({
           onBlur={commitName}
         />
       </label>
-
-      {unknown && s.name && (
-        <div className="erow lineask">
-          <span>Line</span>
-          <LinePicker value={edit?.line ?? null} onPick={(line) => onPatch({ line })} />
-        </div>
-      )}
 
       <div className="erow">
         <span>Sets</span>

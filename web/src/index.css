@@ -11,10 +11,11 @@
   --porcelain: #f4f1e8;
   --porcelain-2: rgba(244, 241, 232, 0.68);
   --porcelain-3: rgba(244, 241, 232, 0.3);
-  --push: #e23b2e;
-  --pull: #2f6bff;
-  --legs: #f2a900;
-  --core: #1f9d55;
+  /* The four lines: the four kinds of activity. */
+  --strength: #e23b2e;
+  --cardio: #2f6bff;
+  --sport: #f2a900;
+  --mobility: #1f9d55;
   --sans: 'Sofia Sans Variable', 'Sofia Sans', system-ui, sans-serif;
   --cond: 'Sofia Sans Condensed', 'Sofia Sans Variable', system-ui, sans-serif;
   --out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -40,12 +41,12 @@ body {
   font-family: var(--sans);
   font-variant-numeric: tabular-nums lining-nums;
   -webkit-font-smoothing: antialiased;
-  caret-color: var(--push);
+  caret-color: var(--strength);
   overscroll-behavior: none;
 }
 
 ::selection {
-  background: var(--push);
+  background: var(--strength);
   color: var(--porcelain);
 }
 
@@ -639,7 +640,7 @@ button {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  border: 7px solid var(--push);
+  border: 7px solid var(--strength);
   background: var(--porcelain);
 }
 
@@ -2365,4 +2366,49 @@ button {
 /* On the desk layout the dials already sit above the screen in use, so the side map does not repeat them. */
 .side .insights .dials {
   display: none;
+}
+
+/* Each muscle in a part of the body, as a compact line under its station. */
+.muscles {
+  grid-column: 2;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin-top: 5px;
+}
+
+.muscles li {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 0;
+  font-family: var(--cond);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 18px;
+  text-transform: uppercase;
+  color: var(--porcelain-2);
+}
+
+.muscles b {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0;
+  color: var(--porcelain);
+}
+
+.muscles em {
+  font-style: normal;
+  letter-spacing: 0.06em;
+  color: var(--porcelain-3);
+}
+
+.muscles .none b {
+  color: var(--porcelain-2);
+}
+
+.weektotal {
+  text-wrap: balance;
 }

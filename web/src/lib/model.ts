@@ -1,4 +1,4 @@
-import type { Line } from './lifts'
+import type { Group, Line } from './lifts'
 
 /** Who produced a reading: the rules, a model on the device, a model in the cloud, or the user by hand. */
 export type ReadBy = 'rules' | 'on-device' | 'cloud' | 'manual'
@@ -8,7 +8,8 @@ export interface Station {
   /** The fragment of the user's words this station was read from. */
   source: string
   name: string
-  line: Line
+  /** The part of the body it works, or null for a lift the table does not know. Every lift is on the Strength line. */
+  group: Group | null
   sets: number
   /** Reps per set, or null for a timed hold. */
   reps: number | null
@@ -17,16 +18,18 @@ export interface Station {
   /** Weight in kg, or null when none was typed and none is known. */
   kg: number | null
   /** What was not typed and had to be assumed. */
-  guess: Array<'kg' | 'lift'>
+  guess: Array<'kg'>
 }
 
-/** A class or other timed block with no sets: Pilates, kettlebells, a run. */
+/** Anything logged as a stretch of time with no sets: a run, a game of badminton, a Pilates class. */
 export interface ClassBlock {
   source: string
   name: string
   minutes: number
-  /** The line it rides on in the week's network. */
+  /** Which of the four lines it rides on. */
   line: Line
+  /** True while the line is only a default for a name the app does not know, until the user picks one. */
+  unsure?: boolean
 }
 
 export interface Session {
@@ -46,7 +49,7 @@ export interface Session {
 /** A lift as a plan or a suggestion states it, before it has been done. */
 export interface PlannedLift {
   name: string
-  line: Line
+  group: Group | null
   sets: number
   reps: number | null
   seconds: number | null

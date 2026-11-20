@@ -1,7 +1,10 @@
-import type { Line } from './lifts'
+import type { Group, Line } from './lifts'
 
-export const LINE_NAME: Record<Line, string> = { push: 'Push', pull: 'Pull', legs: 'Legs', core: 'Core' }
-export const LINES: Line[] = ['push', 'pull', 'legs', 'core']
+export const LINE_NAME: Record<Line, string> = { strength: 'Strength', cardio: 'Cardio', sport: 'Sport', mobility: 'Mobility' }
+export const LINES: Line[] = ['strength', 'cardio', 'sport', 'mobility']
+
+export const GROUP_NAME: Record<Group, string> = { push: 'Push', pull: 'Pull', legs: 'Legs', core: 'Core' }
+export const GROUPS: Group[] = ['push', 'pull', 'legs', 'core']
 
 export const fmtDate = (d: Date) =>
   d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })

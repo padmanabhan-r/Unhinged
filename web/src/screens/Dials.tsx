@@ -1,5 +1,5 @@
 import { LINE_NAME, LINES } from '../lib/format'
-import { lineDials, setsInRange, weekRange } from '../lib/insights'
+import { lineDials, weekRange, weekTotals } from '../lib/insights'
 import type { Line } from '../lib/lifts'
 import type { Session } from '../lib/model'
 import { useWidth } from '../lib/useWidth'
@@ -8,9 +8,9 @@ const R = 31
 const C = 2 * Math.PI * R
 
 /**
- * The week at a glance: one dial per line, in the line's own colour. The number is the sets logged on
- * that line this week; the ring fills by how much of the line was covered (the share of its muscles
- * trained). When a line is active, today's route drops out from under its dial onto the rail below.
+ * The week at a glance: one dial for each of the four lines, in the line's own colour. Strength shows
+ * sets; Cardio, Sport and Mobility show minutes. The ring fills by how many of the seven days that line
+ * was active. When a line is active now, today's route drops out from under its dial onto the rail below.
  */
 export function Dials({
   sessions,
@@ -27,7 +27,7 @@ export function Dials({
 }) {
   const [ref, w] = useWidth<HTMLDivElement>(412)
   const { start, end } = weekRange(new Date(), offset)
-  const dials = lineDials(setsInRange(sessions, start, end))
+  const dials = lineDials(weekTotals(sessions, start, end))
 
   // Where each dial sits, so the route can start under the right one. Matches the CSS: the first dial
   // is centred on the rail, the rest are spread to the right edge.
@@ -44,29 +44,29 @@ export function Dials({
       <ul>
         {LINES.map((line) => {
           const d = dials[line]
+          const unit = d.unit === 'min' ? 'min' : d.value === 1 ? 'set' : 'sets'
           return (
-            <li key={line} className={line === active ? 'on' : undefined} style={{ ['--ink' as string]: `var(--${line})` }}>
-              <div className="ring">
-                <svg viewBox="0 0 74 74" aria-hidden="true">
+            <li
+              key={line}
+              className={line === active ? 'on' : undefined}
+              style={{ ['--ink' as string]: `var(--${line})` }}
+              aria-label={`${LINE_NAME[line]}: ${d.value} ${d.unit === 'min' ? 'minutes' : unit}, on ${d.days} of 7 days`}
+            >
+              <div className="ring" aria-hidden="true">
+                <svg viewBox="0 0 74 74">
                   <circle cx="37" cy="37" r={R} className="groove" />
-                  {d.covered > 0 && (
-                    <circle
-                      cx="37"
-                      cy="37"
-                      r={R}
-                      className="arc"
-                      strokeDasharray={`${d.covered * C} ${C}`}
-                      style={{ ['--from' as string]: `${d.covered * C}` }}
-                      transform="rotate(-90 37 37)"
-                    />
+                  {d.filled > 0 && (
+                    <circle cx="37" cy="37" r={R} className="arc" strokeDasharray={`${d.filled * C} ${C}`} transform="rotate(-90 37 37)" />
                   )}
                 </svg>
                 <div className="in">
-                  <b>{d.sets}</b>
-                  <small>{d.sets === 1 ? 'set' : 'sets'}</small>
+                  <b>{d.value}</b>
+                  <small>{unit}</small>
                 </div>
               </div>
-              <span className="dname">{LINE_NAME[line]}</span>
+              <span className="dname" aria-hidden="true">
+                {LINE_NAME[line]}
+              </span>
             </li>
           )
         })}

@@ -32,5 +32,5 @@ export function todayView(suggestions: Suggestion[], sessions: Session[], now: D
 
 /** A planned lift laid on the confirm sheet, ready to be checked and saved as done. */
 export function toStation(l: PlannedLift): Station {
-  return { source: '', name: l.name, line: l.line, sets: l.sets, reps: l.reps, seconds: l.seconds, kg: l.kg, guess: [] }
+  return { source: '', name: l.name, group: l.group, sets: l.sets, reps: l.reps, seconds: l.seconds, kg: l.kg, guess: [] }
 }

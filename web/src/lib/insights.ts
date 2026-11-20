@@ -1,11 +1,12 @@
-import { MUSCLES, muscleOf, type Line, type Muscle } from './lifts'
+import { MUSCLES, muscleOf, type Group, type Line, type Muscle } from './lifts'
 import type { Session } from './model'
-import { weekStart } from './week'
+import { dayKey, weekStart } from './week'
 
-// Every number on the Insights screen is counted here, in code. No model is involved.
+// Every number on the dials and the Insights screen is counted here, in code. No model is involved.
 
-const LINES: Line[] = ['push', 'pull', 'legs', 'core']
-const ALL_MUSCLES = LINES.flatMap((l) => MUSCLES[l])
+const LINES: Line[] = ['strength', 'cardio', 'sport', 'mobility']
+const GROUPS: Group[] = ['push', 'pull', 'legs', 'core']
+const ALL_MUSCLES = GROUPS.flatMap((g) => MUSCLES[g])
 
 /** Monday 00:00 to the next Monday 00:00, local time. `offset` 0 is this week, -1 the week before. */
 export function weekRange(now: Date, offset = 0): { start: Date; end: Date } {
@@ -21,74 +22,141 @@ const within = (s: Session, start: Date, end: Date) => {
   return t >= start.getTime() && t < end.getTime()
 }
 
-export interface WeekSets {
+/** One activity done in a week: how many times, and for how long in total. */
+export interface ActivityRow {
+  name: string
+  count: number
+  minutes: number
+}
+
+export interface Week {
   /** Sets per muscle. */
   muscles: Record<Muscle, number>
-  /** Sets per line, including lifts whose muscle is not known. */
-  lines: Record<Line, number>
-  /** Sets on each line from lifts whose muscle is not known. */
-  other: Record<Line, number>
+  /** Sets per part of the body. */
+  groups: Record<Group, number>
+  /** Sets from lifts the table does not know. */
+  otherSets: number
+  /** All sets lifted. */
   sets: number
+  /** Minutes logged as time on each line: runs, games, classes. */
+  minutes: Record<Line, number>
+  /** How many different days each line was active. */
+  days: Record<Line, number>
+  /** How many different days had anything logged. */
+  activeDays: number
+  /** What was done as time on each line, longest first. */
+  activities: Record<Line, ActivityRow[]>
   sessions: number
 }
 
-/** Sets logged between `start` and `end`, by muscle and by line. */
-export function setsInRange(sessions: Session[], start: Date, end: Date): WeekSets {
-  const out: WeekSets = {
-    muscles: Object.fromEntries(ALL_MUSCLES.map((m) => [m, 0])) as Record<Muscle, number>,
-    lines: { push: 0, pull: 0, legs: 0, core: 0 },
-    other: { push: 0, pull: 0, legs: 0, core: 0 },
+/** Everything logged between `start` and `end`, by line, by part of the body and by muscle. */
+export function weekTotals(sessions: Session[], start: Date, end: Date): Week {
+  const zero = <K extends string>(keys: K[]) => Object.fromEntries(keys.map((k) => [k, 0])) as Record<K, number>
+  const days = Object.fromEntries(LINES.map((l) => [l, new Set<string>()])) as Record<Line, Set<string>>
+  const allDays = new Set<string>()
+  const rows = Object.fromEntries(LINES.map((l) => [l, new Map<string, ActivityRow>()])) as Record<Line, Map<string, ActivityRow>>
+  const out: Week = {
+    muscles: zero(ALL_MUSCLES),
+    groups: zero(GROUPS),
+    otherSets: 0,
     sets: 0,
+    minutes: zero(LINES),
+    days: zero(LINES),
+    activeDays: 0,
+    activities: { strength: [], cardio: [], sport: [], mobility: [] },
     sessions: 0,
   }
   for (const s of sessions) {
     if (!within(s, start, end)) continue
     out.sessions++
+    const day = dayKey(new Date(s.at))
+    if (s.stations.length || s.classes.length) allDays.add(day)
     for (const st of s.stations) {
       out.sets += st.sets
-      out.lines[st.line] += st.sets
+      days.strength.add(day)
+      if (st.group) out.groups[st.group] += st.sets
+      else out.otherSets += st.sets
       const m = muscleOf(st.name)
       if (m) out.muscles[m] += st.sets
-      else out.other[st.line] += st.sets
+    }
+    for (const c of s.classes) {
+      out.minutes[c.line] += c.minutes
+      days[c.line].add(day)
+      const row = rows[c.line].get(c.name) ?? { name: c.name, count: 0, minutes: 0 }
+      row.count++
+      row.minutes += c.minutes
+      rows[c.line].set(c.name, row)
     }
   }
+  for (const l of LINES) {
+    out.days[l] = days[l].size
+    out.activities[l] = [...rows[l].values()].sort((a, b) => b.minutes - a.minutes || a.name.localeCompare(b.name))
+  }
+  out.activeDays = allDays.size
   return out
 }
 
+/** What one dial shows. */
+export interface Dial {
+  /** Sets for Strength, minutes for the other three. Strength shows minutes when it was only logged as time. */
+  value: number
+  unit: 'sets' | 'min'
+  /** How many of the week's seven days this line was active. */
+  days: number
+  /** The ring: `days` out of seven. */
+  filled: number
+}
+
 /**
- * For each line's dial: the sets logged on it, and how much of the line was covered, as the share of its
- * muscles that were trained at least once (Push has three: train two and the ring is two-thirds full).
+ * One dial per line. The number is what was done on it this week; the ring fills by how many of the
+ * seven days it was active. That is a real fraction of the week, not progress toward a target.
  */
-export function lineDials(week: WeekSets): Record<Line, { sets: number; covered: number }> {
-  const out = {} as Record<Line, { sets: number; covered: number }>
+export function lineDials(week: Week): Record<Line, Dial> {
+  const out = {} as Record<Line, Dial>
   for (const line of LINES) {
-    const muscles = MUSCLES[line]
-    const trained = muscles.filter((m) => week.muscles[m] > 0).length
-    out[line] = { sets: week.lines[line], covered: trained / muscles.length }
+    const timed = line !== 'strength' || (week.sets === 0 && week.minutes.strength > 0)
+    out[line] = {
+      value: timed ? week.minutes[line] : week.sets,
+      unit: timed ? 'min' : 'sets',
+      days: week.days[line],
+      filled: week.days[line] / 7,
+    }
   }
   return out
 }
 
 const dayIndex = (d: Date) => Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 864e5 + 0.5)
 
-/** Whole calendar days since each muscle was last trained: 0 is today, null is never. */
-export function daysSince(sessions: Session[], now: Date): Record<Muscle, number | null> {
-  const out = Object.fromEntries(ALL_MUSCLES.map((m) => [m, null])) as Record<Muscle, number | null>
+export interface Since {
+  /** Whole calendar days since each muscle was last trained: 0 is today, null is never. */
+  muscles: Record<Muscle, number | null>
+  /** The same for each line, counting anything logged on it. */
+  lines: Record<Line, number | null>
+}
+
+export function daysSince(sessions: Session[], now: Date): Since {
+  const out: Since = {
+    muscles: Object.fromEntries(ALL_MUSCLES.map((m) => [m, null])) as Record<Muscle, number | null>,
+    lines: { strength: null, cardio: null, sport: null, mobility: null },
+  }
+  const sooner = (cur: number | null, days: number) => (cur === null || days < cur ? days : cur)
   const today = dayIndex(now)
   for (const s of sessions) {
     const days = today - dayIndex(new Date(s.at))
     if (days < 0) continue
     for (const st of s.stations) {
+      out.lines.strength = sooner(out.lines.strength, days)
       const m = muscleOf(st.name)
-      if (m && (out[m] === null || days < out[m])) out[m] = days
+      if (m) out.muscles[m] = sooner(out.muscles[m], days)
     }
+    for (const c of s.classes) out.lines[c.line] = sooner(out.lines[c.line], days)
   }
   return out
 }
 
 export interface Best {
   name: string
-  line: Line
+  group: Group | null
   /** What makes it the best: the heaviest weight, or for an unweighted lift the most reps or the longest hold. */
   by: 'kg' | 'reps' | 'seconds'
   kg: number | null
@@ -108,7 +176,7 @@ export function bestLifts(sessions: Session[]): Best[] {
   for (const s of oldestFirst) {
     for (const st of s.stations) {
       const by: Best['by'] = st.kg !== null && st.kg > 0 ? 'kg' : st.seconds !== null ? 'seconds' : 'reps'
-      const next: Best = { name: st.name, line: st.line, by, kg: st.kg, reps: st.reps, seconds: st.seconds, at: s.at }
+      const next: Best = { name: st.name, group: st.group, by, kg: st.kg, reps: st.reps, seconds: st.seconds, at: s.at }
       const cur = best.get(st.name)
       if (!cur || beats(next, cur)) best.set(st.name, next)
     }
@@ -126,26 +194,4 @@ function beats(a: Best, b: Best): boolean {
   }
   if (a.by !== b.by) return false
   return a.by === 'seconds' ? (a.seconds ?? 0) > (b.seconds ?? 0) : (a.reps ?? 0) > (b.reps ?? 0)
-}
-
-export interface ClassTotals {
-  count: number
-  minutes: number
-  byName: Array<{ name: string; line: Line; count: number; minutes: number }>
-}
-
-/** Classes logged between `start` and `end`. */
-export function classesInRange(sessions: Session[], start: Date, end: Date): ClassTotals {
-  const byName = new Map<string, { name: string; line: Line; count: number; minutes: number }>()
-  for (const s of sessions) {
-    if (!within(s, start, end)) continue
-    for (const c of s.classes) {
-      const row = byName.get(c.name) ?? { name: c.name, line: c.line, count: 0, minutes: 0 }
-      row.count++
-      row.minutes += c.minutes
-      byName.set(c.name, row)
-    }
-  }
-  const rows = [...byName.values()].sort((a, b) => b.minutes - a.minutes || a.name.localeCompare(b.name))
-  return { count: rows.reduce((n, r) => n + r.count, 0), minutes: rows.reduce((n, r) => n + r.minutes, 0), byName: rows }
 }

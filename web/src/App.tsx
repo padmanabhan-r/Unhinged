@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { fmtDate } from './lib/format'
+import { learn, loadLearned } from './lib/learned'
 import type { Session, Suggestion } from './lib/model'
 import { isSampleSession, isSampleSuggestion, sampleSessions, sampleSuggestion } from './lib/sample'
 import { localStorageFor } from './lib/storage'
@@ -29,6 +30,7 @@ export default function App() {
   const sessions = useCollection(storage.sessions)
   const suggestions = useCollection(storage.suggestions)
   const wide = useMedia(WIDE)
+  const [learned, setLearned] = useState(() => loadLearned(localStorage))
   // The welcome is shown once, to someone with nothing saved.
   const [welcomed, setWelcomed] = useState(
     () => localStorage.getItem(WELCOMED) === '1' || storage.sessions.current().length > 0,
@@ -93,6 +95,8 @@ export default function App() {
             sessions={sessions}
             revise={revise ?? undefined}
             plan={plan ?? undefined}
+            learned={learned}
+            onLearn={(name, line) => setLearned((cur) => learn(localStorage, cur, name, line))}
             onCancel={() => go(plan ? 'today' : 'history')}
             onSave={(s) => {
               void storage.sessions.put(s)

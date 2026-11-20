@@ -1,14 +1,26 @@
 {
-  "about": "Gym shorthand and what each line should be read as. Shared by the web and Android tests, and used to score the on-device and cloud models. Weights are in kg (pounds are converted; a result within 0.5 kg passes). A lift has reps or seconds. Identical consecutive sets are merged into one entry.",
+  "about": "Gym shorthand and what each line should be read as. Shared by the web and Android tests, and used to score the on-device and cloud models. Weights are in kg (pounds are converted; a result within 0.5 kg passes). A lift has reps or seconds. Anything logged as time (a run, a game, a class) is listed under classes. Identical consecutive sets are merged into one entry.",
   "classNames": [
-    "Pilates",
-    "Yoga",
-    "Kettlebells",
-    "Spin",
-    "HIIT",
     "Run",
+    "Walk",
+    "Cycling",
+    "Spin",
     "Swim",
-    "Boxing"
+    "Rowing",
+    "HIIT",
+    "Dance",
+    "Badminton",
+    "Tennis",
+    "Football",
+    "Cricket",
+    "Basketball",
+    "Boxing",
+    "Climbing",
+    "Yoga",
+    "Pilates",
+    "Stretching",
+    "Kettlebells",
+    "Weights"
   ],
   "cases": [
     {
@@ -863,6 +875,62 @@
           }
         ],
         "classes": []
+      }
+    },
+    {
+      "id": "class-07",
+      "category": "class",
+      "text": "badminton 1 hr",
+      "expect": {
+        "lifts": [],
+        "classes": [
+          {
+            "name": "Badminton",
+            "minutes": 60
+          }
+        ]
+      }
+    },
+    {
+      "id": "class-08",
+      "category": "class",
+      "text": "played football for 90 min",
+      "expect": {
+        "lifts": [],
+        "classes": [
+          {
+            "name": "Football",
+            "minutes": 90
+          }
+        ]
+      }
+    },
+    {
+      "id": "class-09",
+      "category": "class",
+      "text": "tennis 45 mins",
+      "expect": {
+        "lifts": [],
+        "classes": [
+          {
+            "name": "Tennis",
+            "minutes": 45
+          }
+        ]
+      }
+    },
+    {
+      "id": "class-10",
+      "category": "class",
+      "text": "gym 1 hr",
+      "expect": {
+        "lifts": [],
+        "classes": [
+          {
+            "name": "Weights",
+            "minutes": 60
+          }
+        ]
       }
     }
   ]
