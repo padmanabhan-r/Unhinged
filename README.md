@@ -6,8 +6,8 @@ the Firebase AI Logic hybrid inference SDK, which runs prompts on-device when a 
 back to the cloud when it is not.
 
 **Status:** early build. The web app's screens work without a model. The Android app builds, with the Log,
-Today, History and Insights screens and first launch written in Kotlin and Compose and rendered to images, and an
-earlier build has run on one phone. No AI model is wired in on either platform. This README will be replaced with the full
+Today, History and Insights screens and first launch written in Kotlin and Compose and rendered to images, and it
+has run on one phone. No AI model is wired in on either platform. This README will be replaced with the full
 project README once the build is further along.
 
 <img src="assets/screens/web-log.png" width="320" alt="The Log screen: a typed line of gym shorthand a typed line of badminton, curls and an activity the app does not know, drawn as an amber route dropping from the Sport dial; the unknown activity asks which of the four lines it is on." />
@@ -40,8 +40,8 @@ project README once the build is further along.
 - **Today** (web): the session suggested for today as a planned route, with why it was chosen and where it was
   written. "Start this session" lays it on the confirm sheet to check and save. The suggestion itself is not
   generated yet; the screen works from a stored one, including the sample.
-- **First launch** (web): what the app is, shown by example, and "Try with sample data": eight past sessions and a
-  suggested session, marked as sample on every screen and removed in one tap.
+- **First launch** (web): what the app is, shown by example, and "Try with sample data": nine past sessions (lifting, a run, a game of badminton,
+  two classes) and a suggested session, marked as sample on every screen and removed in one tap.
 - **Desktop layout** (web): on a wide screen, navigation sits on the left, the screen in use in the middle, and
   the week's map on the right, updating as you save.
 - The reading is done by a rule-based parser for clean shorthand (`web/src/lib/parse.ts`). It will stay as the
@@ -59,8 +59,8 @@ History and Insights screens and first launch are built in the same look.
 <img src="assets/screens/android-render-log.png" width="300" alt="The Android Log screen rendered from the Compose code: four dials for the week (Strength, Cardio, Sport, Mobility), an amber route with an hour of badminton, a set of curls, and an activity the app does not know asking which line it is on." />
 
 That image is rendered from the Compose code on a computer by the screenshot tests; it is not a capture from a
-phone. An earlier build has been installed and run on a OnePlus 11R, where a release-speed build held a 50th
-percentile frame time of 8 ms at 120 Hz.
+phone. The same build has been installed and run on a OnePlus 11R: a release-speed build cold-started in about half a
+second and held a 50th percentile frame time of 8 ms and a 90th of 16 ms at 120 Hz.
 
 ## Not built yet
 
