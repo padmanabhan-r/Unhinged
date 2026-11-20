@@ -2,7 +2,7 @@
 
 - **Project:** Unhinged
 - **Event:** #BuildHybridAI 2026 (Google / Firebase, on Devpost)
-- **Team:** padmanabhan-r (solo)
+- **Team:** padmanabhan-r and Sharmila
 - **What it does:** Planned: a training log where you type or say what you did in your own words and get it back as structured sets, with tomorrow's session suggested each evening.
 - **Problem:** People with no structured workout routine do not fit trackers that assume a programme and a form.
 - **Status:** scaffold
