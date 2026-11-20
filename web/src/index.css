@@ -62,6 +62,19 @@ button {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* The screen being used: fills the column between the header and the navigation. */
+.stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.side,
+.keys {
+  display: none;
+}
+
 /* The app is one phone-width column of enamel. */
 .app {
   position: relative;
@@ -1837,4 +1850,121 @@ button {
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
+}
+
+/* ------------------------------------------------------------- desk */
+
+/*
+ * On a wide screen the app is a desk layout: navigation down the left, the screen in use in the
+ * middle, and a second pane on the right (the week's map, or History while the map is in the middle).
+ */
+@media (min-width: 1040px) {
+  .app:not(.solo) {
+    display: grid;
+    grid-template-columns: 216px minmax(0, 1fr) 392px;
+    grid-template-rows: auto auto 1fr;
+    max-width: 1280px;
+    background: var(--enamel-deep);
+    overflow: visible;
+  }
+
+  .app:not(.solo) .head {
+    grid-column: 1;
+    grid-row: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 26px 20px 10px;
+  }
+
+  .app:not(.solo) .samplebar {
+    grid-column: 1;
+    grid-row: 2;
+    flex-wrap: wrap;
+    margin: 6px 12px 0;
+    padding: 6px 4px 0 10px;
+    line-height: 18px;
+  }
+
+  .app:not(.solo) .nav {
+    grid-column: 1;
+    grid-row: 3;
+    align-self: start;
+    flex-direction: column;
+    gap: 4px;
+    height: auto;
+    padding: 14px 12px;
+    border-top: 0;
+    background: none;
+  }
+
+  .app:not(.solo) .nav button {
+    flex: none;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    height: 48px;
+    padding: 0 8px 0 0;
+    border-radius: 24px;
+    font-size: 16px;
+  }
+
+  .app:not(.solo) .nav .pill {
+    width: 56px;
+    height: 36px;
+    border-radius: 18px;
+  }
+
+  .app:not(.solo) .stage {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    padding-top: 18px;
+    background:
+      radial-gradient(120% 60% at 30% 0%, #11234e 0%, rgba(17, 35, 78, 0) 70%),
+      var(--enamel);
+    border-inline: 1.5px solid rgba(244, 241, 232, 0.16);
+  }
+
+  .app:not(.solo) .side {
+    grid-column: 3;
+    grid-row: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding-top: 18px;
+  }
+
+  .app:not(.solo) .dock {
+    padding: 14px 20px 18px;
+  }
+
+  /* A keyboard is present: say how to save without reaching for the mouse. */
+  .keys {
+    display: block;
+    margin-top: 6px;
+    font-family: var(--cond);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: var(--porcelain-2);
+  }
+
+  .keys kbd {
+    display: inline-block;
+    min-width: 22px;
+    padding: 0 5px;
+    border: 1.5px solid var(--porcelain-3);
+    border-radius: 4px;
+    font: inherit;
+    line-height: 17px;
+    text-align: center;
+  }
+
+  .app.solo {
+    max-width: 520px;
+  }
+}
+
+.history header + ul {
+  margin-top: 8px;
 }

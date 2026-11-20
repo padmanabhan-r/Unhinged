@@ -297,6 +297,9 @@ export function Log({
               if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) save()
             }}
           />
+          <p className="keys" aria-hidden="true">
+            <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? 'Cmd' : 'Ctrl'}</kbd> <kbd>Enter</kbd> saves
+          </p>
         </div>
         <button className="save" disabled={!count} onClick={save}>
           <span className="roundel" aria-hidden="true" />

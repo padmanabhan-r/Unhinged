@@ -4,6 +4,7 @@ import type { Session, Suggestion } from './lib/model'
 import { isSampleSession, isSampleSuggestion, sampleSessions, sampleSuggestion } from './lib/sample'
 import { localStorageFor } from './lib/storage'
 import { useCollection } from './lib/useCollection'
+import { useMedia } from './lib/useMedia'
 import { History } from './screens/History'
 import { Insights } from './screens/Insights'
 import { Log } from './screens/Log'
@@ -17,6 +18,9 @@ const storage = localStorageFor(localStorage)
 
 const WELCOMED = 'unhinged.welcomed.v1'
 
+/** From this width the app is a desk layout: navigation on the left, a second pane on the right. */
+const WIDE = '(min-width: 1040px)'
+
 export default function App() {
   const [tab, setTab] = useState<Tab>('log')
   const [revise, setRevise] = useState<Session | null>(null)
@@ -24,6 +28,7 @@ export default function App() {
   const [plan, setPlan] = useState<Suggestion | null>(null)
   const sessions = useCollection(storage.sessions)
   const suggestions = useCollection(storage.suggestions)
+  const wide = useMedia(WIDE)
   // The welcome is shown once, to someone with nothing saved.
   const [welcomed, setWelcomed] = useState(
     () => localStorage.getItem(WELCOMED) === '1' || storage.sessions.current().length > 0,
@@ -57,11 +62,13 @@ export default function App() {
 
   if (!welcomed)
     return (
-      <div className="app">
+      <div className="app solo">
         <header className="head">
           <h1 className="wordmark">Unhinged</h1>
         </header>
-        <Welcome onStart={() => enter(false)} onSample={() => enter(true)} />
+        <div className="stage">
+          <Welcome onStart={() => enter(false)} onSample={() => enter(true)} />
+        </div>
       </div>
     )
 
@@ -79,52 +86,72 @@ export default function App() {
           </button>
         </div>
       )}
-      {tab === 'log' && (
-        <Log
-          key={revise?.id ?? plan?.id ?? 'new'}
-          sessions={sessions}
-          revise={revise ?? undefined}
-          plan={plan ?? undefined}
-          onCancel={() => go(plan ? 'today' : 'history')}
-          onSave={(s) => {
-            void storage.sessions.put(s)
-            setPlan(null)
-            if (revise) {
+      <div className="stage">
+        {tab === 'log' && (
+          <Log
+            key={revise?.id ?? plan?.id ?? 'new'}
+            sessions={sessions}
+            revise={revise ?? undefined}
+            plan={plan ?? undefined}
+            onCancel={() => go(plan ? 'today' : 'history')}
+            onSave={(s) => {
+              void storage.sessions.put(s)
+              setPlan(null)
+              if (revise) {
+                setRevise(null)
+                setStatus('Changes saved.')
+                setTab('history')
+              }
+            }}
+          />
+        )}
+        {tab === 'history' && (
+          <History
+            sessions={sessions}
+            status={status}
+            onEdit={(s) => {
+              setRevise(s)
+              setStatus(null)
+              setTab('log')
+            }}
+            onDelete={(s) => {
+              setStatus(null)
+              void storage.sessions.remove(s.id)
+            }}
+            onRestore={(s) => void storage.sessions.put(s)}
+          />
+        )}
+        {tab === 'insights' && <Insights sessions={sessions} />}
+        {tab === 'today' && (
+          <Today
+            suggestions={suggestions}
+            sessions={sessions}
+            onLog={() => go('log')}
+            onStart={(s) => {
               setRevise(null)
-              setStatus('Changes saved.')
-              setTab('history')
-            }
-          }}
-        />
-      )}
-      {tab === 'history' && (
-        <History
-          sessions={sessions}
-          status={status}
-          onEdit={(s) => {
-            setRevise(s)
-            setStatus(null)
-            setTab('log')
-          }}
-          onDelete={(s) => {
-            setStatus(null)
-            void storage.sessions.remove(s.id)
-          }}
-          onRestore={(s) => void storage.sessions.put(s)}
-        />
-      )}
-      {tab === 'insights' && <Insights sessions={sessions} />}
-      {tab === 'today' && (
-        <Today
-          suggestions={suggestions}
-          sessions={sessions}
-          onLog={() => go('log')}
-          onStart={(s) => {
-            setRevise(null)
-            setPlan(s)
-            setTab('log')
-          }}
-        />
+              setPlan(s)
+              setTab('log')
+            }}
+          />
+        )}
+      </div>
+      {wide && (
+        <aside className="side" aria-label={tab === 'insights' ? 'History' : 'This week'}>
+          {tab === 'insights' ? (
+            <History
+              sessions={sessions}
+              status={null}
+              onEdit={(s) => {
+                setRevise(s)
+                setTab('log')
+              }}
+              onDelete={(s) => void storage.sessions.remove(s.id)}
+              onRestore={(s) => void storage.sessions.put(s)}
+            />
+          ) : (
+            <Insights sessions={sessions} />
+          )}
+        </aside>
       )}
       <Nav tab={tab} onTab={go} />
     </div>

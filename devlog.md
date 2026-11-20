@@ -192,3 +192,27 @@ logged set of each lift.
 - **Inference modes:** none added.
 - **Next:** Today, then first launch with sample data.
 
+### 2026-11-20 - notes (7)
+Finished the web app's screens without a model: Today, first launch with sample data, and the desktop layout
+(`web/src/screens/Today.tsx`, `web/src/screens/Welcome.tsx`, `web/src/lib/today.ts`, `web/src/lib/sample.ts`,
+`web/src/App.tsx`).
+
+- **Today** shows the session stored for today as a planned route, why it was chosen, and where it was written
+  (cloud, phone, or sample). Once today is logged it moves to tomorrow's, or lists what was done. "Start this
+  session" lays the planned lifts on the confirm sheet. Nothing generates a suggestion yet: the screen reads a
+  stored one, which today only the sample data provides.
+- **First launch** states the stance, shows a typed line becoming two stations, and offers "Start logging" or
+  "Try with sample data". Sample records are marked as sample everywhere and removed together in one tap. The
+  welcome says the app is for adults and gives no medical advice.
+- **Desktop layout** from 1040px: navigation left, the screen in use in the middle, the week's map on the right.
+- **Fixed:** the week strip was a scaled picture, so on phones wider than 412px the route drifted off the rail
+  below it. It is now drawn in real pixels at the measured width.
+- **Tests:** `npm test` in `web/` ran, 69 passed (11 new: which suggestion Today shows, and the sample data).
+  `npm run build` succeeded. Checked in headless Chrome: starting a session from a suggestion saved the four
+  planned lifts; sample data filled the app in one tap and cleared in one tap; no sideways overflow at 320, 360,
+  412, 480, 1100, 1280 and 1440px (measured).
+- **Evidence:** `assets/screens/web-desktop-log.png`.
+- **Not done:** no check on a real phone. Part B of the plan (web, no model) is complete.
+- **Inference modes:** none added.
+- **Next:** the Android app (Kotlin, Compose), then the Firebase project.
+

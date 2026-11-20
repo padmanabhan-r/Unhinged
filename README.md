@@ -10,6 +10,8 @@ has not been started. This README will be replaced with the full project README 
 
 <img src="assets/screens/web-log.png" width="320" alt="The Log screen: a typed line of gym shorthand drawn as a red route with three stations, Bench press 60 kg, Overhead press 30 kg and Lateral raise with a guessed 8 kg waiting to be confirmed. Each station has a Change control." />
 
+<img src="assets/screens/web-desktop-log.png" width="820" alt="The desktop layout: navigation on the left, a typed session drawn as a route in the middle with a guessed weight waiting to be confirmed and a Pilates class as a long station, and the week's map of lines and muscles on the right." />
+
 ## What works today
 
 - **Log** (web): type gym shorthand such as `bench 4x8 @60, ohp 3x10 @30, laterals 3x15` and it is drawn as a
@@ -25,6 +27,13 @@ has not been started. This README will be replaced with the full project README 
 - **Insights** (web): the week drawn as four lines with a station for each muscle: sets this week, one tick per
   set, and how long since it was last trained. Below it, classes for the week and the best logged set of each
   lift. Every number is counted in code (`web/src/lib/insights.ts`), never by a model.
+- **Today** (web): the session suggested for today as a planned route, with why it was chosen and where it was
+  written. "Start this session" lays it on the confirm sheet to check and save. The suggestion itself is not
+  generated yet; the screen works from a stored one, including the sample.
+- **First launch** (web): what the app is, shown by example, and "Try with sample data": eight past sessions and a
+  suggested session, marked as sample on every screen and removed in one tap.
+- **Desktop layout** (web): on a wide screen, navigation sits on the left, the screen in use in the middle, and
+  the week's map on the right, updating as you save.
 - The reading is done by a rule-based parser for clean shorthand (`web/src/lib/parse.ts`). It will stay as the
   instant path and the fallback when no model is available.
 - A shared test set of 49 shorthand lines (`shared/shorthand-cases.json`) scores any reader. The rule-based parser
@@ -33,7 +42,7 @@ has not been started. This README will be replaced with the full project README 
 ## Not built yet
 
 - On-device and cloud inference through Firebase AI Logic, with App Check.
-- The Today screen, voice input and plan import.
+- Writing tomorrow's session (cloud), voice input and plan import.
 - The Android app.
 
 ## Run the web app
