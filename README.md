@@ -6,7 +6,7 @@ the Firebase AI Logic hybrid inference SDK, which runs prompts on-device when a 
 back to the cloud when it is not.
 
 **Status:** early build. The web app's screens work without a model. The Android app builds, with the Log,
-Today and History screens and first launch written in Kotlin and Compose and rendered to images, but it has not
+Today, History and Insights screens and first launch written in Kotlin and Compose and rendered to images, but it has not
 been run on a phone yet. No AI model is wired in on either platform. This README will be replaced with the full
 project README once the build is further along.
 
@@ -48,8 +48,8 @@ project README once the build is further along.
 
 The Android app in `android/` is native Kotlin with Jetpack Compose. The reader, the lift and class tables, the
 confirm-sheet logic, the week's numbers and the sample data are ported from the web app with the same record
-shapes, and both readers are held to one shared list of test lines (`shared/rules-passing.json`). The Log, Today
-and History screens and first launch are built in the same look.
+shapes, and both readers are held to one shared list of test lines (`shared/rules-passing.json`). The Log, Today,
+History and Insights screens and first launch are built in the same look.
 
 <img src="assets/screens/android-render-log.png" width="300" alt="The Android Log screen rendered from the Compose code: four dials for the week, a red route with Bench press 60 kg, a guessed 8 kg for Lateral raise waiting to be confirmed, and a Pilates class as a long station." />
 
@@ -60,7 +60,7 @@ phone, and the app has not been run on one yet.
 
 - On-device and cloud inference through Firebase AI Logic, with App Check.
 - Writing tomorrow's session (cloud), voice input and plan import.
-- Insights on Android, and everything on Android that needs a real phone to check.
+- Everything on Android that needs a real phone to check.
 
 ## Run the web app
 

@@ -2,7 +2,6 @@ package site.hammerlimbo.unhinged.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -157,7 +156,7 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
             Tab.LOG -> key(state.log) { LogScreen(state.log, sessions, today, zone, onSave = state::save, onCancel = state::cancel, modifier = screen) }
             Tab.TODAY -> TodayScreen(suggestions, sessions, today, zone, onStart = state::start, onLog = { state.go(Tab.LOG) }, modifier = screen)
             Tab.HISTORY -> HistoryScreen(sessions, today, zone, state.status, onEdit = state::revise, onDelete = { state.storage.sessions.remove(it.id) }, onRestore = state.storage.sessions::put, modifier = screen)
-            Tab.INSIGHTS -> Box(screen.fillMaxWidth().padding(16.dp)) { BasicText("Insights arrives in a later build.", style = Type.body) }
+            Tab.INSIGHTS -> InsightsScreen(sessions, today, zone, screen)
         }
 
         NavBar(state.tab, state::go)

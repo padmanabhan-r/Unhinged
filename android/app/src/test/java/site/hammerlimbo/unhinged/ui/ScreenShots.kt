@@ -64,6 +64,9 @@ class ScreenShots {
     fun history() = shoot("history", AppState(seeded(), welcomed = true, tab = Tab.HISTORY))
 
     @Test
+    fun insights() = shoot("insights", AppState(seeded(), welcomed = true, tab = Tab.INSIGHTS))
+
+    @Test
     fun todaySample() = shoot("today", AppState(localStorage(MemoryTextStore()), welcomed = false).also { it.enter(true, today, zone) })
 
     @Suppress("unused")
