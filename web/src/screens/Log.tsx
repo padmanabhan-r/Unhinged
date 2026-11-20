@@ -1,0 +1,633 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { fmtKg, fmtWork, LINE_NAME, LINES } from '../lib/format'
+import type { Line } from '../lib/lifts'
+import type { Session, Station } from '../lib/model'
+import { readShorthand, sessionLine } from '../lib/parse'
+import { applyEdit, blankStation, changedByHand, clamp, LIMITS, openQuestion, type Edit } from '../lib/sheet'
+import { lastWeightFrom, weekStops } from '../lib/week'
+
+const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+
+type Field = 'name' | 'sets' | 'work' | 'kg'
+
+/** One row of the confirm sheet: a station as shown, and where it came from. */
+interface Item {
+  key: string
+  shown: Station
+  edit: Edit | undefined
+  byHand: 'added' | 'changed' | null
+}
+
+export function Log({ sessions, onSave }: { sessions: Session[]; onSave: (s: Session) => void }) {
+  const [words, setWords] = useState('')
+  const [edits, setEdits] = useState<Record<string, Edit>>({})
+  const [added, setAdded] = useState<string[]>([])
+  const [editing, setEditing] = useState<{ key: string; field: Field } | null>(null)
+  const [saved, setSaved] = useState<Session | null>(null)
+  const field = useRef<HTMLTextAreaElement>(null)
+  const nextId = useRef(0)
+
+  const lastWeight = useMemo(() => lastWeightFrom(sessions), [sessions])
+  const read = useMemo(() => readShorthand(words, lastWeight), [words, lastWeight])
+
+  // The sheet: what was read from the words, then lifts added by hand, minus anything removed.
+  const items: Item[] = []
+  read.forEach((s, i) => {
+    const key = `${s.source}#${i}`
+    const edit = edits[key]
+    if (edit?.removed) return
+    items.push({ key, shown: applyEdit(s, edit), edit, byHand: changedByHand(edit) ? 'changed' : null })
+  })
+  for (const key of added) {
+    const edit = edits[key]
+    if (edit?.removed) continue
+    items.push({ key, shown: applyEdit(blankStation(), edit), edit, byHand: 'added' })
+  }
+
+  // A lift added by hand has no name until the user gives it one; it is not part of the session yet.
+  const stations = items.filter((it) => it.shown.name).map((it) => it.shown)
+  const questions = items.map((it) => (it.shown.name ? openQuestion(it.shown, it.edit) : null))
+  const open = questions.filter(Boolean).length
+  const firstOpen = questions.findIndex(Boolean)
+
+  const line = stations.length ? sessionLine(stations) : null
+  const now = new Date()
+  const stops = weekStops(sessions, now)
+
+  const patch = (key: string, e: Edit) => setEdits((all) => ({ ...all, [key]: { ...all[key], ...e } }))
+
+  const addByHand = () => {
+    const key = `hand#${nextId.current++}`
+    setAdded((all) => [...all, key])
+    setEditing({ key, field: 'name' })
+    setSaved(null)
+  }
+
+  const closeEditor = (it: Item, typedName: string) => {
+    // An added lift that was never named is dropped rather than left as an empty station.
+    if (!it.shown.name && !typedName) patch(it.key, { removed: true })
+    else if (it.shown.kg !== null || it.edit?.kgChecked === undefined) patch(it.key, { kgChecked: true })
+    setEditing(null)
+  }
+
+  const save = () => {
+    if (!line || !stations.length) return
+    const s: Session = {
+      id: crypto.randomUUID(),
+      at: new Date().toISOString(),
+      words: words.trim(),
+      line,
+      stations,
+      classes: [],
+      readBy: read.length ? 'rules' : 'manual',
+    }
+    onSave(s)
+    setSaved(s)
+    setWords('')
+    setEdits({})
+    setAdded([])
+    setEditing(null)
+    field.current?.focus()
+  }
+
+  return (
+    <>
+      <main className="page log" style={{ ['--line' as string]: line ? `var(--${line})` : 'var(--porcelain-3)' }}>
+        <Network stops={stops} active={line} today={(now.getDay() + 6) % 7} />
+
+        {items.length === 0 && (
+          <div className="row start">
+            <Rail kind="origin" />
+            <div className="hint">
+              {saved ? (
+                <p className="savedmsg" role="status">
+                  Saved. {saved.stations.length} {saved.stations.length === 1 ? 'lift' : 'lifts'} on the{' '}
+                  {LINE_NAME[saved.line]} line.
+                </p>
+              ) : null}
+              <p>
+                Type what you did, the way you would text it.
+                <br />
+                <i>bench 4x8 @60, ohp 3x10 @30</i>
+              </p>
+            </div>
+          </div>
+        )}
+
+        {read.length > 0 && (
+          <>
+            <div className="row">
+              <Rail kind="origin" />
+              <div className="words">
+                <small>You typed</small>
+                <p>{words.trim()}</p>
+              </div>
+            </div>
+            <div className="row tight">
+              <Rail kind="pass" />
+              <p className="source">
+                <PhoneIcon /> Read on this phone
+              </p>
+            </div>
+          </>
+        )}
+
+        {read.length === 0 && items.length > 0 && (
+          <div className="row tight">
+            <Rail kind="origin" />
+            <p className="source byhand">Entered by hand</p>
+          </div>
+        )}
+
+        {items.map((it, i) => {
+          const q = questions[i]
+          const dashed = firstOpen !== -1 && i >= firstOpen
+          const isEditing = editing?.key === it.key
+          return (
+            <StationRow
+              key={it.key}
+              item={it}
+              question={isEditing ? null : q}
+              dashed={dashed}
+              editing={isEditing ? editing.field : null}
+              onEdit={(f) => setEditing({ key: it.key, field: f })}
+              onPatch={(e) => patch(it.key, e)}
+              onDone={(typedName) => closeEditor(it, typedName)}
+              onRemove={() => {
+                patch(it.key, { removed: true })
+                setEditing(null)
+              }}
+            />
+          )
+        })}
+
+        <div className={`row tail${firstOpen !== -1 ? ' dashed' : ''}${items.length ? '' : ' bare'}`}>
+          <Rail kind={items.length ? 'pass' : 'none'} />
+          <div>
+            <button className="addlift" onClick={addByHand}>
+              <PlusIcon /> Add a lift by hand
+            </button>
+          </div>
+        </div>
+      </main>
+
+      <div className="dock">
+        <div className="entry">
+          <textarea
+            ref={field}
+            className="field"
+            rows={1}
+            value={words}
+            placeholder="Say what you did"
+            aria-label="Say what you did"
+            autoFocus
+            onChange={(e) => {
+              setWords(e.target.value)
+              setSaved(null)
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) save()
+            }}
+          />
+        </div>
+        <button className="save" disabled={!stations.length} onClick={save}>
+          <span className="roundel" aria-hidden="true" />
+          <span>{open > 0 ? `Save session, ${open} to check` : 'Save session'}</span>
+          <ArrowIcon />
+        </button>
+      </div>
+    </>
+  )
+}
+
+/* ------------------------------------------------------- one station */
+
+function StationRow({
+  item,
+  question,
+  dashed,
+  editing,
+  onEdit,
+  onPatch,
+  onDone,
+  onRemove,
+}: {
+  item: Item
+  question: ReturnType<typeof openQuestion>
+  dashed: boolean
+  editing: Field | null
+  onEdit: (f: Field) => void
+  onPatch: (e: Edit) => void
+  onDone: (typedName: string) => void
+  onRemove: () => void
+}) {
+  const s = item.shown
+  const kgOpen = question === 'kg-guess' || question === 'kg-missing'
+  return (
+    <div className={`row stn${dashed ? ' dashed' : ''}`}>
+      <Rail kind={question || !s.name ? 'open' : 'station'} ticks={s.name ? s.sets : 0} />
+      {editing ? (
+        <Editor station={s} edit={item.edit} focus={editing} onPatch={onPatch} onDone={onDone} onRemove={onRemove} />
+      ) : (
+        <div className="stnbody">
+          <div className="r1">
+            <h2>
+              <button className="tap" onClick={() => onEdit('name')} aria-label={`${s.name}, change the lift`}>
+                {s.name}
+              </button>
+            </h2>
+            <button
+              className={`tap${kgOpen || s.kg === null ? ' guess' : ''}`}
+              onClick={() => onEdit('kg')}
+              aria-label={s.kg === null ? 'No weight, set one' : `${fmtKg(s.kg)} kilos, change the weight`}
+            >
+              {question === 'kg-guess' && <em>Guess</em>}
+              {s.kg === null ? (
+                <em>{kgOpen ? 'No weight' : 'Bodyweight'}</em>
+              ) : (
+                <span className="kg">
+                  {fmtKg(s.kg)}
+                  <span>kg</span>
+                </span>
+              )}
+            </button>
+          </div>
+          <div className="r2">
+            <button className="tap sr" onClick={() => onEdit('sets')} aria-label={`${fmtWork(s)}, change sets and reps`}>
+              {fmtWork(s)}
+            </button>
+            {item.byHand ? (
+              <span className="hand">{item.byHand === 'added' ? 'Added by hand' : 'Changed by hand'}</span>
+            ) : (
+              <span className="unit">{s.seconds !== null ? 'sets × hold' : 'sets × reps'}</span>
+            )}
+            <button className="change" onClick={() => onEdit('name')}>
+              Change
+            </button>
+          </div>
+          {kgOpen && (
+            <WeightNotice
+              kg={s.kg}
+              onYes={() => onPatch({ kgChecked: true })}
+              onChange={() => onEdit('kg')}
+              onNone={() => onPatch({ kg: null, kgChecked: true })}
+            />
+          )}
+          {question === 'lift' && <LineNotice name={s.name} onPick={(line) => onPatch({ line })} />}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** The left gutter of a row: this row's piece of the route, and what sits on it. */
+function Rail({ kind, ticks = 0 }: { kind: 'origin' | 'pass' | 'station' | 'open' | 'none'; ticks?: number }) {
+  return (
+    <div className="rail" aria-hidden="true">
+      {kind !== 'none' && <span className="track" />}
+      {kind === 'origin' && <span className="origin" />}
+      {kind === 'station' && <span className="dot" />}
+      {kind === 'open' && <span className="dot open" />}
+      {ticks > 0 && (
+        <span className="ticks">
+          {Array.from({ length: Math.min(ticks, 8) }, (_, i) => (
+            <i key={i} style={{ animationDelay: `${120 + i * 45}ms` }} />
+          ))}
+        </span>
+      )}
+    </div>
+  )
+}
+
+/* ---------------------------------------------------------- notices */
+
+function WeightNotice({
+  kg,
+  onYes,
+  onChange,
+  onNone,
+}: {
+  kg: number | null
+  onYes: () => void
+  onChange: () => void
+  onNone: () => void
+}) {
+  if (kg === null)
+    return (
+      <div className="ask">
+        <p>No weight typed.</p>
+        <div className="btns">
+          <button className="btn" onClick={onNone}>
+            None
+          </button>
+          <button className="btn yes" onClick={onChange}>
+            Set
+          </button>
+        </div>
+      </div>
+    )
+  return (
+    <div className="ask">
+      <p>
+        <b>
+          {fmtKg(kg)}
+          <span>kg,</span>
+        </b>
+        like last time?
+      </p>
+      <div className="btns">
+        <button className="btn yes" onClick={onYes}>
+          Yes
+        </button>
+        <button className="btn" onClick={onChange}>
+          Change
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function LineNotice({ name, onPick }: { name: string; onPick: (l: Line) => void }) {
+  return (
+    <div className="ask stack">
+      <p>
+        <b>{name}</b> is new. Which line?
+      </p>
+      <LinePicker value={null} onPick={onPick} />
+    </div>
+  )
+}
+
+function LinePicker({ value, onPick }: { value: Line | null; onPick: (l: Line) => void }) {
+  return (
+    <div className="lines" role="group" aria-label="Line">
+      {LINES.map((l) => (
+        <button
+          type="button"
+          key={l}
+          className={l === value ? 'on' : undefined}
+          aria-pressed={l === value}
+          style={{ ['--ink' as string]: `var(--${l})` }}
+          onClick={() => onPick(l)}
+        >
+          <i />
+          {LINE_NAME[l]}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/* ----------------------------------------------------------- editor */
+
+function Editor({
+  station: s,
+  edit,
+  focus,
+  onPatch,
+  onDone,
+  onRemove,
+}: {
+  station: Station
+  edit: Edit | undefined
+  focus: Field
+  onPatch: (e: Edit) => void
+  /** Called with the name as typed, which may not have reached the station yet. */
+  onDone: (typedName: string) => void
+  onRemove: () => void
+}) {
+  const [name, setName] = useState(s.name)
+  const box = useRef<HTMLFormElement>(null)
+  const timed = s.seconds !== null
+  const unknown = s.guess.includes('lift') || (!!s.name && edit?.line !== undefined)
+
+  useEffect(() => {
+    box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [])
+
+  const commitName = () => {
+    if (name.trim() && name.trim().toLowerCase() !== s.name.toLowerCase()) onPatch({ name: name.trim(), line: undefined })
+  }
+
+  return (
+    <form
+      ref={box}
+      className="edit"
+      onSubmit={(e) => {
+        e.preventDefault()
+        commitName()
+        onDone(name.trim())
+      }}
+    >
+      <label className="namefield">
+        <span>Lift</span>
+        <input
+          value={name}
+          placeholder="Which lift?"
+          autoFocus={focus === 'name'}
+          autoCapitalize="words"
+          autoComplete="off"
+          enterKeyHint="done"
+          onChange={(e) => setName(e.target.value)}
+          onBlur={commitName}
+        />
+      </label>
+
+      {unknown && s.name && (
+        <div className="erow lineask">
+          <span>Line</span>
+          <LinePicker value={edit?.line ?? null} onPick={(line) => onPatch({ line })} />
+        </div>
+      )}
+
+      <div className="erow">
+        <span>Sets</span>
+        <Stepper
+          label="sets"
+          value={s.sets}
+          limits={LIMITS.sets}
+          autoFocus={focus === 'sets'}
+          onSet={(n) => onPatch({ sets: n ?? 1 })}
+        />
+      </div>
+
+      <div className="erow">
+        <span className="unitpick" role="group" aria-label="Count reps or time">
+          <button type="button" className={timed ? undefined : 'on'} aria-pressed={!timed} onClick={() => onPatch({ seconds: null, reps: s.reps ?? 10 })}>
+            Reps
+          </button>
+          <button type="button" className={timed ? 'on' : undefined} aria-pressed={timed} onClick={() => onPatch({ seconds: s.seconds ?? 30 })}>
+            Time
+          </button>
+        </span>
+        {timed ? (
+          <Stepper label="seconds" value={s.seconds} limits={LIMITS.seconds} onSet={(n) => onPatch({ seconds: n ?? 30 })} />
+        ) : (
+          <Stepper
+            label="reps"
+            value={s.reps}
+            limits={LIMITS.reps}
+            autoFocus={focus === 'work'}
+            onSet={(n) => onPatch({ reps: n ?? 1, seconds: null })}
+          />
+        )}
+      </div>
+
+      <div className="erow">
+        <span>
+          Weight <small>kg</small>
+        </span>
+        <Stepper
+          label="weight in kilos"
+          value={s.kg}
+          limits={LIMITS.kg}
+          empty="none"
+          decimal
+          autoFocus={focus === 'kg'}
+          onSet={(n) => onPatch({ kg: n })}
+        />
+      </div>
+
+      <div className="efoot">
+        <button type="button" className="btn" onClick={onRemove}>
+          Remove
+        </button>
+        <button className="btn yes">Done</button>
+      </div>
+    </form>
+  )
+}
+
+function Stepper({
+  label,
+  value,
+  limits,
+  empty,
+  decimal,
+  autoFocus,
+  onSet,
+}: {
+  label: string
+  value: number | null
+  limits: { min: number; max: number; step: number }
+  /** Placeholder when there is no value. Only the weight may be empty. */
+  empty?: string
+  decimal?: boolean
+  autoFocus?: boolean
+  onSet: (n: number | null) => void
+}) {
+  const [text, setText] = useState<string | null>(null)
+  const shown = text ?? (value === null ? '' : fmtKg(value))
+  const nudge = (dir: 1 | -1) => {
+    setText(null)
+    onSet(clamp((value ?? 0) + dir * limits.step, limits))
+  }
+  return (
+    <span className="step">
+      <button type="button" aria-label={`Less ${label}`} disabled={value === null || value <= limits.min} onClick={() => nudge(-1)}>
+        <MinusIcon />
+      </button>
+      <input
+        inputMode={decimal ? 'decimal' : 'numeric'}
+        aria-label={label}
+        value={shown}
+        placeholder={empty}
+        autoFocus={autoFocus}
+        onFocus={(e) => e.target.select()}
+        onChange={(e) => {
+          const t = e.target.value.replace(',', '.')
+          setText(t)
+          if (t.trim() === '') {
+            if (empty) onSet(null)
+            return
+          }
+          const n = Number(t)
+          if (Number.isFinite(n)) onSet(clamp(decimal ? n : Math.round(n), limits))
+        }}
+        onBlur={() => setText(null)}
+      />
+      <button type="button" aria-label={`More ${label}`} disabled={value !== null && value >= limits.max} onClick={() => nudge(1)}>
+        <PlusIcon />
+      </button>
+    </span>
+  )
+}
+
+/* ---------------------------------------------------------- network */
+
+/** The week as four lines. Dots are days with a saved session on that line. */
+function Network({ stops, active, today }: { stops: Record<Line, number[]>; active: Line | null; today: number }) {
+  const y = (l: Line) => 14 + LINES.indexOf(l) * 12
+  const x = (day: number) => 150 + day * 40
+  const ay = active ? y(active) : 0
+  return (
+    <div className="network">
+      <div className="legend">
+        <span>This week</span>
+        <ul>
+          {LINES.map((l) => (
+            <li key={l} className={l === active ? 'on' : undefined}>
+              <i style={{ background: `var(--${l})` }} />
+              {LINE_NAME[l]}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <svg viewBox="0 0 412 92" role="img" aria-label="Sessions this week by line">
+        <rect x={x(today) - 14} y="2" width="28" height="72" rx="6" className="todaycol" />
+        {LINES.map((l) => (
+          <path key={l} d={`M412 ${y(l)}H120`} stroke={`var(--${l})`} strokeWidth="3.5" />
+        ))}
+        {active && (
+          <>
+            <path d={`M120 ${ay}H96`} stroke={`var(--${active})`} strokeWidth="3.5" />
+            <path
+              className="drop"
+              d={`M96 ${ay}L52 ${ay + 44}V92`}
+              stroke={`var(--${active})`}
+              strokeWidth="10"
+              strokeLinejoin="round"
+              fill="none"
+            />
+            <circle cx="96" cy={ay} r="7.5" className="interchange" />
+          </>
+        )}
+        {LINES.map((l) =>
+          stops[l].map((d) => <circle key={l + d} cx={x(d)} cy={y(l)} r="4.5" className="stop" />),
+        )}
+        {DAYS.map((d, i) => (
+          <text key={i} x={x(i)} y="70" className={i === today ? 'day on' : 'day'}>
+            {d}
+          </text>
+        ))}
+      </svg>
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------ icons */
+
+const PhoneIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+    <rect x="6.5" y="2.5" width="11" height="19" rx="2.5" />
+    <path d="M10.500 18h3" />
+  </svg>
+)
+
+const ArrowIcon = () => (
+  <svg className="arrow" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="square" aria-hidden="true">
+    <path d="M4 14h18M14 5.500l8.500 8.500-8.500 8.500" />
+  </svg>
+)
+
+const PlusIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="square" aria-hidden="true">
+    <path d="M9 3v12M3 9h12" />
+  </svg>
+)
+
+const MinusIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="square" aria-hidden="true">
+    <path d="M3 9h12" />
+  </svg>
+)

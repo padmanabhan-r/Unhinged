@@ -111,3 +111,26 @@ one so far, and a synced one can replace it without touching a screen. The Log s
 - **Inference modes:** none added.
 - **Next:** the confirm sheet with a manual set editor; class logging; History editing.
 
+### 2026-11-20 - notes (3)
+Finished the confirm sheet on the web Log screen (`web/src/screens/Log.tsx`, `web/src/lib/sheet.ts`,
+`web/src/index.css`). Every value on a station can be tapped to fix it: the station opens in place into an editor
+with the lift name, steppers for sets, reps or time, and weight, plus Remove and Done. A lift can be added by hand
+with nothing typed, so the app is usable with no model at all.
+
+- Three things now keep a station flagged until it is answered: a weight guessed from last time, no weight typed,
+  and a lift the app does not know (the user picks which of the four lines it rides). Bodyweight lifts no longer
+  ask for a weight.
+- A station changed or added by hand is labelled as such, and a session entered wholly by hand is saved as
+  read by hand.
+- **Decision:** the route itself is the confirm sheet. A separate modal would add a step between typing and
+  saving.
+- **Fixed during checking:** a lift added by hand was dropped if Done or Enter was pressed before the name field
+  lost focus.
+- **Tests:** `npm test` in `web/` ran, 28 passed (11 new for the sheet logic). `npm run build` succeeded. Checked
+  in a phone-sized headless Chrome: edit, remove, "None", add by hand and save produced the expected stored
+  session; the editor fits with no sideways overflow at 320, 360 and 412 px wide (measured).
+- **Not done:** the desktop layout (the app is still one phone-width column on a wide screen), and no check yet on
+  a real phone.
+- **Inference modes:** none added.
+- **Next:** class logging, then History editing.
+

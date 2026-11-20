@@ -828,3 +828,358 @@ button {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ------------------------------------------------- confirm sheet */
+
+/* A value on a station that opens the editor when tapped. */
+.tap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  margin: -6px -6px;
+  padding: 6px 6px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  transition: background-color 0.15s;
+}
+
+.tap:hover {
+  background: rgba(244, 241, 232, 0.08);
+}
+
+.tap:active {
+  background: rgba(244, 241, 232, 0.16);
+}
+
+.r2 .tap {
+  min-height: 26px;
+}
+
+.hand {
+  font-family: var(--cond);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--porcelain-2);
+}
+
+
+.change {
+  margin: -9px -8px -9px auto;
+  height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  font-family: var(--cond);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--porcelain-2);
+  border-radius: 5px;
+  transition: color 0.15s, background-color 0.15s;
+}
+
+.change:hover {
+  color: var(--porcelain);
+  background: rgba(244, 241, 232, 0.08);
+}
+
+.source.byhand {
+  padding: 15px 0 12px 26px !important;
+}
+
+/* A notice whose answer is a row of choices sits under its question. */
+.ask.stack {
+  display: grid;
+  gap: 10px;
+  padding: 12px 12px 12px 14px;
+}
+
+.ask.stack b {
+  display: inline;
+  font-size: inherit;
+}
+
+.lines {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.lines button {
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+  height: 48px;
+  padding: 8px 8px 0;
+  border: 1.5px solid var(--porcelain-3);
+  border-radius: 5px;
+  background: var(--enamel-well);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 18px;
+  transition: border-color 0.15s, background-color 0.15s, transform 0.15s var(--out);
+}
+
+.lines i {
+  display: block;
+  width: 100%;
+  height: 5px;
+  border-radius: 2.5px;
+  background: var(--ink);
+}
+
+.lines button:hover {
+  border-color: var(--porcelain);
+}
+
+.lines button:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+.lines .on {
+  border-color: var(--porcelain);
+  background: var(--enamel-lift);
+  box-shadow: inset 0 0 0 1.5px var(--porcelain);
+}
+
+/* The editor: the station opens into a plate of controls, in place on the route. */
+.edit {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 18px 16px;
+  padding: 12px !important;
+  background: var(--enamel-lift);
+  border: 1.5px solid var(--porcelain);
+  border-radius: 6px;
+  box-shadow: 0 3px 8px rgba(3, 8, 22, 0.45);
+  transform-origin: top;
+  animation: open 0.32s var(--out) both;
+  scroll-margin: 12px;
+  min-width: 0;
+}
+
+.namefield {
+  display: grid;
+  gap: 4px;
+}
+
+.namefield span,
+.erow > span:first-child {
+  font-family: var(--cond);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--porcelain-2);
+}
+
+.erow small {
+  font-size: inherit;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0.03em;
+}
+
+.namefield input {
+  width: 100%;
+  height: 48px;
+  padding: 0 12px;
+  font-size: 21px;
+  font-weight: 800;
+  background: var(--enamel-well);
+  border: 1.5px solid var(--porcelain-3);
+  border-radius: 5px;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35);
+  transition: border-color 0.2s;
+}
+
+.namefield input::placeholder {
+  color: var(--porcelain-2);
+  font-weight: 600;
+}
+
+.namefield input:focus,
+.step input:focus {
+  outline: none;
+  border-color: var(--porcelain);
+}
+
+.erow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+}
+
+.erow.lineask {
+  display: grid;
+  justify-content: stretch;
+  gap: 6px;
+}
+
+.unitpick {
+  display: inline-flex;
+  padding: 2px;
+  border: 1.5px solid var(--porcelain-3);
+  border-radius: 5px;
+  background: var(--enamel-well);
+}
+
+.unitpick button {
+  height: 32px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  font-family: var(--cond);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--porcelain-2);
+  transition: background-color 0.2s var(--out), color 0.2s var(--out);
+}
+
+.unitpick .on {
+  background: var(--porcelain);
+  color: var(--enamel);
+}
+
+.step {
+  flex: none;
+  display: grid;
+  grid-template-columns: 46px 60px 46px;
+  height: 48px;
+  border: 1.5px solid var(--porcelain-3);
+  border-radius: 5px;
+  background: var(--enamel-well);
+}
+
+.step button {
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  border-radius: 3px;
+  transition: background-color 0.15s, transform 0.15s var(--out);
+}
+
+.step button:hover:not(:disabled) {
+  background: rgba(244, 241, 232, 0.1);
+}
+
+.step button:active:not(:disabled) {
+  background: rgba(244, 241, 232, 0.2);
+  transform: scale(0.94);
+}
+
+.step button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.step input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  border-inline: 1.5px solid var(--porcelain-3);
+  background: none;
+  text-align: center;
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.step input::placeholder {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--porcelain-2);
+}
+
+.efoot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.efoot .yes {
+  min-width: 112px;
+}
+
+/* The end of the route: add a lift without typing it. */
+.row.tail > :last-child {
+  padding-top: 4px;
+}
+
+.row.tail.bare {
+  min-height: 0;
+}
+
+.addlift {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 14px 0 12px;
+  border: 1.5px dashed var(--porcelain-3);
+  border-radius: 5px;
+  background: none;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--porcelain-2);
+  transition: color 0.15s, border-color 0.15s, transform 0.15s var(--out);
+}
+
+.addlift:hover {
+  color: var(--porcelain);
+  border-color: var(--porcelain);
+}
+
+.addlift:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: scaleY(0.86) translateY(-6px);
+  }
+}
+
+/* Narrow phones: the editor keeps its controls on one row each. */
+@media (max-width: 380px) {
+  .edit {
+    margin-left: 8px;
+    padding: 10px !important;
+  }
+
+  .erow {
+    gap: 8px;
+  }
+
+  .step {
+    grid-template-columns: 42px 52px 42px;
+  }
+
+  .unitpick button {
+    padding: 0 6px;
+  }
+}
+
+@media (max-width: 340px) {
+  .edit {
+    margin-left: 0;
+  }
+
+  .erow {
+    flex-wrap: wrap;
+  }
+}
