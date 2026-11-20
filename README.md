@@ -20,7 +20,8 @@ has not been started. This README will be replaced with the full project README 
   the app does not know asks which line it belongs on.
 - **Classes** (web): `pilates 50 min` or `ran 5k in 28 min` is saved as a timed block with no sets, drawn as a
   long station on the route.
-- **History** (web): saved sessions, newest first.
+- **History** (web): saved sessions grouped by day, newest first. A session can be changed on the same confirm
+  sheet, or deleted with a few seconds to undo.
 - The reading is done by a rule-based parser for clean shorthand (`web/src/lib/parse.ts`). It will stay as the
   instant path and the fallback when no model is available.
 - A shared test set of 49 shorthand lines (`shared/shorthand-cases.json`) scores any reader. The rule-based parser

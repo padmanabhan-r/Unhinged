@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { fmtKg, fmtWork, LINE_NAME, LINES } from '../lib/format'
+import { fmtDate, fmtKg, fmtWork, LINE_NAME, LINES } from '../lib/format'
 import type { Line } from '../lib/lifts'
 import type { ClassBlock, Session, Station } from '../lib/model'
 import { readLine, sessionLine } from '../lib/parse'
@@ -43,7 +43,18 @@ interface ClassItem {
 
 type Item = LiftItem | ClassItem
 
-export function Log({ sessions, onSave }: { sessions: Session[]; onSave: (s: Session) => void }) {
+export function Log({
+  sessions,
+  onSave,
+  revise,
+  onCancel,
+}: {
+  sessions: Session[]
+  onSave: (s: Session) => void
+  /** A saved session being changed. Its lifts and classes start on the sheet; new words add to it. */
+  revise?: Session
+  onCancel?: () => void
+}) {
   const [words, setWords] = useState('')
   const [edits, setEdits] = useState<Record<string, Edit>>({})
   const [classEdits, setClassEdits] = useState<Record<string, ClassEdit>>({})
@@ -68,6 +79,8 @@ export function Log({ sessions, onSave }: { sessions: Session[]; onSave: (s: Ses
     if (edit?.removed) return
     items.push({ kind: 'class', key, shown: applyClassEdit(from, edit), edit, byHand: hand ? 'added' : classChangedByHand(edit) ? 'changed' : null })
   }
+  revise?.stations.forEach((st, i) => pushLift(`saved-lift#${i}`, st, false))
+  revise?.classes.forEach((c, i) => pushClass(`saved-class#${i}`, c, false))
   read.forEach((r, i) => {
     if (r.kind === 'lift') pushLift(`${r.station.source}#${i}`, r.station, false)
     else pushClass(`${r.block.source}#${i}`, r.block, false)
@@ -109,15 +122,17 @@ export function Log({ sessions, onSave }: { sessions: Session[]; onSave: (s: Ses
 
   const save = () => {
     if (!line || !count) return
-    const s: Session = {
-      id: crypto.randomUUID(),
-      at: new Date().toISOString(),
-      words: words.trim(),
-      line,
-      stations,
-      classes,
-      readBy: read.length ? 'rules' : 'manual',
-    }
+    const s: Session = revise
+      ? { ...revise, words: [revise.words, words.trim()].filter(Boolean).join(', '), line, stations, classes }
+      : {
+          id: crypto.randomUUID(),
+          at: new Date().toISOString(),
+          words: words.trim(),
+          line,
+          stations,
+          classes,
+          readBy: read.length ? 'rules' : 'manual',
+        }
     onSave(s)
     setSaved(s)
     setWords('')
@@ -133,7 +148,7 @@ export function Log({ sessions, onSave }: { sessions: Session[]; onSave: (s: Ses
       <main className="page log" style={{ ['--line' as string]: line ? `var(--${line})` : 'var(--porcelain-3)' }}>
         <Network stops={stops} active={line} today={(now.getDay() + 6) % 7} />
 
-        {items.length === 0 && (
+        {items.length === 0 && !revise && (
           <div className="row start">
             <Rail kind="origin" />
             <div className="hint">
@@ -156,9 +171,9 @@ export function Log({ sessions, onSave }: { sessions: Session[]; onSave: (s: Ses
         {read.length > 0 && (
           <>
             <div className="row">
-              <Rail kind="origin" />
+              <Rail kind={revise ? 'pass' : 'origin'} />
               <div className="words">
-                <small>You typed</small>
+                <small>{revise ? 'You added' : 'You typed'}</small>
                 <p>{words.trim()}</p>
               </div>
             </div>
@@ -171,7 +186,20 @@ export function Log({ sessions, onSave }: { sessions: Session[]; onSave: (s: Ses
           </>
         )}
 
-        {read.length === 0 && items.length > 0 && (
+        {revise && (
+          <div className="row">
+            <Rail kind="origin" />
+            <div className="words revising">
+              <small>Changing {fmtDate(new Date(revise.at))}</small>
+              {revise.words && <p>{revise.words}</p>}
+              <button className="change" onClick={onCancel}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+
+        {!revise && read.length === 0 && items.length > 0 && (
           <div className="row tight">
             <Rail kind="origin" />
             <p className="source byhand">Entered by hand</p>
@@ -239,7 +267,7 @@ export function Log({ sessions, onSave }: { sessions: Session[]; onSave: (s: Ses
             className="field"
             rows={1}
             value={words}
-            placeholder="Say what you did"
+            placeholder={revise ? 'Add to this session' : 'Say what you did'}
             aria-label="Say what you did"
             autoFocus
             onChange={(e) => {
@@ -253,7 +281,10 @@ export function Log({ sessions, onSave }: { sessions: Session[]; onSave: (s: Ses
         </div>
         <button className="save" disabled={!count} onClick={save}>
           <span className="roundel" aria-hidden="true" />
-          <span>{open > 0 ? `Save session, ${open} to check` : 'Save session'}</span>
+          <span>
+            {revise ? 'Save changes' : 'Save session'}
+            {open > 0 ? `, ${open} to check` : ''}
+          </span>
           <ArrowIcon />
         </button>
       </div>

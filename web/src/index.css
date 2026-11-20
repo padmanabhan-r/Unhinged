@@ -765,7 +765,7 @@ button {
 
 .history li {
   display: grid;
-  grid-template-columns: 1fr auto 72px;
+  grid-template-columns: 1fr auto minmax(72px, auto);
   gap: 12px;
   font-size: 17px;
   font-weight: 700;
@@ -1209,4 +1209,109 @@ button {
   font-weight: 600;
   letter-spacing: 0.03em;
   color: var(--porcelain-2);
+}
+
+/* --------------------------------------------- history: days, actions */
+
+.history section {
+  display: grid;
+  gap: 8px;
+}
+
+.history section + section {
+  margin-top: 8px;
+}
+
+.history .day {
+  display: block;
+  padding: 6px 2px 0;
+  font-family: var(--sans);
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.003em;
+  text-transform: none;
+  line-height: 26px;
+}
+
+.history h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--cond);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.history h3 i {
+  width: 18px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.history article {
+  padding-bottom: 4px;
+}
+
+.history footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  margin: 6px -8px 0 0;
+  padding-top: 0;
+  border-top: 1.5px solid rgba(244, 241, 232, 0.14);
+}
+
+.history footer .change {
+  margin: 0;
+  padding: 0 12px;
+}
+
+.arrived {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 22px;
+  animation: slide 0.4s var(--out) both;
+}
+
+/* A delete can be taken back for a few seconds. */
+.undo {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 16px 12px;
+  padding: 8px 8px 8px 14px;
+  background: var(--enamel-lift);
+  border: 1.5px solid var(--porcelain);
+  border-radius: 6px;
+  box-shadow: 0 3px 8px rgba(3, 8, 22, 0.45);
+  font-size: 16px;
+  font-weight: 700;
+  animation: rise 0.35s var(--out) both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* ------------------------------------------- changing a saved session */
+
+.row .words.revising {
+  position: relative;
+  padding-right: 84px;
+  min-height: 48px;
+}
+
+.words.revising .change {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  margin: 0;
 }

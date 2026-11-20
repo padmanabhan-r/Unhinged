@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { fmtDate, fmtKg, fmtMinutes, fmtWork, LINE_NAME } from './lib/format'
+import { fmtDate } from './lib/format'
 import type { Session } from './lib/model'
 import { localStorageFor } from './lib/storage'
 import { useCollection } from './lib/useCollection'
+import { History } from './screens/History'
 import { Log } from './screens/Log'
 
 type Tab = 'log' | 'today' | 'history' | 'insights'
@@ -12,7 +13,15 @@ const storage = localStorageFor(localStorage)
 
 export default function App() {
   const [tab, setTab] = useState<Tab>('log')
+  const [revise, setRevise] = useState<Session | null>(null)
+  const [status, setStatus] = useState<string | null>(null)
   const sessions = useCollection(storage.sessions)
+
+  const go = (t: Tab) => {
+    setRevise(null)
+    setStatus(null)
+    setTab(t)
+  }
 
   return (
     <div className="app">
@@ -20,57 +29,45 @@ export default function App() {
         <h1 className="wordmark">Unhinged</h1>
         <span className="date">{fmtDate(new Date())}</span>
       </header>
-      {tab === 'log' && <Log sessions={sessions} onSave={(s) => void storage.sessions.put(s)} />}
-      {tab === 'history' && <History sessions={sessions} />}
+      {tab === 'log' && (
+        <Log
+          key={revise?.id ?? 'new'}
+          sessions={sessions}
+          revise={revise ?? undefined}
+          onCancel={() => go('history')}
+          onSave={(s) => {
+            void storage.sessions.put(s)
+            if (revise) {
+              setRevise(null)
+              setStatus('Changes saved.')
+              setTab('history')
+            }
+          }}
+        />
+      )}
+      {tab === 'history' && (
+        <History
+          sessions={sessions}
+          status={status}
+          onEdit={(s) => {
+            setRevise(s)
+            setStatus(null)
+            setTab('log')
+          }}
+          onDelete={(s) => {
+            setStatus(null)
+            void storage.sessions.remove(s.id)
+          }}
+          onRestore={(s) => void storage.sessions.put(s)}
+        />
+      )}
       {(tab === 'today' || tab === 'insights') && (
         <main className="page">
           <p className="empty">This screen is not built yet.</p>
         </main>
       )}
-      <Nav tab={tab} onTab={setTab} />
+      <Nav tab={tab} onTab={go} />
     </div>
-  )
-}
-
-/* ------------------------------------------------------------ History */
-
-function History({ sessions }: { sessions: Session[] }) {
-  if (!sessions.length)
-    return (
-      <main className="page">
-        <p className="empty">Nothing saved yet. Your sessions will appear here as routes.</p>
-      </main>
-    )
-  return (
-    <main className="page history">
-      {[...sessions].reverse().map((s) => (
-        <article key={s.id} style={{ ['--line' as string]: `var(--${s.line})` }}>
-          <header>
-            <h2>
-              <i /> {LINE_NAME[s.line]} line
-            </h2>
-            <time dateTime={s.at}>{fmtDate(new Date(s.at))}</time>
-          </header>
-          {s.words && <p className="said">{s.words}</p>}
-          <ul>
-            {s.stations.map((st, i) => (
-              <li key={i}>
-                <span>{st.name}</span>
-                <span>{fmtWork(st)}</span>
-                <span>{st.kg === null ? 'no weight' : `${fmtKg(st.kg)} kg`}</span>
-              </li>
-            ))}
-            {s.classes.map((c, i) => (
-              <li key={'c' + i}>
-                <span>{c.name}</span>
-                <span className="kind">class</span>
-                <span>{fmtMinutes(c.minutes)}</span>
-              </li>
-            ))}
-          </ul>
-        </article>
-      ))}
-    </main>
   )
 }
 

@@ -153,3 +153,21 @@ History. Lifts and classes can be mixed in one session.
 - **Inference modes:** none added.
 - **Next:** History editing and deleting; Insights; Today.
 
+### 2026-11-20 - notes (5)
+History on the web (`web/src/screens/History.tsx`). Sessions are grouped by day ("Today", "Yesterday", then the
+date), newest first, each with its time, the words as typed, and its lifts and classes. A session can be changed
+or deleted.
+
+- **Decision:** changing a saved session reuses the Log screen's confirm sheet. The stored lifts and classes are
+  laid on the route, new words typed in the field add to them, and "Save changes" replaces the session under the
+  same id and time. One sheet to learn, and no second editor to keep in step.
+- **Decision:** delete acts at once and offers Undo for seven seconds, with no confirmation dialog.
+- **Fixed during checking:** the "last weight" guess read the stored order of sessions, which an undone delete
+  changes. It now goes by when each session was saved.
+- **Tests:** `npm test` in `web/` ran, 41 passed (four new: day grouping, day labels, and that the last weight
+  and the week strip follow the sessions that remain). `npm run build` succeeded. Checked in a phone-sized headless
+  Chrome: a saved session was changed (one more set, one lift added) and kept its id; a delete removed it and Undo
+  brought it back.
+- **Inference modes:** none added.
+- **Next:** Insights, computed in code; then Today and first launch.
+
