@@ -1,7 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { Line } from './lib/lifts'
-import { readShorthand, sessionLine, type Station } from './lib/parse'
-import { lastWeightFrom, loadSessions, saveSessions, weekStops, type Session } from './lib/store'
+import type { Session, Station } from './lib/model'
+import { readShorthand, sessionLine } from './lib/parse'
+import { localStorageFor } from './lib/storage'
+import { useCollection } from './lib/useCollection'
+import { lastWeightFrom, weekStops } from './lib/week'
 
 type Tab = 'log' | 'today' | 'history' | 'insights'
 
@@ -12,12 +15,14 @@ const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 const fmtDate = (d: Date) =>
   d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
 const fmtKg = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1))
+const fmtWork = (s: Station) => (s.seconds !== null ? `${s.sets} × ${s.seconds}s` : `${s.sets} × ${s.reps}`)
+
+// Where records live. Screens only see the interface, so a synced store can replace this.
+const storage = localStorageFor(localStorage)
 
 export default function App() {
   const [tab, setTab] = useState<Tab>('log')
-  const [sessions, setSessions] = useState<Session[]>(loadSessions)
-
-  useEffect(() => saveSessions(sessions), [sessions])
+  const sessions = useCollection(storage.sessions)
 
   return (
     <div className="app">
@@ -25,7 +30,7 @@ export default function App() {
         <h1 className="wordmark">Unhinged</h1>
         <span className="date">{fmtDate(new Date())}</span>
       </header>
-      {tab === 'log' && <Log sessions={sessions} onSave={(s) => setSessions((all) => [...all, s])} />}
+      {tab === 'log' && <Log sessions={sessions} onSave={(s) => void storage.sessions.put(s)} />}
       {tab === 'history' && <History sessions={sessions} />}
       {(tab === 'today' || tab === 'insights') && (
         <main className="page">
@@ -79,6 +84,8 @@ function Log({ sessions, onSave }: { sessions: Session[]; onSave: (s: Session) =
       words: words.trim(),
       line,
       stations,
+      classes: [],
+      readBy: 'rules',
     }
     onSave(s)
     setSaved(s)
@@ -155,10 +162,8 @@ function Log({ sessions, onSave }: { sessions: Session[]; onSave: (s: Session) =
                   )}
                 </div>
                 <div className="r2">
-                  <span className="sr">
-                    {s.sets} × {s.reps}
-                  </span>
-                  <span className="unit">sets × reps</span>
+                  <span className="sr">{fmtWork(s)}</span>
+                  <span className="unit">{s.seconds !== null ? 'sets × hold' : 'sets × reps'}</span>
                 </div>
                 {(isGuess || missing) && (
                   <Notice
@@ -377,9 +382,7 @@ function History({ sessions }: { sessions: Session[] }) {
             {s.stations.map((st, i) => (
               <li key={i}>
                 <span>{st.name}</span>
-                <span>
-                  {st.sets} × {st.reps}
-                </span>
+                <span>{fmtWork(st)}</span>
                 <span>{st.kg === null ? 'no weight' : `${fmtKg(st.kg)} kg`}</span>
               </li>
             ))}

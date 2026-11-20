@@ -1,30 +1,5 @@
 import type { Line } from './lifts'
-import type { Station } from './parse'
-
-export interface Session {
-  id: string
-  /** ISO timestamp of when it was saved. */
-  at: string
-  /** The user's words, verbatim. */
-  words: string
-  line: Line
-  stations: Station[]
-}
-
-const KEY = 'unhinged.sessions.v1'
-
-export function loadSessions(): Session[] {
-  try {
-    const raw = localStorage.getItem(KEY)
-    return raw ? (JSON.parse(raw) as Session[]) : []
-  } catch {
-    return []
-  }
-}
-
-export function saveSessions(sessions: Session[]): void {
-  localStorage.setItem(KEY, JSON.stringify(sessions))
-}
+import type { Session } from './model'
 
 /** The most recent weight logged for a lift, or null. */
 export function lastWeightFrom(sessions: Session[]) {

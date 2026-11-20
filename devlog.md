@@ -94,3 +94,20 @@ is wired in.
 - **Tests:** `npm test` in `web/` ran, 11 passed. `npm run build` succeeded.
 - **Next:** the data model and storage layer, then the confirm sheet; the Firebase project; the readiness check
   on the Android on-device phone.
+
+### 2026-11-20 - notes (2)
+Fixed the data model and put storage behind an interface (`web/src/lib/model.ts`, `web/src/lib/storage.ts`). The
+model now covers sessions, lifts with reps or a timed hold, class blocks, plans, tomorrow's suggested session and
+body notes. Screens read and write through a small collection interface; the browser implementation is the only
+one so far, and a synced one can replace it without touching a screen. The Log screen and History now use it.
+
+- **Decision:** body notes get their own private store under a separate key. They are health-adjacent, so they
+  are never part of anything that may later sync to an account.
+- **Decision:** every saved session records who read it (the rules, the on-device model, the cloud model, or the
+  user by hand), so the on-device or cloud badge can be shown later from stored data.
+- **Tests:** `npm test` in `web/` ran, 17 passed (six new for storage, including sessions saved by the first
+  build). `npm run build` succeeded. Checked in a phone-sized headless Chrome: a typed session saved and appeared
+  in History.
+- **Inference modes:** none added.
+- **Next:** the confirm sheet with a manual set editor; class logging; History editing.
+

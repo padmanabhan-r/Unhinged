@@ -1,0 +1,89 @@
+import type { Line } from './lifts'
+
+/** Who produced a reading: the rules, a model on the device, a model in the cloud, or the user by hand. */
+export type ReadBy = 'rules' | 'on-device' | 'cloud' | 'manual'
+
+/** One lift in a session. A station on the route. */
+export interface Station {
+  /** The fragment of the user's words this station was read from. */
+  source: string
+  name: string
+  line: Line
+  sets: number
+  /** Reps per set, or null for a timed hold. */
+  reps: number | null
+  /** Seconds per set for a timed hold such as a plank, otherwise null. */
+  seconds: number | null
+  /** Weight in kg, or null when none was typed and none is known. */
+  kg: number | null
+  /** What was not typed and had to be assumed. */
+  guess: Array<'kg' | 'lift'>
+}
+
+/** A class or other timed block with no sets: Pilates, kettlebells, a run. */
+export interface ClassBlock {
+  source: string
+  name: string
+  minutes: number
+}
+
+export interface Session {
+  id: string
+  /** ISO timestamp of when it was saved. */
+  at: string
+  /** The user's words, verbatim. */
+  words: string
+  line: Line
+  stations: Station[]
+  classes: ClassBlock[]
+  readBy: ReadBy
+  /** True for the labelled sample data offered on first launch. */
+  sample?: boolean
+}
+
+/** A lift as a plan or a suggestion states it, before it has been done. */
+export interface PlannedLift {
+  name: string
+  line: Line
+  sets: number
+  reps: number | null
+  seconds: number | null
+  kg: number | null
+}
+
+/** A training plan imported from a photo or a PDF, or typed in. */
+export interface Plan {
+  id: string
+  at: string
+  title: string
+  from: 'photo' | 'pdf' | 'typed'
+  days: Array<{ name: string; lifts: PlannedLift[] }>
+}
+
+/** Tomorrow's suggested session: prepared while online, kept for use offline. */
+export interface Suggestion {
+  id: string
+  /** The local day it is for, as YYYY-MM-DD. */
+  forDay: string
+  /** ISO timestamp of when it was prepared. */
+  at: string
+  servedBy: 'on-device' | 'cloud' | 'sample'
+  line: Line
+  lifts: PlannedLift[]
+  /** One line on why this session, in plain words. */
+  why: string
+}
+
+/**
+ * Body weight, niggles and how it felt. Health-adjacent, so it is kept in private storage only:
+ * never synced, never placed in a cloud prompt.
+ */
+export interface BodyNote {
+  id: string
+  at: string
+  words: string
+  weightKg: number | null
+  niggles: Array<{ area: string; note: string }>
+  feel: string | null
+  readBy: 'on-device' | 'manual'
+}

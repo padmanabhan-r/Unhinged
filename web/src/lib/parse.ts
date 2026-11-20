@@ -1,17 +1,7 @@
 import { findLift, type Line } from './lifts'
+import type { Station } from './model'
 
-export interface Station {
-  /** The fragment of the user's words this station was read from. */
-  source: string
-  name: string
-  line: Line
-  sets: number
-  reps: number
-  /** Weight in kg, or null when none was typed and none is known. */
-  kg: number | null
-  /** What was not typed and had to be assumed. */
-  guess: Array<'kg' | 'lift'>
-}
+export type { Station }
 
 export type LastWeight = (liftName: string) => number | null
 
@@ -42,7 +32,7 @@ export function readShorthand(text: string, lastWeight: LastWeight = () => null)
       if (kg !== null) guess.push('kg')
     }
     if (!known) guess.push('lift')
-    out.push({ source, name: info.name, line: info.line, sets: Number(sr[1]), reps: Number(sr[2]), kg, guess })
+    out.push({ source, name: info.name, line: info.line, sets: Number(sr[1]), reps: Number(sr[2]), seconds: null, kg, guess })
   }
   return out
 }

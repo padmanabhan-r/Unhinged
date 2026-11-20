@@ -10,7 +10,13 @@ function rules(c: Case): Reading {
   const last = c.lastWeights ?? {}
   const stations = readShorthand(c.text, (name) => last[name] ?? null)
   return {
-    lifts: stations.map((s) => ({ lift: s.name, sets: s.sets, reps: s.reps, kg: s.kg })),
+    lifts: stations.map((s) => ({
+      lift: s.name,
+      sets: s.sets,
+      reps: s.reps ?? undefined,
+      seconds: s.seconds ?? undefined,
+      kg: s.kg,
+    })),
     classes: [],
   }
 }
