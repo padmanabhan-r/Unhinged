@@ -49,7 +49,10 @@ export function History({
                   <h3>
                     <i /> {LINE_NAME[s.line]} line
                   </h3>
-                  <time dateTime={s.at}>{fmtTime(new Date(s.at))}</time>
+                  <time dateTime={s.at}>
+                    {s.sample && <em>Sample</em>}
+                    {fmtTime(new Date(s.at))}
+                  </time>
                 </header>
                 {s.words && <p className="said">{s.words}</p>}
                 <ul>

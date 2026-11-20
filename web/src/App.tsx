@@ -1,17 +1,21 @@
 import { useState } from 'react'
 import { fmtDate } from './lib/format'
 import type { Session, Suggestion } from './lib/model'
+import { isSampleSession, isSampleSuggestion, sampleSessions, sampleSuggestion } from './lib/sample'
 import { localStorageFor } from './lib/storage'
 import { useCollection } from './lib/useCollection'
 import { History } from './screens/History'
 import { Insights } from './screens/Insights'
 import { Log } from './screens/Log'
 import { Today } from './screens/Today'
+import { Welcome } from './screens/Welcome'
 
 type Tab = 'log' | 'today' | 'history' | 'insights'
 
 // Where records live. Screens only see the interface, so a synced store can replace this.
 const storage = localStorageFor(localStorage)
+
+const WELCOMED = 'unhinged.welcomed.v1'
 
 export default function App() {
   const [tab, setTab] = useState<Tab>('log')
@@ -20,6 +24,29 @@ export default function App() {
   const [plan, setPlan] = useState<Suggestion | null>(null)
   const sessions = useCollection(storage.sessions)
   const suggestions = useCollection(storage.suggestions)
+  // The welcome is shown once, to someone with nothing saved.
+  const [welcomed, setWelcomed] = useState(
+    () => localStorage.getItem(WELCOMED) === '1' || storage.sessions.current().length > 0,
+  )
+  const hasSample = sessions.some(isSampleSession) || suggestions.some(isSampleSuggestion)
+
+  const enter = (withSample: boolean) => {
+    localStorage.setItem(WELCOMED, '1')
+    if (withSample) {
+      const now = new Date()
+      for (const s of sampleSessions(now)) void storage.sessions.put(s)
+      void storage.suggestions.put(sampleSuggestion(now))
+      setTab('today')
+    }
+    setWelcomed(true)
+  }
+
+  const removeSample = () => {
+    for (const s of sessions.filter(isSampleSession)) void storage.sessions.remove(s.id)
+    for (const s of suggestions.filter(isSampleSuggestion)) void storage.suggestions.remove(s.id)
+    if (plan && isSampleSuggestion(plan)) setPlan(null)
+    if (revise && isSampleSession(revise)) setRevise(null)
+  }
 
   const go = (t: Tab) => {
     setRevise(null)
@@ -28,12 +55,30 @@ export default function App() {
     setTab(t)
   }
 
+  if (!welcomed)
+    return (
+      <div className="app">
+        <header className="head">
+          <h1 className="wordmark">Unhinged</h1>
+        </header>
+        <Welcome onStart={() => enter(false)} onSample={() => enter(true)} />
+      </div>
+    )
+
   return (
     <div className="app">
       <header className="head">
         <h1 className="wordmark">Unhinged</h1>
         <span className="date">{fmtDate(new Date())}</span>
       </header>
+      {hasSample && (
+        <div className="samplebar" role="status">
+          <span>Sample data, not yours</span>
+          <button className="change" onClick={removeSample}>
+            Remove
+          </button>
+        </div>
+      )}
       {tab === 'log' && (
         <Log
           key={revise?.id ?? plan?.id ?? 'new'}

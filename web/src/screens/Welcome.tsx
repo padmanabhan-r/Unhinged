@@ -1,0 +1,71 @@
+import { ArrowIcon, Network, Rail } from './Log'
+
+/** First launch: what the app is, shown by example, and two ways in. */
+export function Welcome({ onStart, onSample }: { onStart: () => void; onSample: () => void }) {
+  return (
+    <>
+      <main className="page log welcome" style={{ ['--line' as string]: 'var(--push)' }}>
+        <div className="pitch">
+          <h2>A workout tracker for those who do not have a structured workout.</h2>
+          <p>Type what you did, the way you would text it. It comes back as sets for you to check, and nothing is saved until you have looked.</p>
+        </div>
+
+        <Network stops={{ push: [], pull: [], legs: [], core: [] }} active="push" today={(new Date().getDay() + 6) % 7} />
+
+        <div className="row">
+          <Rail kind="origin" />
+          <div className="words">
+            <small>You type</small>
+            <p>bench 4x8 @60, ohp 3x10 @30</p>
+          </div>
+        </div>
+        <div className="row stn">
+          <Rail kind="station" ticks={4} />
+          <div className="stnbody" style={{ animationDelay: '350ms' }}>
+            <div className="r1">
+              <h2>Bench press</h2>
+              <span className="kg">
+                60<span>kg</span>
+              </span>
+            </div>
+            <div className="r2">
+              <span className="sr">4 × 8</span>
+              <span className="unit">sets × reps</span>
+            </div>
+          </div>
+        </div>
+        <div className="row stn">
+          <Rail kind="station" ticks={3} />
+          <div className="stnbody" style={{ animationDelay: '600ms' }}>
+            <div className="r1">
+              <h2>Overhead press</h2>
+              <span className="kg">
+                30<span>kg</span>
+              </span>
+            </div>
+            <div className="r2">
+              <span className="sr">3 × 10</span>
+              <span className="unit">sets × reps</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="row tail">
+          <Rail kind="pass" />
+        </div>
+      </main>
+
+      <div className="dock">
+        <button className="save" onClick={onStart}>
+          <span className="roundel" aria-hidden="true" />
+          <span>Start logging</span>
+          <ArrowIcon />
+        </button>
+        <button className="btn wide" onClick={onSample}>
+          Try with sample data
+        </button>
+        <p className="smallprint">For adults (18+). Unhinged keeps a log of what you tell it. It does not give medical advice.</p>
+      </div>
+    </>
+  )
+}
