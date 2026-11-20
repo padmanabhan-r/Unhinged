@@ -5,19 +5,24 @@ it back as structured sets. An entry for [#BuildHybridAI 2026](https://firebaseh
 the Firebase AI Logic hybrid inference SDK, which runs prompts on-device when a local model is available and falls
 back to the cloud when it is not.
 
-**Status:** early build. The first screen of the web app works; no AI model is wired in yet, and the Android app
+**Status:** early build. The Log screen of the web app works, with its confirm sheet; no AI model is wired in yet, and the Android app
 has not been started. This README will be replaced with the full project README once the build is further along.
 
-<img src="assets/screens/web-log.png" width="320" alt="The Log screen: a typed line of gym shorthand drawn as a red route with three stations, Bench press 60 kg, Overhead press 30 kg and Lateral raise with a guessed 8 kg waiting to be confirmed." />
+<img src="assets/screens/web-log.png" width="320" alt="The Log screen: a typed line of gym shorthand drawn as a red route with three stations, Bench press 60 kg, Overhead press 30 kg and Lateral raise with a guessed 8 kg waiting to be confirmed. Each station has a Change control." />
 
 ## What works today
 
 - **Log** (web): type gym shorthand such as `bench 4x8 @60, ohp 3x10 @30, laterals 3x15` and it is drawn as a
   route, one station per lift, while you type. A weight you did not type is filled from your last session and
   flagged as a guess to confirm or change. Saving keeps the session in the browser.
+- **Fix anything with a tap** (web): tap a lift's name, its sets and reps or its weight and the station opens into
+  an editor in place. A lift can also be added or removed by hand, so logging works with no model at all. A lift
+  the app does not know asks which line it belongs on.
 - **History** (web): saved sessions, newest first.
 - The reading is done by a rule-based parser for clean shorthand (`web/src/lib/parse.ts`). It will stay as the
   instant path and the fallback when no model is available.
+- A shared test set of 49 shorthand lines (`shared/shorthand-cases.json`) scores any reader. The rule-based parser
+  reads 16 of them, including every clean line; the rest is the on-device model's job.
 
 ## Not built yet
 
@@ -33,7 +38,7 @@ Needs Node 20 or newer.
 cd web
 npm install
 npm run dev     # then open the URL it prints
-npm test        # the shorthand reader's tests
+npm test        # unit tests: the reader, the confirm sheet, storage
 ```
 
 ## Licence
