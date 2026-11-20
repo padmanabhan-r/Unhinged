@@ -1,11 +1,16 @@
 :root {
-  --enamel: #0c1a3a;
-  --enamel-deep: #071230;
-  --enamel-well: #050d24;
-  --enamel-lift: #14285a;
+  /* Near-black ground, charcoal cards. The four line inks carry all the colour. */
+  --enamel: #0b0e14;
+  --enamel-deep: #0a0c11;
+  --enamel-well: #07090d;
+  --enamel-lift: #1b2030;
+  --card: #151920;
+  --rule: #262b36;
+  --rule-lift: #3a4152;
+  --ring: #1d222d;
   --porcelain: #f4f1e8;
-  --porcelain-2: rgba(244, 241, 232, 0.74);
-  --porcelain-3: rgba(244, 241, 232, 0.36);
+  --porcelain-2: rgba(244, 241, 232, 0.68);
+  --porcelain-3: rgba(244, 241, 232, 0.3);
   --push: #e23b2e;
   --pull: #2f6bff;
   --legs: #f2a900;
@@ -30,7 +35,7 @@ body,
 }
 
 body {
-  background: #050b1c;
+  background: #030406;
   color: var(--porcelain);
   font-family: var(--sans);
   font-variant-numeric: tabular-nums lining-nums;
@@ -47,7 +52,7 @@ body {
 :focus-visible {
   outline: 2.5px solid var(--porcelain);
   outline-offset: 3px;
-  border-radius: 6px;
+  border-radius: 14px;
 }
 
 button,
@@ -85,7 +90,7 @@ button {
   height: 100%;
   margin: 0 auto;
   background:
-    radial-gradient(120% 60% at 30% 0%, #11234e 0%, rgba(17, 35, 78, 0) 70%),
+    radial-gradient(120% 60% at 30% 0%, #151b29 0%, rgba(21, 27, 41, 0) 70%),
     var(--enamel);
   overflow: hidden;
 }
@@ -341,9 +346,9 @@ button {
 .row .words {
   padding: 9px 14px 11px;
   margin: 0 0 12px 16px;
-  border: 1.5px solid var(--porcelain-3);
-  border-radius: 6px;
-  background: var(--enamel-deep);
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--card);
 }
 
 .words small,
@@ -467,7 +472,7 @@ button {
 .guess .kg {
   padding: 0 8px;
   border: 1.5px dashed var(--porcelain);
-  border-radius: 5px;
+  border-radius: 12px;
   line-height: 27px;
 }
 
@@ -482,8 +487,8 @@ button {
   margin-top: 12px;
   padding: 8px 8px 8px 14px;
   background: var(--enamel-lift);
-  border: 1.5px solid var(--porcelain);
-  border-radius: 6px;
+  border: 1px solid var(--rule-lift);
+  border-radius: 14px;
   box-shadow: 0 3px 8px rgba(3, 8, 22, 0.45);
   animation: slide 0.4s 0.08s var(--out) both;
 }
@@ -523,7 +528,7 @@ button {
   color: var(--porcelain);
   background: var(--enamel-well);
   border: 1.5px solid var(--porcelain-3);
-  border-radius: 5px;
+  border-radius: 12px;
 }
 
 .btns {
@@ -535,7 +540,7 @@ button {
   height: 48px;
   min-width: 60px;
   padding: 0 16px;
-  border-radius: 5px;
+  border-radius: 12px;
   font-size: 16px;
   font-weight: 800;
   color: var(--porcelain);
@@ -575,7 +580,7 @@ button {
   gap: 8px;
   padding: 12px 16px 8px;
   background: var(--enamel-deep);
-  border-top: 1.5px solid var(--porcelain-3);
+  border-top: 1px solid var(--rule);
 }
 
 .field {
@@ -591,7 +596,7 @@ button {
   line-height: 24px;
   background: var(--enamel-well);
   border: 1.5px solid rgba(244, 241, 232, 0.5);
-  border-radius: 6px;
+  border-radius: 14px;
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45);
   transition: border-color 0.2s;
 }
@@ -612,7 +617,7 @@ button {
   height: 56px;
   padding: 0 16px 0 12px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 14px;
   background: var(--porcelain);
   color: var(--enamel);
   font-size: 20px;
@@ -668,7 +673,7 @@ button {
   height: 80px;
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--enamel-deep);
-  border-top: 1.5px solid rgba(244, 241, 232, 0.16);
+  border-top: 1px solid var(--rule);
 }
 
 .nav button {
@@ -724,9 +729,9 @@ button {
 
 .history article {
   padding: 12px 14px 14px;
-  background: var(--enamel-deep);
-  border: 1.5px solid var(--porcelain-3);
-  border-radius: 6px;
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-radius: 14px;
 }
 
 .history header {
@@ -851,7 +856,7 @@ button {
   margin: -6px -6px;
   padding: 6px 6px;
   border: 0;
-  border-radius: 5px;
+  border-radius: 12px;
   background: none;
   font: inherit;
   letter-spacing: inherit;
@@ -892,7 +897,7 @@ button {
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--porcelain-2);
-  border-radius: 5px;
+  border-radius: 12px;
   transition: color 0.15s, background-color 0.15s;
 }
 
@@ -930,7 +935,7 @@ button {
   height: 48px;
   padding: 8px 8px 0;
   border: 1.5px solid var(--porcelain-3);
-  border-radius: 5px;
+  border-radius: 12px;
   background: var(--enamel-well);
   font-size: 15px;
   font-weight: 700;
@@ -967,8 +972,8 @@ button {
   margin: 0 0 18px 16px;
   padding: 12px !important;
   background: var(--enamel-lift);
-  border: 1.5px solid var(--porcelain);
-  border-radius: 6px;
+  border: 1px solid var(--rule-lift);
+  border-radius: 14px;
   box-shadow: 0 3px 8px rgba(3, 8, 22, 0.45);
   transform-origin: top;
   animation: open 0.32s var(--out) both;
@@ -1006,7 +1011,7 @@ button {
   font-weight: 800;
   background: var(--enamel-well);
   border: 1.5px solid var(--porcelain-3);
-  border-radius: 5px;
+  border-radius: 12px;
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35);
   transition: border-color 0.2s;
 }
@@ -1040,7 +1045,7 @@ button {
   display: inline-flex;
   padding: 2px;
   border: 1.5px solid var(--porcelain-3);
-  border-radius: 5px;
+  border-radius: 12px;
   background: var(--enamel-well);
 }
 
@@ -1048,7 +1053,7 @@ button {
   height: 32px;
   padding: 0 9px;
   border: 0;
-  border-radius: 3px;
+  border-radius: 9px;
   background: none;
   font-family: var(--cond);
   font-size: 13px;
@@ -1070,7 +1075,7 @@ button {
   grid-template-columns: 46px 60px 46px;
   height: 48px;
   border: 1.5px solid var(--porcelain-3);
-  border-radius: 5px;
+  border-radius: 12px;
   background: var(--enamel-well);
 }
 
@@ -1141,7 +1146,7 @@ button {
   height: 48px;
   padding: 0 14px 0 12px;
   border: 1.5px dashed var(--porcelain-3);
-  border-radius: 5px;
+  border-radius: 12px;
   background: none;
   font-size: 16px;
   font-weight: 700;
@@ -1297,8 +1302,8 @@ button {
   margin: 0 16px 12px;
   padding: 8px 8px 8px 14px;
   background: var(--enamel-lift);
-  border: 1.5px solid var(--porcelain);
-  border-radius: 6px;
+  border: 1px solid var(--rule-lift);
+  border-radius: 14px;
   box-shadow: 0 3px 8px rgba(3, 8, 22, 0.45);
   font-size: 16px;
   font-weight: 700;
@@ -1609,7 +1614,7 @@ button {
 .block {
   margin-top: 22px;
   padding-top: 14px;
-  border-top: 1.5px solid rgba(244, 241, 232, 0.16);
+  border-top: 1px solid var(--rule);
 }
 
 .rows {
@@ -1823,7 +1828,7 @@ button {
   margin: 0 16px 4px;
   padding: 0 4px 0 12px;
   border: 1.5px dashed var(--porcelain-3);
-  border-radius: 5px;
+  border-radius: 12px;
   font-family: var(--cond);
   font-size: 14px;
   font-weight: 700;
@@ -1920,9 +1925,9 @@ button {
     grid-row: 1 / -1;
     padding-top: 18px;
     background:
-      radial-gradient(120% 60% at 30% 0%, #11234e 0%, rgba(17, 35, 78, 0) 70%),
+      radial-gradient(120% 60% at 30% 0%, #151b29 0%, rgba(21, 27, 41, 0) 70%),
       var(--enamel);
-    border-inline: 1.5px solid rgba(244, 241, 232, 0.16);
+    border-inline: 1px solid var(--rule);
   }
 
   .app:not(.solo) .side {
@@ -1967,4 +1972,397 @@ button {
 
 .history header + ul {
   margin-top: 8px;
+}
+
+/* ============================================================== finish
+ * The instrument-panel finish over the Line Map: capital labels with open tracking, condensed
+ * numerals, dials for the week. Structure and behaviour above are unchanged.
+ */
+
+/* ------------------------------------------------------------- labels */
+
+.date,
+.legend,
+.words small,
+.source,
+.unit,
+.hand,
+.since,
+.rnote,
+.tot,
+.weekbar p,
+.tally,
+.history time,
+.history .kind,
+.keys,
+.guess em,
+.change,
+.namefield span,
+.erow > span:first-child,
+.unitpick button,
+.samplebar,
+.history h3 {
+  font-family: var(--cond);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.date,
+.words small,
+.source,
+.unit,
+.hand,
+.since,
+.rnote,
+.tot,
+.weekbar p,
+.tally,
+.history time,
+.history .kind,
+.guess em,
+.namefield span,
+.erow > span:first-child,
+.unitpick button,
+.history h3 {
+  font-size: 12px;
+}
+
+.change,
+.samplebar {
+  font-size: 12.5px;
+}
+
+.erow small {
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.source svg {
+  flex: none;
+}
+
+/* ----------------------------------------------------------- numerals */
+
+.kg,
+.sr,
+.ask b,
+.msets b,
+.tot b,
+.weektotal b,
+.rval,
+.step input,
+.history li span:not(:first-child):not(.kind) {
+  font-family: var(--cond);
+  font-weight: 800;
+  letter-spacing: -0.005em;
+}
+
+.kg {
+  font-size: 30px;
+}
+
+.kg span,
+.ask b span,
+.rval small,
+.msets span {
+  font-family: var(--cond);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.sr {
+  font-size: 21px;
+}
+
+.msets b {
+  font-size: 28px;
+}
+
+.rval {
+  font-size: 26px;
+}
+
+.rval em {
+  font-family: var(--cond);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.step input {
+  font-size: 24px;
+}
+
+.history li span:not(:first-child):not(.kind) {
+  font-size: 19px;
+}
+
+.tot b,
+.weektotal b {
+  font-size: 21px;
+}
+
+.guess .kg {
+  border-radius: 8px;
+  padding: 2px 8px 0;
+  line-height: 28px;
+}
+
+.tap {
+  border-radius: 8px;
+}
+
+/* ------------------------------------------------------------ buttons */
+
+.btn,
+.save,
+.addlift {
+  font-family: var(--cond);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.btn {
+  font-size: 13px;
+}
+
+.btn.wide {
+  font-size: 14px;
+}
+
+.save {
+  font-size: 15px;
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 -3px 0 rgba(11, 14, 20, 0.16),
+    0 3px 10px rgba(0, 0, 0, 0.5);
+}
+
+.addlift {
+  font-size: 13px;
+  border-color: var(--rule-lift);
+}
+
+.field,
+.namefield input,
+.step,
+.lines button,
+.unitpick {
+  border: 1px solid var(--rule-lift);
+}
+
+.field:focus,
+.namefield input:focus {
+  border-color: var(--porcelain);
+}
+
+.step input {
+  border-inline: 1px solid var(--rule-lift);
+}
+
+.ask,
+.edit,
+.undo {
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+}
+
+.dock,
+.nav {
+  background: var(--enamel-deep);
+}
+
+/* The current place is the bright one. No pill. */
+.nav button {
+  font-family: var(--cond);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--porcelain-3);
+  transition: color 0.2s var(--out);
+}
+
+.nav button:hover {
+  color: var(--porcelain-2);
+}
+
+.nav .cur,
+.nav .cur:hover {
+  color: var(--porcelain);
+  font-weight: 800;
+}
+
+.nav .cur .pill,
+.nav .cur:hover .pill,
+.nav button:hover .pill {
+  background: none;
+  color: inherit;
+  box-shadow: none;
+}
+
+.weekbar button {
+  border: 1px solid var(--rule-lift);
+}
+
+.block,
+.history footer,
+.rows li + li {
+  border-color: var(--rule);
+}
+
+/* -------------------------------------------------------------- dials */
+
+.dials {
+  position: relative;
+  padding-top: 4px;
+}
+
+.dials ul {
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 22px 0 calc(52px - var(--dial) / 2);
+}
+
+.dials li {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  width: var(--dial);
+}
+
+.ring {
+  position: relative;
+  width: var(--dial);
+  height: var(--dial);
+}
+
+.ring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ring circle {
+  fill: none;
+  stroke-width: 7;
+}
+
+.ring .groove {
+  stroke: var(--ring);
+}
+
+.ring .arc {
+  stroke: var(--ink);
+  stroke-linecap: round;
+  animation: sweep 0.9s var(--out) both;
+}
+
+.ring .in {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+
+.ring b {
+  font-family: var(--cond);
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 26px;
+}
+
+.ring small {
+  display: block;
+  margin-top: 1px;
+  font-family: var(--cond);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 10px;
+  text-transform: uppercase;
+  color: var(--porcelain-2);
+}
+
+.dname {
+  font-family: var(--cond);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 14px;
+  text-transform: uppercase;
+  color: var(--porcelain-3);
+  transition: color 0.3s var(--out);
+}
+
+.dials .on .dname {
+  color: var(--porcelain);
+}
+
+.droproute {
+  display: block;
+  margin-top: 6px;
+}
+
+.droproute path {
+  stroke-dasharray: 1;
+  animation: runout 0.45s var(--out) both;
+}
+
+.insights .dials {
+  margin: 0 -16px 18px;
+}
+
+.insights .dials ul {
+  padding: 0 22px;
+}
+
+@keyframes sweep {
+  from {
+    stroke-dasharray: 0 200;
+  }
+}
+
+@keyframes runout {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@media (max-width: 340px) {
+  .dials ul {
+    padding-right: 12px;
+  }
+
+  .ring b {
+    font-size: 22px;
+  }
+}
+
+/* --------------------------------------------------------------- desk */
+
+@media (min-width: 1040px) {
+  .app:not(.solo) .nav button {
+    gap: 4px;
+    font-size: 13px;
+    padding-left: 4px;
+  }
+
+  .app:not(.solo) .nav .cur {
+    background: var(--card);
+    box-shadow: inset 0 0 0 1px var(--rule);
+  }
+
+  .app:not(.solo) .nav .pill {
+    width: 44px;
+  }
+}
+
+/* On the desk layout the dials already sit above the screen in use, so the side map does not repeat them. */
+.side .insights .dials {
+  display: none;
 }

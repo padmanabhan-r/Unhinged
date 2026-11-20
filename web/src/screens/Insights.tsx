@@ -4,6 +4,7 @@ import { bestLifts, classesInRange, daysSince, setsInRange, weekRange, type Best
 import { MUSCLE_NAME, MUSCLES } from '../lib/lifts'
 import type { Session } from '../lib/model'
 import { dayLabel } from '../lib/week'
+import { Dials } from './Dials'
 
 const MAX_TICKS = 30
 const BESTS_SHOWN = 6
@@ -63,6 +64,8 @@ export function Insights({ sessions }: { sessions: Session[] }) {
         {week.sessions === 1 ? 'session' : 'sessions'}
         {sessions.length === 0 && <span>Log a session and this map fills in.</span>}
       </p>
+
+      <Dials key={`d${offset}`} sessions={sessions} active={null} offset={offset} drop={false} />
 
       {/* Re-keyed by week so the ticks count in again when the week changes. */}
       <div className="map" key={offset}>

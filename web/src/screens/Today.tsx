@@ -2,8 +2,8 @@ import { fmtKg, fmtMinutes, fmtWork, LINE_NAME } from '../lib/format'
 import { isBodyweight } from '../lib/lifts'
 import type { Session, Suggestion } from '../lib/model'
 import { todayView } from '../lib/today'
-import { weekStops } from '../lib/week'
-import { ArrowIcon, Network, Rail } from './Log'
+import { Dials } from './Dials'
+import { ArrowIcon, Rail } from './Log'
 
 const fmtWhen = (d: Date) =>
   `${d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
@@ -28,14 +28,12 @@ export function Today({
 }) {
   const now = new Date()
   const view = todayView(suggestions, sessions, now)
-  const stops = weekStops(sessions, now)
-  const today = (now.getDay() + 6) % 7
 
   if (view.kind !== 'plan') {
     return (
       <>
         <main className="page log today" style={{ ['--line' as string]: 'var(--porcelain-3)' }}>
-          <Network stops={stops} active={null} today={today} />
+          <Dials sessions={sessions} active={null} drop={false} />
           {view.kind === 'done' ? (
             <div className="quiet">
               <h2>Logged today</h2>
@@ -77,7 +75,7 @@ export function Today({
   return (
     <>
       <main className="page log today" style={{ ['--line' as string]: `var(--${s.line})` }}>
-        <Network stops={stops} active={s.line} today={today} />
+        <Dials sessions={sessions} active={s.line} />
 
         <div className="row">
           <Rail kind="origin" />

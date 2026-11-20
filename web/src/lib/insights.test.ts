@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MUSCLES, muscleOf } from './lifts'
-import { bestLifts, classesInRange, daysSince, setsInRange, weekRange } from './insights'
+import { bestLifts, classesInRange, daysSince, lineDials, setsInRange, weekRange } from './insights'
 import type { Session, Station } from './model'
 import { readShorthand } from './parse'
 
@@ -70,6 +70,13 @@ describe('setsInRange', () => {
   it('reads the week before on its own', () => {
     const last = weekRange(NOW, -1)
     expect(setsInRange(sessions, last.start, last.end)).toMatchObject({ sets: 5, sessions: 1, muscles: { chest: 5 } })
+  })
+  it('fills each line\'s dial by the share of its muscles trained', () => {
+    const d = lineDials(w)
+    expect(d.push).toEqual({ sets: 13, covered: 2 / 3 }) // chest and shoulders, not triceps
+    expect(d.pull).toEqual({ sets: 7, covered: 1 }) // back and biceps
+    expect(d.legs).toEqual({ sets: 8, covered: 2 / 4 }) // quads and hamstrings
+    expect(d.core).toEqual({ sets: 2, covered: 0 }) // only a lift the table does not know
   })
   it('is all zeros with nothing logged', () => {
     expect(setsInRange([], start, end)).toMatchObject({ sets: 0, sessions: 0, lines: { push: 0, pull: 0, legs: 0, core: 0 } })

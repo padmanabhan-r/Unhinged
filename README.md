@@ -8,9 +8,9 @@ back to the cloud when it is not.
 **Status:** early build. The Log screen of the web app works, with its confirm sheet; no AI model is wired in yet, and the Android app
 has not been started. This README will be replaced with the full project README once the build is further along.
 
-<img src="assets/screens/web-log.png" width="320" alt="The Log screen: a typed line of gym shorthand drawn as a red route with three stations, Bench press 60 kg, Overhead press 30 kg and Lateral raise with a guessed 8 kg waiting to be confirmed. Each station has a Change control." />
+<img src="assets/screens/web-log.png" width="320" alt="The Log screen: a typed line of gym shorthand drawn as a red route dropping from the Push dial, with three stations, Bench press 60 kg, Overhead press 30 kg and Lateral raise with a guessed 8 kg waiting to be confirmed. Each station has a Change control." />
 
-<img src="assets/screens/web-desktop-log.png" width="820" alt="The desktop layout: navigation on the left, a typed session drawn as a route in the middle with a guessed weight waiting to be confirmed and a Pilates class as a long station, and the week's map of lines and muscles on the right." />
+<img src="assets/screens/web-desktop-log.png" width="820" alt="The desktop layout: navigation on the left, a typed session drawn as a route in the middle with a guessed weight waiting to be confirmed and a Pilates class as a long station, four dials across the top for the week, and the map of lines and muscles on the right." />
 
 ## What works today
 
@@ -24,6 +24,9 @@ has not been started. This README will be replaced with the full project README 
   long station on the route.
 - **History** (web): saved sessions grouped by day, newest first. A session can be changed on the same confirm
   sheet, or deleted with a few seconds to undo.
+- **Dials** (web): four rings across the top, one per line in its own colour, show the week: the number is the
+  sets logged on that line, and the ring fills by how many of the line's muscles were trained. Today's route
+  drops out from under its line's dial.
 - **Insights** (web): the week drawn as four lines with a station for each muscle: sets this week, one tick per
   set, and how long since it was last trained. Below it, classes for the week and the best logged set of each
   lift. Every number is counted in code (`web/src/lib/insights.ts`), never by a model.

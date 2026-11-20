@@ -17,10 +17,8 @@ import {
   type Edit,
 } from '../lib/sheet'
 import { toStation } from '../lib/today'
-import { useWidth } from '../lib/useWidth'
-import { lastWeightFrom, weekStops } from '../lib/week'
-
-const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+import { lastWeightFrom } from '../lib/week'
+import { Dials } from './Dials'
 
 type Field = 'name' | 'sets' | 'work' | 'kg'
 
@@ -105,8 +103,6 @@ export function Log({
   const count = stations.length + classes.length
 
   const line = count ? sessionLine(stations, classes) : null
-  const now = new Date()
-  const stops = weekStops(sessions, now)
 
   const patch = (key: string, e: Edit) => setEdits((all) => ({ ...all, [key]: { ...all[key], ...e } }))
   const patchClass = (key: string, e: ClassEdit) =>
@@ -152,7 +148,7 @@ export function Log({
   return (
     <>
       <main className="page log" style={{ ['--line' as string]: line ? `var(--${line})` : 'var(--porcelain-3)' }}>
-        <Network stops={stops} active={line} today={(now.getDay() + 6) % 7} />
+        <Dials sessions={sessions} active={line} />
 
         {items.length === 0 && !revise && !plan && (
           <div className="row start">
@@ -799,64 +795,6 @@ function Stepper({
         <PlusIcon />
       </button>
     </span>
-  )
-}
-
-/* ---------------------------------------------------------- network */
-
-/**
- * The week as four lines. Dots are days with a saved session on that line.
- * Drawn in real pixels, not a scaled picture, so the route always drops onto the rail below at any width.
- */
-export function Network({ stops, active, today }: { stops: Record<Line, number[]>; active: Line | null; today: number }) {
-  const [ref, w] = useWidth<HTMLDivElement>(412)
-  const y = (l: Line) => 14 + LINES.indexOf(l) * 12
-  const first = 150
-  const step = Math.max(24, (w - first - 22) / 6)
-  const x = (day: number) => first + day * step
-  const ay = active ? y(active) : 0
-  return (
-    <div className="network" ref={ref}>
-      <div className="legend">
-        <span>This week</span>
-        <ul>
-          {LINES.map((l) => (
-            <li key={l} className={l === active ? 'on' : undefined}>
-              <i style={{ background: `var(--${l})` }} />
-              {LINE_NAME[l]}
-            </li>
-          ))}
-        </ul>
-      </div>
-      <svg width={w} height="92" role="img" aria-label="Sessions this week by line">
-        <rect x={x(today) - 14} y="2" width="28" height="72" rx="6" className="todaycol" />
-        {LINES.map((l) => (
-          <path key={l} d={`M${w} ${y(l)}H120`} stroke={`var(--${l})`} strokeWidth="3.5" />
-        ))}
-        {active && (
-          <>
-            <path d={`M120 ${ay}H96`} stroke={`var(--${active})`} strokeWidth="3.5" />
-            <path
-              className="drop"
-              d={`M96 ${ay}L52 ${ay + 44}V92`}
-              stroke={`var(--${active})`}
-              strokeWidth="10"
-              strokeLinejoin="round"
-              fill="none"
-            />
-            <circle cx="96" cy={ay} r="7.5" className="interchange" />
-          </>
-        )}
-        {LINES.map((l) =>
-          stops[l].map((d) => <circle key={l + d} cx={x(d)} cy={y(l)} r="4.5" className="stop" />),
-        )}
-        {DAYS.map((d, i) => (
-          <text key={i} x={x(i)} y="70" className={i === today ? 'day on' : 'day'}>
-            {d}
-          </text>
-        ))}
-      </svg>
-    </div>
   )
 }
 

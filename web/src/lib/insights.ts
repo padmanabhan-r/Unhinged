@@ -55,6 +55,20 @@ export function setsInRange(sessions: Session[], start: Date, end: Date): WeekSe
   return out
 }
 
+/**
+ * For each line's dial: the sets logged on it, and how much of the line was covered, as the share of its
+ * muscles that were trained at least once (Push has three: train two and the ring is two-thirds full).
+ */
+export function lineDials(week: WeekSets): Record<Line, { sets: number; covered: number }> {
+  const out = {} as Record<Line, { sets: number; covered: number }>
+  for (const line of LINES) {
+    const muscles = MUSCLES[line]
+    const trained = muscles.filter((m) => week.muscles[m] > 0).length
+    out[line] = { sets: week.lines[line], covered: trained / muscles.length }
+  }
+  return out
+}
+
 const dayIndex = (d: Date) => Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 864e5 + 0.5)
 
 /** Whole calendar days since each muscle was last trained: 0 is today, null is never. */

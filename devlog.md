@@ -216,3 +216,21 @@ Finished the web app's screens without a model: Today, first launch with sample 
 - **Inference modes:** none added.
 - **Next:** the Android app (Kotlin, Compose), then the Firebase project.
 
+### 2026-11-20 - notes (8)
+Changed the look of the web app after comparing three comps of the Log screen: the Line Map keeps its route,
+stations and four line colours, and gains an instrument-panel finish (`web/src/index.css`,
+`web/src/screens/Dials.tsx`).
+
+- **Decision:** the week strip of four thin lines is replaced by four dials, one per line in its own colour. The
+  number is the sets logged on that line this week. The ring fills by the share of that line's muscles that were
+  trained, a real fraction counted in code (`lineDials` in `web/src/lib/insights.ts`), not progress toward an
+  invented target.
+- **Decision:** near-black ground, charcoal cards with rounded corners, small labels in condensed capitals, key
+  numbers in a heavier condensed face. The navigation marks the current screen by brightness alone.
+- Today's route now drops out from under its line's dial, with 45 degree elbows when that is not the first dial.
+- **Tests:** `npm test` in `web/` ran, 71 passed (one new, for the dial fractions). `npm run build` succeeded.
+  Checked in headless Chrome at phone and desktop sizes; the editor still fits at 320 and 360px (measured).
+- **Evidence:** `assets/screens/web-log.png`, `assets/screens/web-desktop-log.png`, both retaken.
+- **Inference modes:** none added.
+- **Next:** the Android screens in the same look.
+

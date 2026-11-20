@@ -1,4 +1,5 @@
-import { ArrowIcon, Network, Rail } from './Log'
+import { Dials } from './Dials'
+import { ArrowIcon, Rail } from './Log'
 
 /** First launch: what the app is, shown by example, and two ways in. */
 export function Welcome({ onStart, onSample }: { onStart: () => void; onSample: () => void }) {
@@ -10,7 +11,7 @@ export function Welcome({ onStart, onSample }: { onStart: () => void; onSample: 
           <p>Type what you did, the way you would text it. It comes back as sets for you to check, and nothing is saved until you have looked.</p>
         </div>
 
-        <Network stops={{ push: [], pull: [], legs: [], core: [] }} active="push" today={(new Date().getDay() + 6) % 7} />
+        <Dials sessions={[]} active="push" />
 
         <div className="row">
           <Rail kind="origin" />
