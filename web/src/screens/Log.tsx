@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { fmtDate, fmtKg, fmtWork, LINE_NAME, LINES } from '../lib/format'
 import type { Line } from '../lib/lifts'
-import type { ClassBlock, Session, Station } from '../lib/model'
+import type { ClassBlock, Session, Station, Suggestion } from '../lib/model'
 import { readLine, sessionLine } from '../lib/parse'
 import {
   applyClassEdit,
@@ -16,6 +16,8 @@ import {
   type ClassEdit,
   type Edit,
 } from '../lib/sheet'
+import { toStation } from '../lib/today'
+import { useWidth } from '../lib/useWidth'
 import { lastWeightFrom, weekStops } from '../lib/week'
 
 const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
@@ -47,12 +49,15 @@ export function Log({
   sessions,
   onSave,
   revise,
+  plan,
   onCancel,
 }: {
   sessions: Session[]
   onSave: (s: Session) => void
   /** A saved session being changed. Its lifts and classes start on the sheet; new words add to it. */
   revise?: Session
+  /** A suggested session being started. Its lifts start on the sheet, to be checked and saved as done. */
+  plan?: Suggestion
   onCancel?: () => void
 }) {
   const [words, setWords] = useState('')
@@ -79,6 +84,7 @@ export function Log({
     if (edit?.removed) return
     items.push({ kind: 'class', key, shown: applyClassEdit(from, edit), edit, byHand: hand ? 'added' : classChangedByHand(edit) ? 'changed' : null })
   }
+  plan?.lifts.forEach((l, i) => pushLift(`plan#${i}`, toStation(l), false))
   revise?.stations.forEach((st, i) => pushLift(`saved-lift#${i}`, st, false))
   revise?.classes.forEach((c, i) => pushClass(`saved-class#${i}`, c, false))
   read.forEach((r, i) => {
@@ -148,7 +154,7 @@ export function Log({
       <main className="page log" style={{ ['--line' as string]: line ? `var(--${line})` : 'var(--porcelain-3)' }}>
         <Network stops={stops} active={line} today={(now.getDay() + 6) % 7} />
 
-        {items.length === 0 && !revise && (
+        {items.length === 0 && !revise && !plan && (
           <div className="row start">
             <Rail kind="origin" />
             <div className="hint">
@@ -171,9 +177,9 @@ export function Log({
         {read.length > 0 && (
           <>
             <div className="row">
-              <Rail kind={revise ? 'pass' : 'origin'} />
+              <Rail kind={revise || plan ? 'pass' : 'origin'} />
               <div className="words">
-                <small>{revise ? 'You added' : 'You typed'}</small>
+                <small>{revise || plan ? 'You added' : 'You typed'}</small>
                 <p>{words.trim()}</p>
               </div>
             </div>
@@ -199,7 +205,20 @@ export function Log({
           </div>
         )}
 
-        {!revise && read.length === 0 && items.length > 0 && (
+        {plan && (
+          <div className="row">
+            <Rail kind="origin" />
+            <div className="words revising">
+              <small>Suggested session</small>
+              <p className="plain">Change anything that went differently, then save.</p>
+              <button className="change" onClick={onCancel}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+
+        {!revise && !plan && read.length === 0 && items.length > 0 && (
           <div className="row tight">
             <Rail kind="origin" />
             <p className="source byhand">Entered by hand</p>
@@ -267,7 +286,7 @@ export function Log({
             className="field"
             rows={1}
             value={words}
-            placeholder={revise ? 'Add to this session' : 'Say what you did'}
+            placeholder={revise || plan ? 'Add to this session' : 'Say what you did'}
             aria-label="Say what you did"
             autoFocus
             onChange={(e) => {
@@ -500,7 +519,13 @@ function ClassEditor({
 }
 
 /** The left gutter of a row: this row's piece of the route, and what sits on it. */
-function Rail({ kind, ticks = 0 }: { kind: 'origin' | 'pass' | 'station' | 'open' | 'class' | 'none'; ticks?: number }) {
+export function Rail({
+  kind,
+  ticks = 0,
+}: {
+  kind: 'origin' | 'pass' | 'station' | 'open' | 'class' | 'planned' | 'none'
+  ticks?: number
+}) {
   return (
     <div className="rail" aria-hidden="true">
       {kind !== 'none' && <span className="track" />}
@@ -508,6 +533,7 @@ function Rail({ kind, ticks = 0 }: { kind: 'origin' | 'pass' | 'station' | 'open
       {kind === 'station' && <span className="dot" />}
       {kind === 'open' && <span className="dot open" />}
       {kind === 'class' && <span className="dot long" />}
+      {kind === 'planned' && <span className="dot planned" />}
       {ticks > 0 && (
         <span className="ticks">
           {Array.from({ length: Math.min(ticks, 8) }, (_, i) => (
@@ -775,13 +801,19 @@ function Stepper({
 
 /* ---------------------------------------------------------- network */
 
-/** The week as four lines. Dots are days with a saved session on that line. */
-function Network({ stops, active, today }: { stops: Record<Line, number[]>; active: Line | null; today: number }) {
+/**
+ * The week as four lines. Dots are days with a saved session on that line.
+ * Drawn in real pixels, not a scaled picture, so the route always drops onto the rail below at any width.
+ */
+export function Network({ stops, active, today }: { stops: Record<Line, number[]>; active: Line | null; today: number }) {
+  const [ref, w] = useWidth<HTMLDivElement>(412)
   const y = (l: Line) => 14 + LINES.indexOf(l) * 12
-  const x = (day: number) => 150 + day * 40
+  const first = 150
+  const step = Math.max(24, (w - first - 22) / 6)
+  const x = (day: number) => first + day * step
   const ay = active ? y(active) : 0
   return (
-    <div className="network">
+    <div className="network" ref={ref}>
       <div className="legend">
         <span>This week</span>
         <ul>
@@ -793,10 +825,10 @@ function Network({ stops, active, today }: { stops: Record<Line, number[]>; acti
           ))}
         </ul>
       </div>
-      <svg viewBox="0 0 412 92" role="img" aria-label="Sessions this week by line">
+      <svg width={w} height="92" role="img" aria-label="Sessions this week by line">
         <rect x={x(today) - 14} y="2" width="28" height="72" rx="6" className="todaycol" />
         {LINES.map((l) => (
-          <path key={l} d={`M412 ${y(l)}H120`} stroke={`var(--${l})`} strokeWidth="3.5" />
+          <path key={l} d={`M${w} ${y(l)}H120`} stroke={`var(--${l})`} strokeWidth="3.5" />
         ))}
         {active && (
           <>
@@ -834,7 +866,7 @@ const PhoneIcon = () => (
   </svg>
 )
 
-const ArrowIcon = () => (
+export const ArrowIcon = () => (
   <svg className="arrow" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="square" aria-hidden="true">
     <path d="M4 14h18M14 5.500l8.500 8.500-8.500 8.500" />
   </svg>

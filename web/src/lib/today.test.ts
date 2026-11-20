@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest'
+import type { Session, Suggestion } from './model'
+import { todayView, toStation } from './today'
+
+const NOW = new Date(2026, 10, 20, 12)
+const suggestion = (id: string, forDay: string, at = '2026-11-19T15:30:00.000Z'): Suggestion => ({
+  id, forDay, at, servedBy: 'cloud', line: 'pull', why: 'Back has had six days off.',
+  lifts: [{ name: 'Barbell row', line: 'pull', sets: 4, reps: 10, seconds: null, kg: 50 }],
+})
+const session = (day: number): Session => ({
+  id: 's' + day, at: new Date(2026, 10, day, 9).toISOString(), words: '', line: 'push', stations: [], classes: [], readBy: 'rules',
+})
+
+describe('todayView', () => {
+  it('shows the session written for today until something is logged', () => {
+    expect(todayView([suggestion('a', '2026-11-20')], [session(18)], NOW)).toMatchObject({ kind: 'plan', when: 'today', suggestion: { id: 'a' } })
+  })
+  it('moves on to tomorrow once today is logged and tomorrow is written', () => {
+    const v = todayView([suggestion('a', '2026-11-20'), suggestion('b', '2026-11-21')], [session(20)], NOW)
+    expect(v).toMatchObject({ kind: 'plan', when: 'tomorrow', suggestion: { id: 'b' } })
+  })
+  it('shows what was done when today is logged and tomorrow is not written yet', () => {
+    expect(todayView([suggestion('a', '2026-11-20')], [session(20)], NOW)).toMatchObject({ kind: 'done', sessions: [{ id: 's20' }] })
+  })
+  it('uses the newest suggestion when a day was written twice', () => {
+    const v = todayView([suggestion('old', '2026-11-20', '2026-11-19T15:00:00.000Z'), suggestion('new', '2026-11-20', '2026-11-19T18:00:00.000Z')], [], NOW)
+    expect(v).toMatchObject({ suggestion: { id: 'new' } })
+  })
+  it('ignores a suggestion for a day that has passed', () => {
+    expect(todayView([suggestion('a', '2026-11-19')], [session(18)], NOW)).toEqual({ kind: 'empty', hasHistory: true })
+    expect(todayView([], [], NOW)).toEqual({ kind: 'empty', hasHistory: false })
+  })
+})
+
+describe('toStation', () => {
+  it('lays a planned lift on the sheet with nothing flagged', () => {
+    expect(toStation({ name: 'Plank', line: 'core', sets: 3, reps: null, seconds: 45, kg: null })).toEqual({
+      source: '', name: 'Plank', line: 'core', sets: 3, reps: null, seconds: 45, kg: null, guess: [],
+    })
+  })
+})

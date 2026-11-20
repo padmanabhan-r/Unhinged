@@ -160,8 +160,6 @@ button {
 
 .network svg {
   display: block;
-  width: 100%;
-  height: auto;
   overflow: visible;
 }
 
@@ -1683,4 +1681,85 @@ button {
   from {
     transform: scaleY(0);
   }
+}
+
+/* -------------------------------------------------------------- today */
+
+/* A planned station: on the route, not yet called at. */
+.dot.planned {
+  top: 3px;
+  width: 26px;
+  height: 26px;
+  background: var(--enamel);
+  border: 3px solid var(--porcelain);
+  box-shadow: 0 0 0 3px var(--enamel);
+}
+
+.today .ticks i {
+  background: var(--porcelain-2);
+}
+
+.words .plain,
+.words.plan p {
+  font-style: normal;
+  font-weight: 500;
+}
+
+
+.tally {
+  padding-top: 8px !important;
+  font-family: var(--cond);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--porcelain-2);
+}
+
+.quiet {
+  padding: 20px 16px 24px;
+  animation: slide 0.4s var(--out) both;
+}
+
+.quiet h2 {
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -0.005em;
+  line-height: 30px;
+}
+
+.quiet p {
+  max-width: 34em;
+  margin-top: 8px;
+  font-size: 17px;
+  line-height: 24px;
+  color: var(--porcelain-2);
+}
+
+.donelist {
+  list-style: none;
+  margin-top: 10px;
+}
+
+.donelist li {
+  display: grid;
+  grid-template-columns: 18px auto 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 24px;
+}
+
+.donelist i {
+  width: 18px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.donelist span:last-child {
+  text-align: right;
+  font-weight: 500;
+  color: var(--porcelain-2);
 }

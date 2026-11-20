@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { fmtDate } from './lib/format'
-import type { Session } from './lib/model'
+import type { Session, Suggestion } from './lib/model'
 import { localStorageFor } from './lib/storage'
 import { useCollection } from './lib/useCollection'
 import { History } from './screens/History'
 import { Insights } from './screens/Insights'
 import { Log } from './screens/Log'
+import { Today } from './screens/Today'
 
 type Tab = 'log' | 'today' | 'history' | 'insights'
 
@@ -16,10 +17,13 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('log')
   const [revise, setRevise] = useState<Session | null>(null)
   const [status, setStatus] = useState<string | null>(null)
+  const [plan, setPlan] = useState<Suggestion | null>(null)
   const sessions = useCollection(storage.sessions)
+  const suggestions = useCollection(storage.suggestions)
 
   const go = (t: Tab) => {
     setRevise(null)
+    setPlan(null)
     setStatus(null)
     setTab(t)
   }
@@ -32,12 +36,14 @@ export default function App() {
       </header>
       {tab === 'log' && (
         <Log
-          key={revise?.id ?? 'new'}
+          key={revise?.id ?? plan?.id ?? 'new'}
           sessions={sessions}
           revise={revise ?? undefined}
-          onCancel={() => go('history')}
+          plan={plan ?? undefined}
+          onCancel={() => go(plan ? 'today' : 'history')}
           onSave={(s) => {
             void storage.sessions.put(s)
+            setPlan(null)
             if (revise) {
               setRevise(null)
               setStatus('Changes saved.')
@@ -64,9 +70,16 @@ export default function App() {
       )}
       {tab === 'insights' && <Insights sessions={sessions} />}
       {tab === 'today' && (
-        <main className="page">
-          <p className="empty">This screen is not built yet.</p>
-        </main>
+        <Today
+          suggestions={suggestions}
+          sessions={sessions}
+          onLog={() => go('log')}
+          onStart={(s) => {
+            setRevise(null)
+            setPlan(s)
+            setTab('log')
+          }}
+        />
       )}
       <Nav tab={tab} onTab={go} />
     </div>
