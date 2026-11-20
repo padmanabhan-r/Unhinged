@@ -22,6 +22,9 @@ has not been started. This README will be replaced with the full project README 
   long station on the route.
 - **History** (web): saved sessions grouped by day, newest first. A session can be changed on the same confirm
   sheet, or deleted with a few seconds to undo.
+- **Insights** (web): the week drawn as four lines with a station for each muscle: sets this week, one tick per
+  set, and how long since it was last trained. Below it, classes for the week and the best logged set of each
+  lift. Every number is counted in code (`web/src/lib/insights.ts`), never by a model.
 - The reading is done by a rule-based parser for clean shorthand (`web/src/lib/parse.ts`). It will stay as the
   instant path and the fallback when no model is available.
 - A shared test set of 49 shorthand lines (`shared/shorthand-cases.json`) scores any reader. The rule-based parser
@@ -30,7 +33,7 @@ has not been started. This README will be replaced with the full project README 
 ## Not built yet
 
 - On-device and cloud inference through Firebase AI Logic, with App Check.
-- The Today and Insights screens, voice input and plan import.
+- The Today screen, voice input and plan import.
 - The Android app.
 
 ## Run the web app

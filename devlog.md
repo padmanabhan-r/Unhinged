@@ -171,3 +171,24 @@ or deleted.
 - **Inference modes:** none added.
 - **Next:** Insights, computed in code; then Today and first launch.
 
+### 2026-11-20 - notes (6)
+Insights on the web (`web/src/lib/insights.ts`, `web/src/screens/Insights.tsx`). The week is drawn as the four
+lines with a station for each muscle: sets this week as a number and as one tick per set, and how long since the
+muscle was last trained. Arrows step back through earlier weeks. Below it are the week's classes and the best
+logged set of each lift.
+
+- **Decision:** every number is counted in code from saved sessions, and no model is involved. Each lift in the
+  table now names the one muscle it mainly trains (`web/src/lib/lifts.ts`); a lift the table does not know is
+  counted on its line as "Other lifts" instead of being guessed into a muscle.
+- **Decision:** "best" is the heaviest weight logged for a lift, with more reps breaking a tie. A lift never
+  logged with weight uses its most reps, and a timed hold its longest.
+- **Decision:** days since training are calendar days, so a session at 23:00 yesterday reads "Yesterday".
+- **Tests:** `npm test` in `web/` ran, 58 passed (17 new for the Insights numbers: sets per muscle and per line,
+  week boundaries including Sunday night, calendar-day counting, best-lift ranking and ties, class totals).
+  `npm run build` succeeded. Checked in a phone-sized headless Chrome against a seeded fortnight whose totals I
+  counted by hand (34 sets in 5 sessions; chest 7, shoulders 6, back 8, quads 5, hamstrings 3): the screen
+  matched, for this week and last.
+- **Not done:** no check on a real phone; desktop layout still to come.
+- **Inference modes:** none added.
+- **Next:** Today, then first launch with sample data.
+

@@ -4,6 +4,7 @@ import type { Session } from './lib/model'
 import { localStorageFor } from './lib/storage'
 import { useCollection } from './lib/useCollection'
 import { History } from './screens/History'
+import { Insights } from './screens/Insights'
 import { Log } from './screens/Log'
 
 type Tab = 'log' | 'today' | 'history' | 'insights'
@@ -61,7 +62,8 @@ export default function App() {
           onRestore={(s) => void storage.sessions.put(s)}
         />
       )}
-      {(tab === 'today' || tab === 'insights') && (
+      {tab === 'insights' && <Insights sessions={sessions} />}
+      {tab === 'today' && (
         <main className="page">
           <p className="empty">This screen is not built yet.</p>
         </main>

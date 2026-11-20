@@ -1315,3 +1315,372 @@ button {
   right: 4px;
   margin: 0;
 }
+
+/* ----------------------------------------------------------- insights */
+
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.insights {
+  padding: 4px 16px 28px;
+}
+
+.weekbar {
+  display: grid;
+  grid-template-columns: 48px 1fr 48px;
+  align-items: center;
+  text-align: center;
+}
+
+.weekbar h2 {
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -0.005em;
+  line-height: 28px;
+}
+
+.weekbar p {
+  font-family: var(--cond);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 18px;
+  color: var(--porcelain-2);
+}
+
+.weekbar button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1.5px solid var(--porcelain-3);
+  border-radius: 50%;
+  background: none;
+  transition: border-color 0.15s, background-color 0.15s, transform 0.15s var(--out), opacity 0.2s;
+}
+
+.weekbar button:hover:not(:disabled) {
+  border-color: var(--porcelain);
+  background: rgba(244, 241, 232, 0.08);
+}
+
+.weekbar button:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.weekbar button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.weektotal {
+  margin: 10px 0 14px;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 24px;
+  color: var(--porcelain-2);
+}
+
+.weektotal b {
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--porcelain);
+}
+
+.weektotal span {
+  display: block;
+}
+
+/* Each line carries its muscles as stations. */
+.map {
+  display: grid;
+  gap: 18px;
+}
+
+.map section > header,
+.block > header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+}
+
+.map header i {
+  flex: none;
+  width: 32px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line);
+}
+
+.map h3,
+.block h3 {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.005em;
+  line-height: 30px;
+}
+
+.tot {
+  margin-left: auto;
+  font-family: var(--cond);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--porcelain-2);
+}
+
+.tot b {
+  font-family: var(--sans);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0;
+  color: var(--porcelain);
+}
+
+.map ol {
+  list-style: none;
+  position: relative;
+  margin-top: 4px;
+}
+
+/* The line itself, running down from its header through every station. */
+.map ol::before {
+  content: '';
+  position: absolute;
+  left: 13px;
+  top: -15px;
+  bottom: 14px;
+  width: 6px;
+  border-radius: 0 0 3px 3px;
+  background: var(--line);
+  transform-origin: top;
+  animation: grow 0.45s var(--out) both;
+}
+
+.map li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  padding: 7px 0 9px;
+}
+
+.map li > div {
+  grid-column: 2;
+}
+
+.mrail {
+  grid-row: 1 / span 2;
+  position: relative;
+}
+
+.mdot {
+  position: absolute;
+  left: 16px;
+  top: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--porcelain);
+  border: 3px solid var(--enamel);
+  transform: translate(-50%, 0);
+  animation: pop 0.45s var(--out) both;
+}
+
+/* A muscle with nothing logged this week: the station is there, but nothing has called at it. */
+.idle .mdot {
+  width: 16px;
+  height: 16px;
+  top: 7px;
+  background: var(--enamel);
+  border: 2.5px solid var(--porcelain-2);
+  box-shadow: 0 0 0 2.5px var(--enamel);
+}
+
+.mhead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.map h4 {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 28px;
+}
+
+.msets {
+  white-space: nowrap;
+}
+
+.msets b {
+  font-size: 23px;
+  font-weight: 800;
+  line-height: 28px;
+}
+
+.msets span {
+  margin-left: 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--porcelain-2);
+}
+
+.idle h4,
+.idle .msets b {
+  color: var(--porcelain-2);
+}
+
+.idle .msets b {
+  font-weight: 700;
+}
+
+.mfoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 18px;
+}
+
+.since {
+  font-family: var(--cond);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 18px;
+  color: var(--porcelain-2);
+  white-space: nowrap;
+}
+
+/* More than a week since: the label carries the weight, the colour stays the line's own. */
+.since.long {
+  color: var(--porcelain);
+  font-weight: 700;
+}
+
+.tks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 3px;
+  max-width: 190px;
+}
+
+.tks i {
+  display: block;
+  width: 3px;
+  height: 12px;
+  background: var(--porcelain);
+  transform-origin: bottom;
+  animation: tk 0.28s var(--out) both;
+}
+
+.other h4 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--porcelain-2);
+}
+
+.other .msets b {
+  font-size: 19px;
+}
+
+/* Classes and best lifts: plain timetable rows, each marked with its line. */
+.block {
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1.5px solid rgba(244, 241, 232, 0.16);
+}
+
+.rows {
+  list-style: none;
+  margin-top: 6px;
+}
+
+.rows li {
+  display: grid;
+  grid-template-columns: 18px 1fr auto;
+  grid-template-areas: 'ink name val' '. note val';
+  column-gap: 8px;
+  align-items: center;
+  padding: 7px 0;
+}
+
+.rows li + li {
+  border-top: 1.5px solid rgba(244, 241, 232, 0.08);
+}
+
+.rows i {
+  grid-area: ink;
+  width: 18px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.rname {
+  grid-area: name;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 24px;
+}
+
+.rnote {
+  grid-area: note;
+  font-family: var(--cond);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 18px;
+  color: var(--porcelain-2);
+}
+
+.rval {
+  grid-area: val;
+  text-align: right;
+  font-size: 21px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.rval small {
+  margin-left: 3px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--porcelain-2);
+}
+
+.rval em {
+  margin-left: 8px;
+  font-style: normal;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--porcelain-2);
+}
+
+.none {
+  margin-top: 6px;
+  font-size: 16px;
+  line-height: 22px;
+  color: var(--porcelain-2);
+}
+
+.change.more {
+  display: block;
+  margin: 4px 0 0 -8px;
+}
+
+@keyframes tk {
+  from {
+    transform: scaleY(0);
+  }
+}
