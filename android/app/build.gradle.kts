@@ -24,6 +24,13 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
+        // The release build, signed with the debug key, for measuring speed on a phone before a release key exists.
+        // A debug build of Compose is several times slower than what users get, so frame timing is read from this.
+        create("perf") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+        }
     }
 
     compileOptions {

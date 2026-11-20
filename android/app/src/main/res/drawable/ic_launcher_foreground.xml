@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The mark: two routes and their stations, the same as the web favicon. Drawn inside the adaptive icon's safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="1.12"
+        android:scaleY="1.12"
+        android:translateX="19.3"
+        android:translateY="18.2">
+        <path
+            android:pathData="M22,54H40L52,42"
+            android:strokeColor="#FF2F6BFF"
+            android:strokeWidth="6"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M13,38H25L39,24V13"
+            android:strokeColor="#FFE23B2E"
+            android:strokeWidth="6"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M33,13a6,6 0 1,0 12,0a6,6 0 1,0 -12,0"
+            android:fillColor="#FFF4F1E8"
+            android:strokeColor="#FF0B0E14"
+            android:strokeWidth="2.5" />
+        <path
+            android:pathData="M7,38a6,6 0 1,0 12,0a6,6 0 1,0 -12,0"
+            android:fillColor="#FFF4F1E8"
+            android:strokeColor="#FF0B0E14"
+            android:strokeWidth="2.5" />
+    </group>
+</vector>

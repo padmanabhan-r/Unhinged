@@ -261,3 +261,20 @@ minimum API 26.
 - **Inference modes:** none added.
 - **Next:** run it on the two phones; the Firebase project; the first prompt through Firebase AI Logic.
 
+### 2026-11-20 - notes (10)
+First run of the Android app on a real phone (a OnePlus 11R, Android 16, 120 Hz), and a launcher icon.
+
+- **Ran on the phone:** installed over USB. First launch, sample data, Today, starting the suggested session,
+  typing more with the keyboard open, History and Insights all worked as on the renders. The dock sits on top of
+  the keyboard while typing.
+- **Measured, debug build:** 272 frames, 41.9% janky, 50th percentile 20 ms, 90th 65 ms. A debug build of Compose
+  is not what users get, so this number is not the app's speed.
+- **Measured, release-speed build** (`perf` build type: the release build with R8, signed with the debug key):
+  cold start 400 ms; across every screen with scrolling and typing, 836 frames, 2.5% janky, 50th percentile 8 ms,
+  90th 10 ms, 95th 13 ms, 99th 27 ms, two missed vsyncs. At 120 Hz a frame is 8.3 ms.
+- **Decision:** frame timing is read from the `perf` build, never the debug build.
+- **Built:** an adaptive launcher icon from the same mark as the web favicon, with a themed single-colour
+  version (`android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml`). The app had Android's default icon.
+- **Not done:** no baseline profile yet; nothing measured on the second phone.
+- **Inference modes:** none added.
+
