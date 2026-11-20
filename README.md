@@ -1,94 +1,209 @@
+<div align="center">
+
+<img src="assets/banner.jpg" width="100%" alt="Unhinged: a workout tracker for those with no structured workout. Two phone screens show a typed session drawn as a route under four dials for Strength, Cardio, Sport and Mobility, and the week drawn as four lines." />
+
 # Unhinged
 
-A workout tracker for those who do not have a structured workout: say what you did in your own words, whether
-that was lifting, a run, a game of badminton or a class, and get it back sorted and counted. An entry for [#BuildHybridAI 2026](https://firebasehybridaihackathon.devpost.com/): a generative AI app built on
-the Firebase AI Logic hybrid inference SDK, which runs prompts on-device when a local model is available and falls
-back to the cloud when it is not.
+[![Devlog](https://img.shields.io/badge/Devlog-build_history-f4f1e8?style=for-the-badge&labelColor=0b0e14)](devlog.md)
+[![Product brief](https://img.shields.io/badge/Product_brief-what_it_is-e23b2e?style=for-the-badge&labelColor=0b0e14)](PRODUCT.md)
 
-**Status:** early build. The web app's screens work without a model. The Android app builds, with the Log,
-Today, History and Insights screens and first launch written in Kotlin and Compose and rendered to images, and it
-has run on one phone. No AI model is wired in on either platform. This README will be replaced with the full
-project README once the build is further along.
+![Event](https://img.shields.io/badge/%23BuildHybridAI-2026-f2a900?style=flat-square&labelColor=0b0e14)
+![Platforms](https://img.shields.io/badge/platforms-Web_%7C_Android-2f6bff?style=flat-square&labelColor=0b0e14)
+![Status](https://img.shields.io/badge/status-in_development-e23b2e?style=flat-square&labelColor=0b0e14)
+![Tests](https://img.shields.io/badge/tests-76_web_%7C_60_Android-1f9d55?style=flat-square&labelColor=0b0e14)
+![Licence](https://img.shields.io/badge/licence-Apache--2.0-f4f1e8?style=flat-square&labelColor=0b0e14)
 
-<img src="assets/screens/web-log.png" width="320" alt="The Log screen: a typed line of gym shorthand a typed line of badminton, curls and an activity the app does not know, drawn as an amber route dropping from the Sport dial; the unknown activity asks which of the four lines it is on." />
+<table align="center">
+  <tr>
+    <td align="center" valign="top" width="230">
+      <img src="assets/logos/kotlin.svg" width="56" height="56" alt="Kotlin" /><br />
+      <b>Kotlin and Jetpack Compose</b><br />
+      <sub>The Android app. Native, with every screen drawn in Compose and no stock components.</sub>
+    </td>
+    <td align="center" valign="top" width="230">
+      <img src="assets/logos/react.svg" width="56" height="56" alt="React" /><br />
+      <b>React and TypeScript</b><br />
+      <sub>The web app. The same screens for desktop Chrome, sharing one set of test lines with Android.</sub>
+    </td>
+    <td align="center" valign="top" width="230">
+      <img src="assets/logos/firebase.svg" width="56" height="56" alt="Firebase" /><br />
+      <b>Firebase AI Logic</b><br />
+      <sub>The model layer, next in the build. Reading on the device first, the cloud as fallback.</sub>
+    </td>
+  </tr>
+</table>
 
-<img src="assets/screens/web-desktop-log.png" width="820" alt="The desktop layout: navigation on the left, a mixed session drawn as a route in the middle, four dials across the top for the week, and the map of the four lines on the right." />
+![React](https://img.shields.io/badge/React-19-61dafb?style=flat-square&labelColor=0b0e14)
+![TypeScript](https://img.shields.io/badge/TypeScript-7-3178c6?style=flat-square&labelColor=0b0e14)
+![Vite](https://img.shields.io/badge/Vite-8-f2a900?style=flat-square&labelColor=0b0e14)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7f52ff?style=flat-square&labelColor=0b0e14)
+![Compose](https://img.shields.io/badge/Compose_BOM-2026.11-4285f4?style=flat-square&labelColor=0b0e14)
+![Android](https://img.shields.io/badge/Android-API_26+-1f9d55?style=flat-square&labelColor=0b0e14)
 
-## What works today
+</div>
 
-- **Log** (web): type gym shorthand such as `bench 4x8 @60, ohp 3x10 @30, laterals 3x15` and it is drawn as a
-  route, one station per lift, while you type. A weight you did not type is filled from your last session and
-  flagged as a guess to confirm or change. Saving keeps the session in the browser.
-- **Fix anything with a tap** (web): tap a lift's name, its sets and reps or its weight and the station opens into
-  an editor in place. A lift can also be added or removed by hand, so logging works with no model at all. A lift
-  the app does not know asks which line it belongs on.
-- **Time, not only sets** (web): `pilates 50 min` or `gym 1 hr` is saved as a block of time with no sets, drawn
-  as a long station on the route. Lifts and timed activities mix in one session.
-- **History** (web): saved sessions grouped by day, newest first. A session can be changed on the same confirm
-  sheet, or deleted with a few seconds to undo.
-- **Four lines for everything you do** (web): Strength, Cardio, Sport and Mobility. A planned session, a random
-  workout and a random game all land on one of them. Sport and cardio are read from plain words: `badminton 1 hr`,
-  `played football for 90 min`, `ran 5k in 28 min`. An activity the app does not know asks once which line it is
-  on, and remembers.
-- **Dials** (web): four rings across the top, one per line in its own colour, show the week. Strength counts
-  sets; Cardio, Sport and Mobility count minutes. Each ring fills by how many of the week's seven days that line
-  was active. Today's route drops out from under its line's dial.
-- **Insights** (web): the week as the four lines. Strength carries push, pull, legs and core as stations, one
-  tick per set, with each muscle's sets and how long since it was trained listed under its part of the body.
-  Cardio, Sport and Mobility carry whatever was done on them, in minutes. Below, the best logged set of each
-  lift. Every number is counted in code (`web/src/lib/insights.ts`), never by a model.
-- **Today** (web): the session suggested for today as a planned route, with why it was chosen and where it was
-  written. "Start this session" lays it on the confirm sheet to check and save. The suggestion itself is not
-  generated yet; the screen works from a stored one, including the sample.
-- **First launch** (web): what the app is, shown by example, and "Try with sample data": nine past sessions (lifting, a run, a game of badminton,
-  two classes) and a suggested session, marked as sample on every screen and removed in one tap.
-- **Desktop layout** (web): on a wide screen, navigation sits on the left, the screen in use in the middle, and
-  the week's map on the right, updating as you save.
-- The reading is done by a rule-based parser for clean shorthand (`web/src/lib/parse.ts`). It will stay as the
-  instant path and the fallback when no model is available.
-- A shared test set of 53 lines (`shared/shorthand-cases.json`) scores any reader. The rule-based parser
-  reads 25 of them, including every clean line; the rest is the on-device model's job.
+Unhinged is a workout tracker for those who do not have a structured workout. Some days you lift, some days it is
+a run, a game of badminton or a Pilates class, and no week looks like the last. Other trackers assume a programme
+and hand you a form. Here you say what you did in your own words, and it comes back sorted onto four lines and
+counted, for you to check before anything is saved.
 
-## Android, so far
+It is being built for [#BuildHybridAI 2026](https://firebasehybridaihackathon.devpost.com/), where apps run
+generative AI on the device and fall back to the cloud through the Firebase AI Logic SDK. This repository holds the
+web app and the Android app as they stand today: everything below works without a model, and the model layer is
+the next part of the build.
 
-The Android app in `android/` is native Kotlin with Jetpack Compose. The reader, the lift and class tables, the
-confirm-sheet logic, the week's numbers and the sample data are ported from the web app with the same record
-shapes, and both readers are held to one shared list of test lines (`shared/rules-passing.json`, 25 of 53). The Log, Today,
-History and Insights screens and first launch are built in the same look.
+## The problem
 
-<img src="assets/screens/android-render-log.png" width="300" alt="The Android Log screen rendered from the Compose code: four dials for the week (Strength, Cardio, Sport, Mobility), an amber route with an hour of badminton, a set of curls, and an activity the app does not know asking which line it is on." />
+Form-based trackers ask for a plan up front, then a lift picked from a list, then a number in every box, one set at
+a time. That suits someone following a programme. It does not suit someone who did whatever the day allowed, and it
+has no place at all for the game of football that replaced the gym. So unstructured training goes unlogged, or into
+a notes app that cannot add anything up.
 
-That image is rendered from the Compose code on a computer by the screenshot tests; it is not a capture from a
-phone. The same build has been installed and run on a OnePlus 11R: a release-speed build cold-started in about half a
-second and held a 50th percentile frame time of 8 ms and a 90th of 16 ms at 120 Hz.
+## How it works
 
-## Not built yet
+1. **Say it the way you would text it.** `bench 4x8 @60, laterals 3x15, badminton 1 hr`. As you type, a route
+   draws itself: a station for each lift with one tick per set, and a long station for anything measured in time.
+2. **It lands on one of four lines.** Strength, Cardio, Sport and Mobility cover everything you might do. Strength
+   counts sets; the other three count minutes. A planned session, a random workout and a random game all end up in
+   the same place.
+3. **Guesses are shown, never hidden.** A weight you did not type is filled from last time and drawn dashed until
+   you confirm it. An activity the app has not seen asks once which line it is on, then remembers.
+4. **Fix anything with a tap.** Tap a name, a weight or the sets and the station opens into an editor in place.
+   You can add or remove a lift or an activity by hand, so nothing depends on the reader getting it right.
 
-- On-device and cloud inference through Firebase AI Logic, with App Check.
-- Writing tomorrow's session (cloud), voice input and plan import.
-- Everything on Android that needs a real phone to check.
+| Typed, read and waiting for one check | A station opened for fixing |
+|---|---|
+| <img src="assets/screens/web-log.jpg" alt="The Log screen: four dials for the week, then an amber route with Bench press 60 kg, Lateral raise with a guessed 8 kg waiting to be confirmed, and an hour of badminton as a long station." /> | <img src="assets/screens/web-editor.jpg" alt="The same screen with the Bench press station opened into an editor: lift name, steppers for sets, reps and weight, and Remove and Done buttons." /> |
 
-## Run the web app
+5. **The dials are the week.** One ring per line. The number is what you did on that line; the ring fills by how
+   many of the seven days it was active. It is a fraction of the week, not progress toward a target someone else
+   set.
+6. **Insights is the same four lines, opened up.** Strength carries push, pull, legs and core as stations, with
+   each muscle's sets and how long since it was trained. Cardio, Sport and Mobility carry whatever you did on them.
+   Below that, the best logged set of every lift.
 
-Needs Node 20 or newer.
+| The week as four lines | Every session, by day |
+|---|---|
+| <img src="assets/screens/web-insights.jpg" alt="The Insights screen: this week's dials, then the Strength line with Push, Pull, Legs and Core as stations with set ticks and each muscle's sets listed beneath." /> | <img src="assets/screens/web-history.jpg" alt="The History screen: sessions grouped under Today, Yesterday and earlier dates, each with its line, the words as typed, its lifts and activities, and Change and Delete." /> |
+
+7. **Today holds the next session.** A suggested session is drawn as a planned route with the reason it was
+   chosen. One tap lays it on the same sheet to check and save as done. In this build the screen reads a stored
+   suggestion; writing it each evening is part of the model layer.
+
+| A suggested session, ready to start | First launch |
+|---|---|
+| <img src="assets/screens/web-today.jpg" alt="The Today screen showing sample data: a planned route of four lifts on the Strength line with the reason it was chosen, and a Start this session button." /> | <img src="assets/screens/web-welcome.jpg" alt="The first-launch screen: the product's one-line description, an example of a typed line becoming two stations, and buttons to start logging or try with sample data." /> |
+
+On a wide screen the app stops being a phone column: navigation on the left, the screen in use in the middle, and
+the week's map on the right, updating as you save.
+
+<img src="assets/screens/web-desktop.jpg" width="100%" alt="The desktop layout: navigation on the left, a typed session drawn as a route under the four dials in the middle, and the map of the four lines on the right." />
+
+### On Android
+
+The Android app is native Kotlin with every screen drawn in Jetpack Compose. These two are captures from a OnePlus
+11R, with the system status bar cropped off.
+
+| Log, with an activity the app has not seen | Insights, with sample data |
+|---|---|
+| <img src="assets/screens/android-phone-log.jpg" alt="The Android Log screen on a phone: an amber route with an hour of badminton, a set of curls, and Aerial hoop as a dashed station asking which line it is on." /> | <img src="assets/screens/android-phone-insights.jpg" alt="The Android Insights screen on a phone: this week's dials, then the Strength line with Push, Pull, Legs and Core and a kettlebell session in minutes." /> |
+
+## Real runs
+
+Measured on 20 November 2026.
+
+| What | Result | How it was measured |
+|---|---|---|
+| Lines read correctly by the rule-based reader | **25 of 53**: every clean line (11 of 11), 9 of 10 timed activities, none of the typos, spoken phrasing or per-set weights | `npm test` in `web/` against `shared/shorthand-cases.json` |
+| Same reading on both platforms | Web and Android read exactly the same 25 lines | `shared/rules-passing.json`, checked by both test suites |
+| Unit tests | 76 pass on the web, 60 pass on Android | `npm test`; `./gradlew :app:testDebugUnitTest` |
+| Cold start on a phone | 499 ms | OnePlus 11R, Android 16, release-speed build, `adb shell am start -W` |
+| Frame time on a phone at 120 Hz | 50th percentile 8 ms, 90th 16 ms, 99th 26 ms; 3.1% of 581 frames slow | Same phone and build, every screen with scrolling and typing, `adb shell dumpsys gfxinfo` |
+
+The 28 lines the reader does not read are the ones a language model is for, and the same scorer will measure the
+on-device and cloud models against the same 53 lines.
+
+## The tech, part by part
+
+| Part | Built with | What it does |
+|---|---|---|
+| Reader | Plain code, no model: `web/src/lib/parse.ts`, `android/.../core/Parse.kt` | Turns clean shorthand into lifts and timed activities as you type. The instant path, and the fallback when no model is available |
+| Lift and activity tables | `web/src/lib/lifts.ts`, `classes.ts`; `core/Lifts.kt`, `Classes.kt` | Maps what people type to a lift, its part of the body and muscle, or an activity and its line |
+| Confirm sheet | `web/src/lib/sheet.ts`, `web/src/screens/Log.tsx`; `ui/LogState.kt`, `ui/LogScreen.kt` | Lays the user's changes over the reading, flags what still needs a glance, builds the session to save |
+| The week's numbers | `web/src/lib/insights.ts`; `core/Insights.kt` | Sets per muscle and part of the body, minutes and active days per line, days since, best lifts. Counted in code, never by a model |
+| Storage | `web/src/lib/storage.ts`; `core/Storage.kt` | Records behind an interface: the browser's storage on the web, files in the app's own storage on Android. Body notes have a separate private store |
+| Web app | React 19, TypeScript 7, Vite 8, Vitest | Phone and desktop layouts in `web/src/screens/` |
+| Android app | Kotlin 2.4, Jetpack Compose (BOM 2026.11.01), Android Gradle plugin 9.5.1, minimum API 26 | Screens in `android/app/src/main/java/site/hammerlimbo/unhinged/ui/`, drawn on a Canvas with no Material components |
+| Screen renders | Roborazzi on Robolectric | Renders every Android screen to an image during the unit tests, with no phone attached |
+| Shared test set | `shared/shorthand-cases.json`, `shared/rules-passing.json` | 53 lines with what each should be read as, and the list both readers must pass |
+| Continuous integration | GitHub Actions, `.github/workflows/ci.yml` | Lint, tests and build for the web; unit tests and a debug build for Android |
+
+The model layer is not in this table because it is not in the code yet. It goes through Firebase AI Logic hybrid
+inference: Gemini Nano on the device where one is available, cloud Gemini otherwise, with Firebase App Check.
+
+## Run it yourself
+
+**Web.** Needs Node 20 or newer.
 
 ```bash
-cd web
-npm install
-npm run dev     # then open the URL it prints
-npm test        # unit tests: the reader, the confirm sheet, storage
+git clone https://github.com/padmanabhan-r/Unhinged.git
+cd Unhinged/web
+npm ci
+npm run dev      # then open the URL it prints
+npm test         # unit tests
 ```
 
-## Build the Android app
-
-Needs a JDK 17 or newer and the Android SDK (Android Studio provides both).
+**Android.** Needs JDK 17 or newer and the Android SDK (Android Studio provides both).
 
 ```bash
-cd android
+cd Unhinged/android
 ./gradlew :app:testDebugUnitTest   # unit tests, and screen renders into app/build/shots
 ./gradlew :app:assembleDebug       # the debug app, in app/build/outputs/apk/debug
+./gradlew :app:assemblePerf        # the release-speed build used for frame timing
 ```
 
-## Licence
+No environment variables are read by this build. Firebase configuration arrives with the model layer and will be
+listed here.
+
+## Status and limits
+
+Working end to end on both platforms, without a model: typed logging with live reading, the confirm sheet with
+editing by hand, timed activities, the four lines and their dials, History with change, delete and undo, Insights,
+Today from a stored suggestion, and first launch with sample data that is labelled and removed in one tap.
+
+- The reader handles clean shorthand. Typos, spoken phrasing ("four sets of eight at sixty"), a different weight
+  for each set, and pounds are not read; those lines can be entered or fixed by hand.
+- Weights are in kilograms and the reader is English only.
+- A session is stored in the browser or on the phone it was logged on. Nothing syncs between devices yet.
+
+## Next steps
+
+- **The model layer.** Reading the lines the rules cannot, on the device through Firebase AI Logic, with the cloud
+  as fallback and a badge on every answer saying which one served it.
+- **Tomorrow's session.** Written in the cloud each evening from the last four weeks, stored so it reads in the
+  gym with no signal.
+- **Body notes.** Weight, niggles and how it felt, read on the device only and never sent anywhere.
+- **Voice and plan import.** Hold the mic and say it; import a plan from a photo or a PDF.
+- **Sync.** Sign in, and the same sessions on the web and the phone.
+- **Google Play.** A signed release, a privacy policy, and the store listing.
+
+## Repository
+
+| Path | What it is |
+|---|---|
+| `web/` | The web app: React, TypeScript, Vite |
+| `android/` | The Android app: Kotlin, Jetpack Compose |
+| `shared/` | The test lines both platforms read, and the list each must pass |
+| `assets/` | Banner, screenshots and logos used in this README; `assets/src/banner.html` is the banner's source |
+| `PRODUCT.md` | Who it is for, what it does, and the principles it is built on |
+| `devlog.md` | What was built each day, with decisions and measurements |
+| `.github/workflows/ci.yml` | Continuous integration for both platforms |
+
+```bash
+cd web && npm run lint && npm test && npm run build
+cd android && ./gradlew :app:testDebugUnitTest :app:assembleDebug
+```
+
+## License
 
 [Apache-2.0](LICENSE)

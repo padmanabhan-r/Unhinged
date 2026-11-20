@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../../web/node_modules/@fontsource-variable/sofia-sans/index.css">
+<link rel="stylesheet" href="../../web/node_modules/@fontsource/sofia-sans-condensed/700.css">
+<link rel="stylesheet" href="../../web/node_modules/@fontsource/sofia-sans-condensed/800.css">
+<style>
+  :root { --ground:#0b0e14; --card:#151920; --rule:#262b36; --ink:#f4f1e8; --ink2:rgba(244,241,232,.68);
+          --strength:#e23b2e; --cardio:#2f6bff; --sport:#f2a900; --mobility:#1f9d55; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { width:2000px; height:800px; overflow:hidden; background:
+           radial-gradient(90% 120% at 18% 0%, #171e2e 0%, rgba(23,30,46,0) 62%), var(--ground);
+         color:var(--ink); font-family:'Sofia Sans Variable', system-ui, sans-serif; -webkit-font-smoothing:antialiased; }
+  .left { position:absolute; left:120px; top:76px; width:1010px; }
+  .wm { font-size:74px; font-weight:800; letter-spacing:-.014em; line-height:1; }
+  h1 { margin-top:46px; font-size:92px; font-weight:800; letter-spacing:-.022em; line-height:1.03; text-wrap:balance; }
+  p { margin-top:34px; max-width:880px; font-size:35px; line-height:1.38; color:var(--ink2); }
+  .pills { margin-top:40px; display:flex; gap:16px; }
+  .pill { height:62px; padding:0 28px; border-radius:31px; border:2px solid var(--rule); background:var(--card);
+          display:flex; align-items:center; gap:14px; font-family:'Sofia Sans Condensed'; font-weight:700; font-size:25px; letter-spacing:.14em; text-transform:uppercase; }
+  .pill i { width:34px; height:9px; border-radius:5px; }
+  /* The four lines run in from the right edge and turn down, as they do in the app. */
+  svg.lines { position:absolute; left:0; top:0; }
+  .phone { position:absolute; right:150px; top:70px; width:470px; height:1044px; border-radius:44px; overflow:hidden;
+           transform:rotate(4deg); border:3px solid #2b313d; box-shadow:26px 30px 0 rgba(0,0,0,.55); background:var(--ground); }
+  .phone img { display:block; width:100%; }
+  .phone2 { right:560px; top:230px; width:400px; height:890px; transform:rotate(-5deg); opacity:.96; }
+</style>
+</head>
+<body>
+  <svg class="lines" width="2000" height="800" fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M2000 668 H1240 L1130 778 V800" stroke="var(--strength)" stroke-width="14"/>
+    <path d="M2000 700 H1290 L1190 800" stroke="var(--cardio)" stroke-width="14"/>
+    <path d="M2000 732 H1340 L1272 800" stroke="var(--sport)" stroke-width="14"/>
+    <path d="M2000 764 H1390 L1354 800" stroke="var(--mobility)" stroke-width="14"/>
+  </svg>
+  <div class="left">
+    <div class="wm">Unhinged</div>
+    <h1>A workout tracker for those with no structured workout.</h1>
+    <p>Lifting, a run, a game of badminton, a class: say what you did in your own words. It comes back sorted onto four lines and counted.</p>
+    <div class="pills">
+      <span class="pill"><i style="background:var(--strength)"></i>Strength</span>
+      <span class="pill"><i style="background:var(--cardio)"></i>Cardio</span>
+      <span class="pill"><i style="background:var(--sport)"></i>Sport</span>
+      <span class="pill"><i style="background:var(--mobility)"></i>Mobility</span>
+    </div>
+  </div>
+  <div class="phone phone2"><img src="../screens/web-insights.jpg" alt=""></div>
+  <div class="phone"><img src="../screens/web-log.jpg" alt=""></div>
+</body>
+</html>
