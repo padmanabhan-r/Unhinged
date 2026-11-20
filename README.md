@@ -4,13 +4,15 @@
 
 # Unhinged
 
+[![Open the web app](https://img.shields.io/badge/Open_the_web_app-unhinged--log.web.app-e23b2e?style=for-the-badge&labelColor=0b0e14)](https://unhinged-log.web.app)
 [![Devlog](https://img.shields.io/badge/Devlog-build_history-f4f1e8?style=for-the-badge&labelColor=0b0e14)](devlog.md)
 [![Product brief](https://img.shields.io/badge/Product_brief-what_it_is-e23b2e?style=for-the-badge&labelColor=0b0e14)](PRODUCT.md)
 
 ![Event](https://img.shields.io/badge/%23BuildHybridAI-2026-f2a900?style=flat-square&labelColor=0b0e14)
 ![Platforms](https://img.shields.io/badge/platforms-Web_%7C_Android-2f6bff?style=flat-square&labelColor=0b0e14)
-![Status](https://img.shields.io/badge/status-in_development-e23b2e?style=flat-square&labelColor=0b0e14)
+![Status](https://img.shields.io/badge/status-in_development-f2a900?style=flat-square&labelColor=0b0e14)
 ![Tests](https://img.shields.io/badge/tests-76_web_%7C_60_Android-1f9d55?style=flat-square&labelColor=0b0e14)
+[![Live](https://img.shields.io/badge/live-unhinged--log.web.app-2f6bff?style=flat-square&labelColor=0b0e14)](https://unhinged-log.web.app)
 ![Licence](https://img.shields.io/badge/licence-Apache--2.0-f4f1e8?style=flat-square&labelColor=0b0e14)
 
 <table align="center">
@@ -136,6 +138,7 @@ on-device and cloud models against the same 53 lines.
 | Android app | Kotlin 2.4, Jetpack Compose (BOM 2026.11.01), Android Gradle plugin 9.5.1, minimum API 26 | Screens in `android/app/src/main/java/site/hammerlimbo/unhinged/ui/`, drawn on a Canvas with no Material components |
 | Screen renders | Roborazzi on Robolectric | Renders every Android screen to an image during the unit tests, with no phone attached |
 | Shared test set | `shared/shorthand-cases.json`, `shared/rules-passing.json` | 53 lines with what each should be read as, and the list both readers must pass |
+| Hosting | Firebase Hosting, `firebase.json` | Serves the web app at unhinged-log.web.app |
 | Continuous integration | GitHub Actions, `.github/workflows/ci.yml` | Lint, tests and build for the web; unit tests and a debug build for Android |
 | App Check | Firebase App Check: reCAPTCHA Enterprise on the web, Play Integrity on Android, debug tokens for development; `web/src/lib/firebase.ts`, `android/.../UnhingedApp.kt` | Proves requests come from these apps, so the Gemini API behind Firebase AI Logic cannot be called with our config by anyone else. Enforced |
 
@@ -152,6 +155,14 @@ cd Unhinged/web
 npm ci
 npm run dev      # then open the URL it prints
 npm test         # unit tests
+```
+
+The hosted copy is at [unhinged-log.web.app](https://unhinged-log.web.app). To deploy your own, with the Firebase CLI
+signed in and `.firebaserc` pointing at your project:
+
+```bash
+cd web && npm run build && cd ..
+firebase deploy --only hosting
 ```
 
 **Android.** Needs JDK 17 or newer and the Android SDK (Android Studio provides both).
@@ -208,6 +219,7 @@ Today from a stored suggestion, and first launch with sample data that is labell
 | `assets/` | Banner, screenshots and logos used in this README; `assets/src/banner.html` is the banner's source |
 | `PRODUCT.md` | Who it is for, what it does, and the principles it is built on |
 | `devlog.md` | What was built each day, with decisions and measurements |
+| `firebase.json`, `.firebaserc` | Firebase Hosting and the project the CLI deploys to |
 | `.github/workflows/ci.yml` | Continuous integration for both platforms |
 
 ```bash

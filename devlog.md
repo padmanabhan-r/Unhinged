@@ -6,11 +6,11 @@
 - **What it does:** Planned: a training log where you type or say what you did in your own words and get it back as structured sets, with tomorrow's session suggested each evening.
 - **Problem:** People with no structured workout routine do not fit trackers that assume a programme and a form.
 - **Status:** scaffold
-- **Live app:** not deployed
+- **Live app:** https://unhinged-log.web.app (web)
 - **Demo:** not recorded
 - **Repo:** private
 - **Stack:** TypeScript, React 19, Vite 8 (web app in `web/`); Android app not started
-- **Hosting:** not deployed (Firebase project `unhinged-log` created)
+- **Hosting:** Firebase Hosting, https://unhinged-log.web.app
 - **Auth:** none
 - **External services:** Firebase (App Check, AI Logic enabled)
 - **AI models (product):** none
@@ -354,4 +354,15 @@ Created the Firebase project and switched on App Check for both apps.
   ran, 60 passed; the Android app built with and without the Firebase config file.
 - **Firebase products wired in:** App Check. **Inference modes:** none yet in the app.
 - **Next:** deploy the web app to Firebase Hosting; the first prompt through Firebase AI Logic on both platforms.
+
+### 2026-11-20 - notes (15)
+Deployed the web app to Firebase Hosting on the no-cost plan: https://unhinged-log.web.app (`firebase.json`).
+
+- **Checked:** the production build carries the Firebase config but not the App Check debug token (searched the
+  built files). In a fresh headless Chrome at phone size, the hosted app loaded and App Check's reCAPTCHA Enterprise
+  exchange returned 200, so a judge's browser gets a valid token with no setup. The same in this Mac's Chrome.
+- **Decision:** every page and route is served with `no-cache`; the hashed files under `/assets/` are cached for a
+  year. A missing asset returns 404 instead of the app's page.
+- **Firebase products wired in:** App Check, Hosting.
+- **Next:** the first prompt through Firebase AI Logic on both platforms, with the on-device or cloud badge.
 
