@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readShorthand } from './parse'
-import { applyEdit, blankStation, changedByHand, openQuestion } from './sheet'
+import { applyClassEdit, applyEdit, blankClass, blankStation, changedByHand, classChangedByHand, openQuestion } from './sheet'
 
 const read = (text: string, last: Record<string, number> = {}) => readShorthand(text, (n) => last[n] ?? null)[0]
 
@@ -72,5 +72,22 @@ describe('changedByHand', () => {
 describe('blankStation', () => {
   it('starts a lift added by hand with no source words', () => {
     expect(blankStation()).toMatchObject({ source: '', sets: 3, reps: 10, kg: null })
+  })
+})
+
+describe('class edits', () => {
+  const block = { source: 'pilates 50 min', name: 'Pilates', minutes: 50, line: 'core' as const }
+  it('changes the minutes and leaves the rest', () => {
+    expect(applyClassEdit(block, { minutes: 60 })).toEqual({ ...block, minutes: 60 })
+    expect(applyClassEdit(block, undefined)).toBe(block)
+  })
+  it('renaming to a known class moves it to that class\'s line, unless a line was picked', () => {
+    expect(applyClassEdit(block, { name: 'spin' })).toMatchObject({ name: 'Spin', line: 'legs' })
+    expect(applyClassEdit(block, { name: 'spin', line: 'push' })).toMatchObject({ name: 'Spin', line: 'push' })
+  })
+  it('tells a change from no change, and starts a blank class at 45 minutes', () => {
+    expect(classChangedByHand({ minutes: 60 })).toBe(true)
+    expect(classChangedByHand(undefined)).toBe(false)
+    expect(blankClass()).toMatchObject({ source: '', name: '', minutes: 45 })
   })
 })

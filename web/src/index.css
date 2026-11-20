@@ -1183,3 +1183,30 @@ button {
     flex-wrap: wrap;
   }
 }
+
+/* ------------------------------------------------------------ classes */
+
+/* A class is a stretch of time, so its station is long. */
+.dot.long {
+  width: 30px;
+  height: 52px;
+  border-radius: 15px;
+}
+
+.row.klass {
+  min-height: 74px;
+}
+
+.adds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.history .kind {
+  font-family: var(--cond);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--porcelain-2);
+}

@@ -11,3 +11,6 @@ export const fmtKg = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed
 /** "4 × 8" for reps, "3 × 45s" for a timed hold. */
 export const fmtWork = (s: { sets: number; reps: number | null; seconds: number | null }) =>
   s.seconds !== null ? `${s.sets} × ${s.seconds}s` : `${s.sets} × ${s.reps ?? 0}`
+
+/** "50 min", "1 h 30". */
+export const fmtMinutes = (m: number) => (m < 90 || m % 60 ? `${m} min` : `${m / 60} h`)

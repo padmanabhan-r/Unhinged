@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import doc from '../../../shared/shorthand-cases.json'
-import { readShorthand } from './parse'
+import { readLine } from './parse'
 import { matches, score, type Case, type Reading } from './score'
 
 const cases = doc.cases as Case[]
@@ -8,16 +8,20 @@ const cases = doc.cases as Case[]
 /** The rule-based reader's output in the shape the test set uses. */
 function rules(c: Case): Reading {
   const last = c.lastWeights ?? {}
-  const stations = readShorthand(c.text, (name) => last[name] ?? null)
+  const read = readLine(c.text, (name) => last[name] ?? null)
   return {
-    lifts: stations.map((s) => ({
-      lift: s.name,
-      sets: s.sets,
-      reps: s.reps ?? undefined,
-      seconds: s.seconds ?? undefined,
-      kg: s.kg,
-    })),
-    classes: [],
+    lifts: read.flatMap((r) =>
+      r.kind === 'lift'
+        ? [{
+            lift: r.station.name,
+            sets: r.station.sets,
+            reps: r.station.reps ?? undefined,
+            seconds: r.station.seconds ?? undefined,
+            kg: r.station.kg,
+          }]
+        : [],
+    ),
+    classes: read.flatMap((r) => (r.kind === 'class' ? [{ name: r.block.name, minutes: r.block.minutes }] : [])),
   }
 }
 
@@ -42,4 +46,4 @@ describe('shorthand test set', () => {
   })
 })
 
-const FLOOR = 16
+const FLOOR = 21

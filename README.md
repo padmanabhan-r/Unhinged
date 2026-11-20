@@ -18,16 +18,18 @@ has not been started. This README will be replaced with the full project README 
 - **Fix anything with a tap** (web): tap a lift's name, its sets and reps or its weight and the station opens into
   an editor in place. A lift can also be added or removed by hand, so logging works with no model at all. A lift
   the app does not know asks which line it belongs on.
+- **Classes** (web): `pilates 50 min` or `ran 5k in 28 min` is saved as a timed block with no sets, drawn as a
+  long station on the route.
 - **History** (web): saved sessions, newest first.
 - The reading is done by a rule-based parser for clean shorthand (`web/src/lib/parse.ts`). It will stay as the
   instant path and the fallback when no model is available.
 - A shared test set of 49 shorthand lines (`shared/shorthand-cases.json`) scores any reader. The rule-based parser
-  reads 16 of them, including every clean line; the rest is the on-device model's job.
+  reads 21 of them, including every clean line; the rest is the on-device model's job.
 
 ## Not built yet
 
 - On-device and cloud inference through Firebase AI Logic, with App Check.
-- The Today and Insights screens, voice input, plan import and classes.
+- The Today and Insights screens, voice input and plan import.
 - The Android app.
 
 ## Run the web app

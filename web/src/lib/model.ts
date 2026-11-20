@@ -25,6 +25,8 @@ export interface ClassBlock {
   source: string
   name: string
   minutes: number
+  /** The line it rides on in the week's network. */
+  line: Line
 }
 
 export interface Session {

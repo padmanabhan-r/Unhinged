@@ -134,3 +134,22 @@ with nothing typed, so the app is usable with no model at all.
 - **Inference modes:** none added.
 - **Next:** class logging, then History editing.
 
+### 2026-11-20 - notes (4)
+Class logging on the web (`web/src/lib/classes.ts`, `web/src/lib/parse.ts`, `web/src/screens/Log.tsx`). A line such
+as "pilates 50 min", "yoga 1 hr" or "ran 5k in 28 min" is read as a class: a name and minutes, with no sets. It is
+drawn as a long station on the route, can be edited (name, minutes, line) or added by hand, and is listed in
+History. Lifts and classes can be mixed in one session.
+
+- **Decision:** every class rides one of the four lines (Pilates on Core, a run on Legs, a swim on Pull), so a
+  class-only day still has a place on the week's network. The line can be changed in the editor.
+- **Measured:** the rule-based reader now reads 21 of the 49 test lines, up from 16; five of the six class lines.
+  No model run yet, so no field-notes row.
+- **Device check:** the Android on-device test phone (a Galaxy S25) passed its readiness check over adb: the
+  on-device AI service is installed and current with a model downloaded, storage is ample and the bootloader is
+  locked. Field-notes row added. No prompt has been run on it yet.
+- **Fixed during checking:** a line picked for a hand-added class was lost if the name had not left the field.
+- **Tests:** `npm test` in `web/` ran, 37 passed. `npm run build` succeeded. Checked in a phone-sized headless
+  Chrome: a mixed session with a hand-added class saved with the expected contents and showed in History.
+- **Inference modes:** none added.
+- **Next:** History editing and deleting; Insights; Today.
+

@@ -1,5 +1,6 @@
+import { findClass } from './classes'
 import { findLift, isBodyweight, type Line } from './lifts'
-import type { Station } from './model'
+import type { ClassBlock, Station } from './model'
 
 /**
  * What the user changed or confirmed on one station of the confirm sheet.
@@ -78,11 +79,41 @@ export function blankStation(): Station {
   return { source: '', name: '', line: 'core', sets: 3, reps: 10, seconds: null, kg: null, guess: [] }
 }
 
+/** What the user changed on a class block of the confirm sheet. */
+export interface ClassEdit {
+  name?: string
+  minutes?: number
+  line?: Line
+  removed?: boolean
+}
+
+/** A class as read, with the user's changes laid over it. A known class name brings its own line. */
+export function applyClassEdit(read: ClassBlock, e: ClassEdit | undefined): ClassBlock {
+  if (!e) return read
+  let { name, line } = read
+  if (e.name !== undefined && e.name.trim()) {
+    const { info, known } = findClass(e.name)
+    name = info.name
+    if (known) line = info.line
+  }
+  return { ...read, name, line: e.line ?? line, minutes: e.minutes ?? read.minutes }
+}
+
+export function classChangedByHand(e: ClassEdit | undefined): boolean {
+  return !!e && (e.name !== undefined || e.minutes !== undefined || e.line !== undefined)
+}
+
+/** A blank class for one added by hand. */
+export function blankClass(): ClassBlock {
+  return { source: '', name: '', minutes: 45, line: 'core' }
+}
+
 export const LIMITS = {
   sets: { min: 1, max: 20, step: 1 },
   reps: { min: 1, max: 200, step: 1 },
   seconds: { min: 5, max: 3600, step: 5 },
   kg: { min: 0, max: 500, step: 2.5 },
+  minutes: { min: 5, max: 600, step: 5 },
 } as const
 
 export function clamp(n: number, { min, max }: { min: number; max: number }): number {

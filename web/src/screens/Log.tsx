@@ -1,69 +1,106 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { fmtKg, fmtWork, LINE_NAME, LINES } from '../lib/format'
 import type { Line } from '../lib/lifts'
-import type { Session, Station } from '../lib/model'
-import { readShorthand, sessionLine } from '../lib/parse'
-import { applyEdit, blankStation, changedByHand, clamp, LIMITS, openQuestion, type Edit } from '../lib/sheet'
+import type { ClassBlock, Session, Station } from '../lib/model'
+import { readLine, sessionLine } from '../lib/parse'
+import {
+  applyClassEdit,
+  applyEdit,
+  blankClass,
+  blankStation,
+  changedByHand,
+  clamp,
+  classChangedByHand,
+  LIMITS,
+  openQuestion,
+  type ClassEdit,
+  type Edit,
+} from '../lib/sheet'
 import { lastWeightFrom, weekStops } from '../lib/week'
 
 const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
 type Field = 'name' | 'sets' | 'work' | 'kg'
 
-/** One row of the confirm sheet: a station as shown, and where it came from. */
-interface Item {
+type ByHand = 'added' | 'changed' | null
+
+/** One row of the confirm sheet: a lift or a class as shown, and where it came from. */
+interface LiftItem {
+  kind: 'lift'
   key: string
   shown: Station
   edit: Edit | undefined
-  byHand: 'added' | 'changed' | null
+  byHand: ByHand
 }
+
+interface ClassItem {
+  kind: 'class'
+  key: string
+  shown: ClassBlock
+  edit: ClassEdit | undefined
+  byHand: ByHand
+}
+
+type Item = LiftItem | ClassItem
 
 export function Log({ sessions, onSave }: { sessions: Session[]; onSave: (s: Session) => void }) {
   const [words, setWords] = useState('')
   const [edits, setEdits] = useState<Record<string, Edit>>({})
-  const [added, setAdded] = useState<string[]>([])
+  const [classEdits, setClassEdits] = useState<Record<string, ClassEdit>>({})
+  const [added, setAdded] = useState<Array<{ key: string; kind: Item['kind'] }>>([])
   const [editing, setEditing] = useState<{ key: string; field: Field } | null>(null)
   const [saved, setSaved] = useState<Session | null>(null)
   const field = useRef<HTMLTextAreaElement>(null)
   const nextId = useRef(0)
 
   const lastWeight = useMemo(() => lastWeightFrom(sessions), [sessions])
-  const read = useMemo(() => readShorthand(words, lastWeight), [words, lastWeight])
+  const read = useMemo(() => readLine(words, lastWeight), [words, lastWeight])
 
-  // The sheet: what was read from the words, then lifts added by hand, minus anything removed.
+  // The sheet: what was read from the words, then anything added by hand, minus anything removed.
   const items: Item[] = []
-  read.forEach((s, i) => {
-    const key = `${s.source}#${i}`
+  const pushLift = (key: string, from: Station, hand: boolean) => {
     const edit = edits[key]
     if (edit?.removed) return
-    items.push({ key, shown: applyEdit(s, edit), edit, byHand: changedByHand(edit) ? 'changed' : null })
+    items.push({ kind: 'lift', key, shown: applyEdit(from, edit), edit, byHand: hand ? 'added' : changedByHand(edit) ? 'changed' : null })
+  }
+  const pushClass = (key: string, from: ClassBlock, hand: boolean) => {
+    const edit = classEdits[key]
+    if (edit?.removed) return
+    items.push({ kind: 'class', key, shown: applyClassEdit(from, edit), edit, byHand: hand ? 'added' : classChangedByHand(edit) ? 'changed' : null })
+  }
+  read.forEach((r, i) => {
+    if (r.kind === 'lift') pushLift(`${r.station.source}#${i}`, r.station, false)
+    else pushClass(`${r.block.source}#${i}`, r.block, false)
   })
-  for (const key of added) {
-    const edit = edits[key]
-    if (edit?.removed) continue
-    items.push({ key, shown: applyEdit(blankStation(), edit), edit, byHand: 'added' })
+  for (const a of added) {
+    if (a.kind === 'lift') pushLift(a.key, blankStation(), true)
+    else pushClass(a.key, blankClass(), true)
   }
 
-  // A lift added by hand has no name until the user gives it one; it is not part of the session yet.
-  const stations = items.filter((it) => it.shown.name).map((it) => it.shown)
-  const questions = items.map((it) => (it.shown.name ? openQuestion(it.shown, it.edit) : null))
+  // Something added by hand has no name until the user gives it one; it is not part of the session yet.
+  const stations = items.flatMap((it) => (it.kind === 'lift' && it.shown.name ? [it.shown] : []))
+  const classes = items.flatMap((it) => (it.kind === 'class' && it.shown.name ? [it.shown] : []))
+  const questions = items.map((it) => (it.kind === 'lift' && it.shown.name ? openQuestion(it.shown, it.edit) : null))
   const open = questions.filter(Boolean).length
   const firstOpen = questions.findIndex(Boolean)
+  const count = stations.length + classes.length
 
-  const line = stations.length ? sessionLine(stations) : null
+  const line = count ? sessionLine(stations, classes) : null
   const now = new Date()
   const stops = weekStops(sessions, now)
 
   const patch = (key: string, e: Edit) => setEdits((all) => ({ ...all, [key]: { ...all[key], ...e } }))
+  const patchClass = (key: string, e: ClassEdit) =>
+    setClassEdits((all) => ({ ...all, [key]: { ...all[key], ...e } }))
 
-  const addByHand = () => {
+  const addByHand = (kind: Item['kind']) => {
     const key = `hand#${nextId.current++}`
-    setAdded((all) => [...all, key])
+    setAdded((all) => [...all, { key, kind }])
     setEditing({ key, field: 'name' })
     setSaved(null)
   }
 
-  const closeEditor = (it: Item, typedName: string) => {
+  const closeEditor = (it: LiftItem, typedName: string) => {
     // An added lift that was never named is dropped rather than left as an empty station.
     if (!it.shown.name && !typedName) patch(it.key, { removed: true })
     else if (it.shown.kg !== null || it.edit?.kgChecked === undefined) patch(it.key, { kgChecked: true })
@@ -71,20 +108,21 @@ export function Log({ sessions, onSave }: { sessions: Session[]; onSave: (s: Ses
   }
 
   const save = () => {
-    if (!line || !stations.length) return
+    if (!line || !count) return
     const s: Session = {
       id: crypto.randomUUID(),
       at: new Date().toISOString(),
       words: words.trim(),
       line,
       stations,
-      classes: [],
+      classes,
       readBy: read.length ? 'rules' : 'manual',
     }
     onSave(s)
     setSaved(s)
     setWords('')
     setEdits({})
+    setClassEdits({})
     setAdded([])
     setEditing(null)
     field.current?.focus()
@@ -101,14 +139,15 @@ export function Log({ sessions, onSave }: { sessions: Session[]; onSave: (s: Ses
             <div className="hint">
               {saved ? (
                 <p className="savedmsg" role="status">
-                  Saved. {saved.stations.length} {saved.stations.length === 1 ? 'lift' : 'lifts'} on the{' '}
-                  {LINE_NAME[saved.line]} line.
+                  Saved. {savedSummary(saved)} on the {LINE_NAME[saved.line]} line.
                 </p>
               ) : null}
               <p>
                 Type what you did, the way you would text it.
                 <br />
                 <i>bench 4x8 @60, ohp 3x10 @30</i>
+                <br />
+                <i>pilates 50 min</i>
               </p>
             </div>
           </div>
@@ -143,6 +182,25 @@ export function Log({ sessions, onSave }: { sessions: Session[]; onSave: (s: Ses
           const q = questions[i]
           const dashed = firstOpen !== -1 && i >= firstOpen
           const isEditing = editing?.key === it.key
+          if (it.kind === 'class')
+            return (
+              <ClassRow
+                key={it.key}
+                item={it}
+                dashed={dashed}
+                editing={isEditing}
+                onEdit={() => setEditing({ key: it.key, field: 'name' })}
+                onPatch={(e) => patchClass(it.key, e)}
+                onDone={(typedName) => {
+                  if (!it.shown.name && !typedName) patchClass(it.key, { removed: true })
+                  setEditing(null)
+                }}
+                onRemove={() => {
+                  patchClass(it.key, { removed: true })
+                  setEditing(null)
+                }}
+              />
+            )
           return (
             <StationRow
               key={it.key}
@@ -163,9 +221,12 @@ export function Log({ sessions, onSave }: { sessions: Session[]; onSave: (s: Ses
 
         <div className={`row tail${firstOpen !== -1 ? ' dashed' : ''}${items.length ? '' : ' bare'}`}>
           <Rail kind={items.length ? 'pass' : 'none'} />
-          <div>
-            <button className="addlift" onClick={addByHand}>
-              <PlusIcon /> Add a lift by hand
+          <div className="adds">
+            <button className="addlift" onClick={() => addByHand('lift')}>
+              <PlusIcon /> Add a lift
+            </button>
+            <button className="addlift" onClick={() => addByHand('class')}>
+              <PlusIcon /> Add a class
             </button>
           </div>
         </div>
@@ -190,7 +251,7 @@ export function Log({ sessions, onSave }: { sessions: Session[]; onSave: (s: Ses
             }}
           />
         </div>
-        <button className="save" disabled={!stations.length} onClick={save}>
+        <button className="save" disabled={!count} onClick={save}>
           <span className="roundel" aria-hidden="true" />
           <span>{open > 0 ? `Save session, ${open} to check` : 'Save session'}</span>
           <ArrowIcon />
@@ -198,6 +259,13 @@ export function Log({ sessions, onSave }: { sessions: Session[]; onSave: (s: Ses
       </div>
     </>
   )
+}
+
+function savedSummary(s: Session): string {
+  const parts: string[] = []
+  if (s.stations.length) parts.push(`${s.stations.length} ${s.stations.length === 1 ? 'lift' : 'lifts'}`)
+  if (s.classes.length) parts.push(`${s.classes.length} ${s.classes.length === 1 ? 'class' : 'classes'}`)
+  return parts.join(' and ')
 }
 
 /* ------------------------------------------------------- one station */
@@ -212,7 +280,7 @@ function StationRow({
   onDone,
   onRemove,
 }: {
-  item: Item
+  item: LiftItem
   question: ReturnType<typeof openQuestion>
   dashed: boolean
   editing: Field | null
@@ -280,14 +348,135 @@ function StationRow({
   )
 }
 
+/* --------------------------------------------------------- one class */
+
+/** A class on the route: a long station, because it is a stretch of time and not a count of sets. */
+function ClassRow({
+  item,
+  dashed,
+  editing,
+  onEdit,
+  onPatch,
+  onDone,
+  onRemove,
+}: {
+  item: ClassItem
+  dashed: boolean
+  editing: boolean
+  onEdit: () => void
+  onPatch: (e: ClassEdit) => void
+  onDone: (typedName: string) => void
+  onRemove: () => void
+}) {
+  const c = item.shown
+  return (
+    <div className={`row stn klass${dashed ? ' dashed' : ''}`}>
+      <Rail kind={c.name ? 'class' : 'open'} />
+      {editing ? (
+        <ClassEditor block={c} onPatch={onPatch} onDone={onDone} onRemove={onRemove} />
+      ) : (
+        <div className="stnbody">
+          <div className="r1">
+            <h2>
+              <button className="tap" onClick={onEdit} aria-label={`${c.name}, change the class`}>
+                {c.name}
+              </button>
+            </h2>
+            <button className="tap" onClick={onEdit} aria-label={`${c.minutes} minutes, change the time`}>
+              <span className="kg">
+                {c.minutes}
+                <span>min</span>
+              </span>
+            </button>
+          </div>
+          <div className="r2">
+            <span className="unit">Class on the {LINE_NAME[c.line]} line</span>
+            {item.byHand && <span className="hand">{item.byHand === 'added' ? 'Added by hand' : 'Changed by hand'}</span>}
+            <button className="change" onClick={onEdit}>
+              Change
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function ClassEditor({
+  block: c,
+  onPatch,
+  onDone,
+  onRemove,
+}: {
+  block: ClassBlock
+  onPatch: (e: ClassEdit) => void
+  onDone: (typedName: string) => void
+  onRemove: () => void
+}) {
+  const [name, setName] = useState(c.name)
+  const box = useRef<HTMLFormElement>(null)
+
+  useEffect(() => {
+    box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [])
+
+  const commitName = () => {
+    if (name.trim() && name.trim().toLowerCase() !== c.name.toLowerCase()) onPatch({ name: name.trim() })
+  }
+
+  return (
+    <form
+      ref={box}
+      className="edit"
+      onSubmit={(e) => {
+        e.preventDefault()
+        commitName()
+        onDone(name.trim())
+      }}
+    >
+      <label className="namefield">
+        <span>Class</span>
+        <input
+          value={name}
+          placeholder="Which class?"
+          autoFocus={!c.name}
+          autoCapitalize="words"
+          autoComplete="off"
+          enterKeyHint="done"
+          onChange={(e) => setName(e.target.value)}
+          onBlur={commitName}
+        />
+      </label>
+
+      <div className="erow">
+        <span>Minutes</span>
+        <Stepper label="minutes" value={c.minutes} limits={LIMITS.minutes} onSet={(n) => onPatch({ minutes: n ?? 45 })} />
+      </div>
+
+      <div className="erow lineask">
+        <span>Line</span>
+        <LinePicker value={c.line} onPick={(line) => onPatch({ line })} />
+      </div>
+
+      <div className="efoot">
+        <button type="button" className="btn" onClick={onRemove}>
+          Remove
+        </button>
+        <button className="btn yes">Done</button>
+      </div>
+    </form>
+  )
+}
+
 /** The left gutter of a row: this row's piece of the route, and what sits on it. */
-function Rail({ kind, ticks = 0 }: { kind: 'origin' | 'pass' | 'station' | 'open' | 'none'; ticks?: number }) {
+function Rail({ kind, ticks = 0 }: { kind: 'origin' | 'pass' | 'station' | 'open' | 'class' | 'none'; ticks?: number }) {
   return (
     <div className="rail" aria-hidden="true">
       {kind !== 'none' && <span className="track" />}
       {kind === 'origin' && <span className="origin" />}
       {kind === 'station' && <span className="dot" />}
       {kind === 'open' && <span className="dot open" />}
+      {kind === 'class' && <span className="dot long" />}
       {ticks > 0 && (
         <span className="ticks">
           {Array.from({ length: Math.min(ticks, 8) }, (_, i) => (

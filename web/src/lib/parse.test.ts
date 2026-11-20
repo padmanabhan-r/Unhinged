@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readShorthand, sessionLine } from './parse'
+import { readLine, readShorthand, sessionLine } from './parse'
 
 describe('readShorthand', () => {
   it('reads sets, reps and weight for known lifts', () => {
@@ -38,5 +38,35 @@ describe('sessionLine', () => {
   it('picks the line with the most sets', () => {
     expect(sessionLine(readShorthand('bench 4x8 @60, curls 2x10 @12'))).toBe('push')
     expect(sessionLine(readShorthand('squat 5x5 @80, plank 1x60'))).toBe('legs')
+  })
+})
+
+describe('classes', () => {
+  const classes = (text: string) => readLine(text).flatMap((r) => (r.kind === 'class' ? [r.block] : []))
+
+  it('reads a class as a name and minutes, with no sets', () => {
+    expect(classes('pilates 50 min')).toMatchObject([{ name: 'Pilates', minutes: 50, line: 'core' }])
+    expect(classes('kettlebell class 45 mins')).toMatchObject([{ name: 'Kettlebells', minutes: 45 }])
+    expect(classes('hiit 30 minutes')).toMatchObject([{ name: 'HIIT', minutes: 30 }])
+  })
+  it('converts hours and ignores a distance', () => {
+    expect(classes('yoga 1 hr')).toMatchObject([{ name: 'Yoga', minutes: 60 }])
+    expect(classes('yoga 1.5 hours')).toMatchObject([{ minutes: 90 }])
+    expect(classes('ran 5k in 28 min')).toMatchObject([{ name: 'Run', minutes: 28, line: 'legs' }])
+  })
+  it('keeps a class it does not know, under the name typed', () => {
+    expect(classes('aerial hoop 60 min')).toMatchObject([{ name: 'Aerial hoop', minutes: 60 }])
+  })
+  it('keeps lifts and classes in the order they were written', () => {
+    const r = readLine('spin class 45min then crunches 3x20, bench 4x8 @60')
+    expect(r.map((x) => (x.kind === 'class' ? x.block.name : x.station.name))).toEqual(['Spin', 'Crunches', 'Bench press'])
+  })
+  it('does not turn a note or a rest into a class', () => {
+    expect(readLine('felt great today')).toEqual([])
+    expect(readLine('rest 2 min')).toEqual([])
+    expect(readLine('remind me to buy protein')).toEqual([])
+  })
+  it('gives a class-only session the line of its longest class', () => {
+    expect(sessionLine([], classes('yoga 30 min, ran 5k in 40 min'))).toBe('legs')
   })
 })

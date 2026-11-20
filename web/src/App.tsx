@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { fmtDate, fmtKg, fmtWork, LINE_NAME } from './lib/format'
+import { fmtDate, fmtKg, fmtMinutes, fmtWork, LINE_NAME } from './lib/format'
 import type { Session } from './lib/model'
 import { localStorageFor } from './lib/storage'
 import { useCollection } from './lib/useCollection'
@@ -58,6 +58,13 @@ function History({ sessions }: { sessions: Session[] }) {
                 <span>{st.name}</span>
                 <span>{fmtWork(st)}</span>
                 <span>{st.kg === null ? 'no weight' : `${fmtKg(st.kg)} kg`}</span>
+              </li>
+            ))}
+            {s.classes.map((c, i) => (
+              <li key={'c' + i}>
+                <span>{c.name}</span>
+                <span className="kind">class</span>
+                <span>{fmtMinutes(c.minutes)}</span>
               </li>
             ))}
           </ul>

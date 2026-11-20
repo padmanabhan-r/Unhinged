@@ -70,7 +70,7 @@ function localCollection<T extends { id: string }>(
 function tidySession(s: Session): Session {
   return {
     ...s,
-    classes: s.classes ?? [],
+    classes: (s.classes ?? []).map((c) => ({ ...c, line: c.line ?? 'core' })),
     readBy: s.readBy ?? 'rules',
     stations: s.stations.map((st: Station) => ({ ...st, reps: st.reps ?? null, seconds: st.seconds ?? null })),
   }
