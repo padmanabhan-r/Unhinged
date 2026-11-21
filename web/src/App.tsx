@@ -4,7 +4,7 @@ import { learn, loadLearned } from './lib/learned'
 import { planTomorrow } from './lib/ai'
 import { firebaseConfigured } from './lib/firebase'
 import { shouldPlan } from './lib/tomorrow'
-import type { Session, Suggestion } from './lib/model'
+import type { Report, Session, Suggestion } from './lib/model'
 import { isSampleSession, isSampleSuggestion, sampleSessions, sampleSuggestion } from './lib/sample'
 import { localStorageFor } from './lib/storage'
 import { useCollection } from './lib/useCollection'
@@ -37,6 +37,9 @@ export default function App() {
   const sessions = useCollection(storage.sessions)
   const suggestions = useCollection(storage.suggestions)
   const wide = useMedia(WIDE)
+
+  /** Keeps a flag on something a model wrote. */
+  const report = (r: Omit<Report, 'id' | 'at'>) => void storage.reports.put({ ...r, id: crypto.randomUUID(), at: new Date().toISOString() })
 
   // Tomorrow's session is written in the cloud while online, and stored so Today reads it with no signal.
   const writeTomorrow = (auto: boolean) => {
@@ -131,6 +134,7 @@ export default function App() {
             plan={plan ?? undefined}
             learned={learned}
             onLearn={(name, line) => setLearned((cur) => learn(localStorage, cur, name, line))}
+            onReport={report}
             onCancel={() => go(plan ? 'today' : 'history')}
             onSave={(s) => {
               void storage.sessions.put(s)
@@ -168,6 +172,7 @@ export default function App() {
           onPlan={firebaseConfigured ? () => writeTomorrow(false) : undefined}
           planning={planning}
           planError={planError}
+          onReport={report}
             onStart={(s) => {
               setRevise(null)
               setPlan(s)

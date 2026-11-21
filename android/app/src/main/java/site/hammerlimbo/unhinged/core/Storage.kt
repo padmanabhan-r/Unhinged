@@ -23,7 +23,7 @@ interface Records<T> {
 }
 
 /** Records that may be synced to the user's account. */
-class Storage(val sessions: Records<Session>, val suggestions: Records<Suggestion>)
+class Storage(val sessions: Records<Session>, val suggestions: Records<Suggestion>, val reports: Records<Report>)
 
 /** Records that stay on this device, whatever else is synced. */
 class PrivateStorage(val bodyNotes: Records<BodyNote>)
@@ -96,6 +96,7 @@ private class LocalRecords<T>(
 fun localStorage(store: TextStore) = Storage(
     sessions = LocalRecords(store, "sessions.v2", Session.serializer()) { it.id },
     suggestions = LocalRecords(store, "suggestions.v2", Suggestion.serializer()) { it.id },
+    reports = LocalRecords(store, "reports.v1", Report.serializer()) { it.id },
 )
 
 fun privateStorage(store: TextStore) = PrivateStorage(

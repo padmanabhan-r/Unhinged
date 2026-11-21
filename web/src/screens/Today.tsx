@@ -1,6 +1,7 @@
 import { fmtKg, fmtMinutes, fmtWork, LINE_NAME } from '../lib/format'
 import { isBodyweight } from '../lib/lifts'
-import type { Session, Suggestion } from '../lib/model'
+import type { Report, Session, Suggestion } from '../lib/model'
+import { ReportButton } from './ReportButton'
 import { todayView } from '../lib/today'
 import { Dials } from './Dials'
 import { ArrowIcon, Rail } from './Log'
@@ -23,6 +24,7 @@ export function Today({
   onPlan,
   planning,
   planError,
+  onReport,
 }: {
   suggestions: Suggestion[]
   sessions: Session[]
@@ -32,6 +34,8 @@ export function Today({
   onPlan?: () => void
   planning?: boolean
   planError?: string | null
+  /** Stores a flag on a suggested session. */
+  onReport?: (r: Omit<Report, 'id' | 'at'>) => void
 }) {
   const now = new Date()
   const view = todayView(suggestions, sessions, now)
@@ -103,6 +107,19 @@ export function Today({
               {SERVED[s.servedBy]}
               {s.servedBy !== 'sample' && `, ${fmtWhen(new Date(s.at))}`}
             </span>
+            {onReport && s.servedBy !== 'sample' && (
+              <ReportButton
+                onReport={(reason) =>
+                  onReport({
+                    kind: 'suggestion',
+                    reason,
+                    input: 'Counts from the last 28 days',
+                    output: [s.why, ...s.lifts.map((l) => `${l.name} ${fmtWork(l)}`), ...(s.activities ?? []).map((a) => `${a.name} ${a.minutes} min`)].join('; '),
+                    served: s.servedBy,
+                  })
+                }
+              />
+            )}
           </p>
         </div>
 

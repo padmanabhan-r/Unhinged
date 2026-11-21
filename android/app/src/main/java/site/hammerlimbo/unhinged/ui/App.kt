@@ -225,11 +225,11 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
             return@Column
         }
         when (state.tab) {
-            Tab.LOG -> key(state.log) { LogScreen(state.log, sessions, today, zone, onSave = state::save, onCancel = state::cancel, modifier = screen, learned = state.learned, onLearn = state::learn, reading = state.reading) }
+            Tab.LOG -> key(state.log) { LogScreen(state.log, sessions, today, zone, onSave = state::save, onCancel = state::cancel, modifier = screen, learned = state.learned, onLearn = state::learn, reading = state.reading, onReport = state.storage.reports::put) }
             Tab.TODAY -> TodayScreen(
                 suggestions, sessions, today, zone, onStart = state::start, onLog = { state.go(Tab.LOG) }, modifier = screen,
                 onPlan = if (state.reading?.available == true) ({ scope.launch { state.writeTomorrow(today, zone, auto = false) } }) else null,
-                planning = state.planning, planError = state.planError,
+                planning = state.planning, planError = state.planError, onReport = state.storage.reports::put,
             )
             Tab.HISTORY -> HistoryScreen(sessions, today, zone, state.status, onEdit = state::revise, onDelete = { state.storage.sessions.remove(it.id) }, onRestore = state.storage.sessions::put, modifier = screen)
             Tab.INSIGHTS -> InsightsScreen(sessions, today, zone, screen)

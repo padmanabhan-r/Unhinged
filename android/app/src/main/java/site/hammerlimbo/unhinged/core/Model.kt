@@ -139,3 +139,20 @@ data class BodyNote(
     val feel: String? = null,
     val readBy: ReadBy = ReadBy.MANUAL,
 )
+
+/** A flag on something a model wrote: a reading or a suggested session. */
+@Serializable
+data class Report(
+    val id: String,
+    val at: String,
+    /** "reading" or "suggestion". */
+    val kind: String,
+    /** "wrong" or "inappropriate". */
+    val reason: String,
+    /** What the model was given, with any body note already removed. */
+    val input: String,
+    /** What it answered, as shown. */
+    val output: String,
+    /** "on-device", "cloud" or "sample". */
+    val served: String,
+)

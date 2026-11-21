@@ -57,6 +57,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import site.hammerlimbo.unhinged.core.ClassBlock
+import site.hammerlimbo.unhinged.core.Report
+import site.hammerlimbo.unhinged.core.modelInput
+import java.util.UUID
 import site.hammerlimbo.unhinged.core.ClassEdit
 import site.hammerlimbo.unhinged.core.Edit
 import site.hammerlimbo.unhinged.core.Learned
@@ -94,6 +97,8 @@ fun LogScreen(
     onLearn: (String, Line) -> Unit = { _, _ -> },
     /** The model for the parts the rules cannot read, or null with no Firebase. */
     reading: ReadingModel? = null,
+    /** Stores a flag on something the model read: kind, reason, input, output, served. */
+    onReport: ((Report) -> Unit)? = null,
 ) {
     val lastWeight = remember(sessions) { lastWeightFrom(sessions) }
     val parts = remember(state.words, lastWeight, learned) { state.parts(lastWeight, learned) }
@@ -183,7 +188,7 @@ fun LogScreen(
                 val isEditing = state.editing?.first == item.key
                 key(item.key) {
                     when (item) {
-                        is SheetItem.Lift -> LiftRow(item, ink, dashed, if (isEditing) state.editing?.second else null, state)
+                        is SheetItem.Lift -> LiftRow(item, ink, dashed, if (isEditing) state.editing?.second else null, state, onReport)
                         is SheetItem.Class -> ClassRow(item, ink, dashed, isEditing, state, onLearn)
                     }
                 }
@@ -280,7 +285,7 @@ private fun AddButtons(modifier: Modifier, onLift: () -> Unit, onClass: () -> Un
 /* ------------------------------------------------------------ one lift */
 
 @Composable
-private fun LiftRow(item: SheetItem.Lift, ink: Color, dashed: Boolean, editing: Field?, state: LogState) {
+private fun LiftRow(item: SheetItem.Lift, ink: Color, dashed: Boolean, editing: Field?, state: LogState, onReport: ((Report) -> Unit)?) {
     val s = item.shown
     val q = if (editing != null) null else item.question
     val kgOpen = q == Question.KG_GUESS || q == Question.KG_MISSING
@@ -308,8 +313,15 @@ private fun LiftRow(item: SheetItem.Lift, ink: Color, dashed: Boolean, editing: 
                 Row(Modifier.height(30.dp), verticalAlignment = Alignment.CenterVertically) {
                     BasicText(fmtWork(s.sets, s.reps, s.seconds), Modifier.press(label = "${fmtWork(s.sets, s.reps, s.seconds)}, change sets and reps") { state.editing = item.key to Field.SETS }, style = Type.work)
                     HSpace(8.dp)
-                    if (item.byHand == null && item.served != null) ServedTag(item.served, Modifier.weight(1f))
-                    else Label(item.byHand?.label ?: if (s.seconds != null) "Sets × hold" else "Sets × reps", Modifier.weight(1f))
+                    if (item.byHand == null && item.served != null) {
+                        ServedTag(item.served)
+                        if (onReport != null) ReportControl({ reason ->
+                            onReport(Report(UUID.randomUUID().toString(), Instant.now().toString(), "reading", reason, modelInput(s.source),
+                                "${s.name} ${fmtWork(s.sets, s.reps, s.seconds)}${s.kg?.let { " ${fmtKg(it)} kg" } ?: ""}",
+                                if (item.served == Served.ON_DEVICE) "on-device" else "cloud"))
+                        })
+                        Box(Modifier.weight(1f))
+                    } else Label(item.byHand?.label ?: if (s.seconds != null) "Sets × hold" else "Sets × reps", Modifier.weight(1f))
                     TextAction("Change", Modifier.padding(end = 0.dp)) { state.editing = item.key to Field.NAME }
                 }
                 if (kgOpen) {

@@ -1,6 +1,6 @@
 import { findClass } from './classes'
 import { findLift, type Group, type Line } from './lifts'
-import type { BodyNote, Plan, Session, Station, Suggestion } from './model'
+import type { BodyNote, Plan, Report, Session, Station, Suggestion } from './model'
 import { sessionLine } from './parse'
 
 /**
@@ -22,6 +22,8 @@ export interface Storage {
   sessions: Collection<Session>
   plans: Collection<Plan>
   suggestions: Collection<Suggestion>
+  /** Flags on model answers, kept so they can be reviewed. */
+  reports: Collection<Report>
 }
 
 /** Records that stay on this device, whatever else is synced. */
@@ -93,6 +95,7 @@ export function localStorageFor(kv: KeyValue): Storage {
     sessions: localCollection<Session>(kv, 'unhinged.sessions.v1', tidySession),
     plans: localCollection<Plan>(kv, 'unhinged.plans.v1'),
     suggestions: localCollection<Suggestion>(kv, 'unhinged.suggestions.v1'),
+    reports: localCollection<Report>(kv, 'unhinged.reports.v1'),
   }
 }
 

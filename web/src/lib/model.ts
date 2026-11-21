@@ -94,3 +94,17 @@ export interface BodyNote {
   feel: string | null
   readBy: 'on-device' | 'manual'
 }
+
+/** A flag on something a model wrote: a reading or a suggested session. */
+export interface Report {
+  id: string
+  at: string
+  /** What was reported. */
+  kind: 'reading' | 'suggestion'
+  reason: 'wrong' | 'inappropriate'
+  /** What the model was given, with any body note already removed. */
+  input: string
+  /** What it answered, as shown. */
+  output: string
+  served: 'on-device' | 'cloud' | 'sample'
+}

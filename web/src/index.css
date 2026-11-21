@@ -2659,3 +2659,29 @@ button {
 .planbtn {
   margin-top: 16px;
 }
+
+/* ------------------------------------------------ report an answer */
+
+.change.report {
+  margin-left: 4px;
+}
+
+.reportpick {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.reported {
+  font-family: var(--cond);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--porcelain);
+}
+
+.source .change,
+.source .reported,
+.source .reportpick {
+  margin-left: auto;
+}

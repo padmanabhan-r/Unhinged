@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { fmtDate, fmtKg, fmtWork, LINE_NAME, LINES } from '../lib/format'
 import type { Learned } from '../lib/classes'
 import type { Line } from '../lib/lifts'
-import type { ClassBlock, Session, Station, Suggestion } from '../lib/model'
+import type { ClassBlock, Report, Session, Station, Suggestion } from '../lib/model'
+import { modelInput } from '../lib/modelReader'
+import { ReportButton } from './ReportButton'
 import { readWithModel, warmReader, type Served } from '../lib/ai'
 import { firebaseConfigured } from '../lib/firebase'
 import { STATE_TEXT, useReaderStatus } from '../lib/readerStatus'
@@ -64,6 +66,7 @@ export function Log({
   onCancel,
   learned = {},
   onLearn,
+  onReport,
 }: {
   sessions: Session[]
   onSave: (s: Session) => void
@@ -76,6 +79,8 @@ export function Log({
   learned?: Learned
   /** Called when the user says which line an unknown activity rides on, so it is not asked again. */
   onLearn?: (name: string, line: Line) => void
+  /** Stores a flag on something the model read. */
+  onReport?: (r: Omit<Report, 'id' | 'at'>) => void
 }) {
   const [words, setWords] = useState('')
   const [edits, setEdits] = useState<Record<string, Edit>>({})
@@ -317,6 +322,7 @@ export function Log({
                 patch(it.key, { removed: true })
                 setEditing(null)
               }}
+              onReport={onReport}
             />
           )
         })}
@@ -417,6 +423,7 @@ function StationRow({
   onPatch,
   onDone,
   onRemove,
+  onReport,
 }: {
   item: LiftItem
   question: ReturnType<typeof openQuestion>
@@ -426,6 +433,7 @@ function StationRow({
   onPatch: (e: Edit) => void
   onDone: (typedName: string) => void
   onRemove: () => void
+  onReport?: (r: Omit<Report, 'id' | 'at'>) => void
 }) {
   const s = item.shown
   const kgOpen = question === 'kg-guess' || question === 'kg-missing'
@@ -465,7 +473,16 @@ function StationRow({
             {item.byHand ? (
               <span className="hand">{item.byHand === 'added' ? 'Added by hand' : 'Changed by hand'}</span>
             ) : item.served ? (
-              <ServedTag served={item.served} />
+              <>
+                <ServedTag served={item.served} />
+                {onReport && (
+                  <ReportButton
+                    onReport={(reason) =>
+                      onReport({ kind: 'reading', reason, input: modelInput(s.source), output: `${s.name} ${fmtWork(s)}${s.kg !== null ? ` ${fmtKg(s.kg)} kg` : ''}`, served: item.served! })
+                    }
+                  />
+                )}
+              </>
             ) : (
               <span className="unit">{s.seconds !== null ? 'sets × hold' : 'sets × reps'}</span>
             )}

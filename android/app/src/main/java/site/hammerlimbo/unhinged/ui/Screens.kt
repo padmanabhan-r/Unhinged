@@ -41,6 +41,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import site.hammerlimbo.unhinged.core.Line
+import site.hammerlimbo.unhinged.core.Report
 import site.hammerlimbo.unhinged.core.ServedBy
 import site.hammerlimbo.unhinged.core.Session
 import site.hammerlimbo.unhinged.core.Suggestion
@@ -191,6 +192,8 @@ fun TodayScreen(
     onPlan: (() -> Unit)? = null,
     planning: Boolean = false,
     planError: String? = null,
+    /** Stores a flag on a suggested session. */
+    onReport: ((Report) -> Unit)? = null,
 ) {
     val view = remember(suggestions, sessions, today) { todayView(suggestions, sessions, today, zone) }
     val canPlan = onPlan != null && sessions.any { !it.sample }
@@ -212,7 +215,15 @@ fun TodayScreen(
                         Row(Modifier.padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(when (s.servedBy) { ServedBy.CLOUD -> Icons.cloud; ServedBy.ON_DEVICE -> Icons.phone; ServedBy.SAMPLE -> Icons.tag }, Ink.porcelain2, 16.dp, stroke = 2f)
                             HSpace(6.dp)
-                            Label(SERVED.getValue(s.servedBy) + if (s.servedBy == ServedBy.SAMPLE) "" else ", " + Instant.parse(s.at).atZone(zone).format(WHEN))
+                            Label(SERVED.getValue(s.servedBy) + if (s.servedBy == ServedBy.SAMPLE) "" else ", " + Instant.parse(s.at).atZone(zone).format(WHEN), Modifier.weight(1f, fill = false))
+                            if (onReport != null && s.servedBy != ServedBy.SAMPLE) {
+                                HSpace(4.dp)
+                                ReportControl({ reason ->
+                                    onReport(Report(java.util.UUID.randomUUID().toString(), Instant.now().toString(), "suggestion", reason, "Counts from the last 28 days",
+                                        (listOf(s.why) + s.lifts.map { "${it.name} ${fmtWork(it.sets, it.reps, it.seconds)}" } + s.activities.map { "${it.name} ${it.minutes} min" }).joinToString("; "),
+                                        if (s.servedBy == ServedBy.ON_DEVICE) "on-device" else "cloud"))
+                                })
+                            }
                         }
                     }
                     s.lifts.forEachIndexed { i, l ->
