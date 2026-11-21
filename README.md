@@ -7,11 +7,12 @@
 [![Open the web app](https://img.shields.io/badge/Open_the_web_app-unhinged--log.web.app-e23b2e?style=for-the-badge&labelColor=0b0e14)](https://unhinged-log.web.app)
 [![Devlog](https://img.shields.io/badge/Devlog-build_history-f4f1e8?style=for-the-badge&labelColor=0b0e14)](devlog.md)
 [![Product brief](https://img.shields.io/badge/Product_brief-what_it_is-e23b2e?style=for-the-badge&labelColor=0b0e14)](PRODUCT.md)
+[![Privacy](https://img.shields.io/badge/Privacy-what_leaves_the_device-1f9d55?style=for-the-badge&labelColor=0b0e14)](https://unhinged-log.web.app/privacy)
 
 ![Event](https://img.shields.io/badge/%23BuildHybridAI-2026-f2a900?style=flat-square&labelColor=0b0e14)
 ![Platforms](https://img.shields.io/badge/platforms-Web_%7C_Android-2f6bff?style=flat-square&labelColor=0b0e14)
 ![Status](https://img.shields.io/badge/status-in_development-f2a900?style=flat-square&labelColor=0b0e14)
-![Tests](https://img.shields.io/badge/tests-76_web_%7C_60_Android-1f9d55?style=flat-square&labelColor=0b0e14)
+![Tests](https://img.shields.io/badge/tests-99_web_%7C_76_Android-1f9d55?style=flat-square&labelColor=0b0e14)
 [![Live](https://img.shields.io/badge/live-unhinged--log.web.app-2f6bff?style=flat-square&labelColor=0b0e14)](https://unhinged-log.web.app)
 ![Licence](https://img.shields.io/badge/licence-Apache--2.0-f4f1e8?style=flat-square&labelColor=0b0e14)
 
@@ -51,8 +52,8 @@ counted, for you to check before anything is saved.
 
 It is being built for [#BuildHybridAI 2026](https://firebasehybridaihackathon.devpost.com/), where apps run
 generative AI on the device and fall back to the cloud through the Firebase AI Logic SDK. This repository holds the
-web app and the Android app as they stand today: everything below works without a model, and the model layer is
-the next part of the build.
+web app and the Android app as they stand today. Clean shorthand is read by plain code with no model; messier lines,
+and tomorrow's session, go through Firebase AI Logic, on the device where it can and in the cloud where it cannot.
 
 ## The problem
 
@@ -92,8 +93,15 @@ a notes app that cannot add anything up.
 | <img src="assets/screens/web-insights.jpg" alt="The Insights screen: this week's dials, then the Strength line with Push, Pull, Legs and Core as stations with set ticks and each muscle's sets listed beneath." /> | <img src="assets/screens/web-history.jpg" alt="The History screen: sessions grouped under Today, Yesterday and earlier dates, each with its line, the words as typed, its lifts and activities, and Change and Delete." /> |
 
 8. **Today holds the next session.** A suggested session is drawn as a planned route with the reason it was
-   chosen. One tap lays it on the same sheet to check and save as done. In this build the screen reads a stored
-   suggestion; writing it each evening is part of the model layer.
+   chosen. One tap lays it on the same sheet to check and save as done. It is written in the cloud from 5 pm, once a
+   day while online, or on request: the model sees only counts from the last four weeks (no words as typed, no
+   dates, nothing about the body), picks lifts, sets and reps or an activity, and each weight is filled in code from
+   your own history. It is stored, so it reads in the gym with no signal.
+9. **It always says where reading happens.** On the device, the device model still downloading, no device model,
+   offline, the free cloud allowance used up, or the cloud refusing the app: the Log screen says which, and what
+   still works. A line that cannot be read yet stays on the route until it can.
+10. **Anything a model wrote can be reported.** Every station the model read and every written session has a Report
+    control (Wrong or Inappropriate), kept with what the model was given and what it said.
 
 | A suggested session, ready to start | First launch |
 |---|---|
@@ -122,7 +130,7 @@ Measured on 20 November 2026.
 | Lines read correctly, rules then the model | **52 of 53** with the model on the device (Chrome), **51 of 53** with the model in the cloud; the rules alone read **39** | `shared/shorthand-cases.json`; device path in Chrome, cloud path with `npm run eval:cloud` |
 | Time for the model to read a line the rules could not | Median **about 2.4 s** on both paths (14 of the 53 lines need it) | Same runs |
 | Same reading on both platforms | Web and Android rules read exactly the same 39 lines | `shared/rules-passing.json`, checked by both test suites |
-| Unit tests | 76 pass on the web, 60 pass on Android | `npm test`; `./gradlew :app:testDebugUnitTest` |
+| Unit tests | 99 pass on the web, 76 pass on Android | `npm test`; `./gradlew :app:testDebugUnitTest` |
 | Cold start on a phone | 499 ms | OnePlus 11R, Android 16, release-speed build, `adb shell am start -W` |
 | Frame time on a phone at 120 Hz | 50th percentile 8 ms, 90th 16 ms, 99th 26 ms; 3.1% of 581 frames slow | Same phone and build, every screen with scrolling and typing, `adb shell dumpsys gfxinfo` |
 | One prompt through Firebase AI Logic | Chrome on a Mac, on the device: **587 ms**. Same prompt in the cloud (`gemini-3.5-flash-lite`): 2,285 ms on the Mac, 3,395 ms on a phone with no on-device model | The app's "Where the reading happens" check, on unhinged-log.web.app and the Android debug build |
@@ -136,13 +144,15 @@ typos the rules cannot place, and anything else, and its answer is checked in co
 |---|---|---|
 | Reader | Plain code, no model: `web/src/lib/parse.ts`, `android/.../core/Parse.kt` | Turns clean shorthand into lifts and timed activities as you type. The instant path, and the fallback when no model is available |
 | Model reader | Firebase AI Logic, PREFER_ON_DEVICE: the device's built-in model, else `gemini-3.5-flash-lite`; `web/src/lib/modelReader.ts`, `web/src/lib/ai.ts`, `android/.../core/ModelReader.kt`, `android/.../ai/ReadingModel.kt` | Reads the parts the rules cannot, as JSON in a fixed shape that code checks before use. A note about the body is removed before anything is sent |
+| Tomorrow's session | Firebase AI Logic, PREFER_IN_CLOUD, `gemini-3.5-flash-lite`; `web/src/lib/tomorrow.ts`, `android/.../core/Tomorrow.kt` | Counts the last 28 days in code, asks the model for tomorrow from those counts alone, checks its answer and fills weights from history. Measured: 3.4 s in the cloud |
+| Reader state | `web/src/lib/readerStatus.ts`, `android/.../core/ReaderStatus.kt` | Works out where reading can happen now from the device model, the connection and the last cloud answer |
 | Lift and activity tables | `web/src/lib/lifts.ts`, `classes.ts`; `core/Lifts.kt`, `Classes.kt` | Maps what people type to a lift, its part of the body and muscle, or an activity and its line |
 | Confirm sheet | `web/src/lib/sheet.ts`, `web/src/screens/Log.tsx`; `ui/LogState.kt`, `ui/LogScreen.kt` | Lays the user's changes over the reading, flags what still needs a glance, builds the session to save |
 | The week's numbers | `web/src/lib/insights.ts`; `core/Insights.kt` | Sets per muscle and part of the body, minutes and active days per line, days since, best lifts. Counted in code, never by a model |
 | Storage | `web/src/lib/storage.ts`; `core/Storage.kt` | Records behind an interface: the browser's storage on the web, files in the app's own storage on Android. Body notes have a separate private store |
 | Web app | React 19, TypeScript 7, Vite 8, Vitest | Phone and desktop layouts in `web/src/screens/` |
 | Android app | Kotlin 2.4, Jetpack Compose (BOM 2026.11.01), Android Gradle plugin 9.5.1, minimum API 26 | Screens in `android/app/src/main/java/site/hammerlimbo/unhinged/ui/`, drawn on a Canvas with no Material components |
-| Screen renders | Roborazzi on Robolectric | Renders every Android screen to an image during the unit tests, with no phone attached |
+| Screen renders | Roborazzi on Robolectric | Renders every Android screen to an image during the unit tests, with no phone attached; with `STORE_SHOTS=1`, the Google Play images at phone and tablet sizes |
 | Shared test set | `shared/shorthand-cases.json`, `shared/rules-passing.json` | 53 lines with what each should be read as, and the list both readers must pass |
 | Hosting | Firebase Hosting, `firebase.json` | Serves the web app at unhinged-log.web.app |
 | Continuous integration | GitHub Actions, `.github/workflows/ci.yml` | Lint, tests and build for the web; unit tests and a debug build for Android |
@@ -178,7 +188,12 @@ cd Unhinged/android
 ./gradlew :app:testDebugUnitTest   # unit tests, and screen renders into app/build/shots
 ./gradlew :app:assembleDebug       # the debug app, in app/build/outputs/apk/debug
 ./gradlew :app:assemblePerf        # the release-speed build used for frame timing
+./gradlew :app:bundleRelease       # the Play bundle; signed only where the upload key is present
 ```
+
+Release builds are signed with an upload key kept outside the repository, read from
+`~/.config/hammerlimbo/keys/unhinged-upload.properties` or the file `UNHINGED_SIGNING` points to. Without it the
+release build is left unsigned, so a fresh clone still builds.
 
 Both apps run fully without Firebase. To connect your own Firebase project, copy `web/.env.example` to
 `web/.env.local` and fill it in, and put your Android app's `google-services.json` in `android/app/`. Neither file
@@ -195,9 +210,14 @@ run, and is registered under App Check > Apps > Manage debug tokens. The release
 
 ## Status and limits
 
-Working end to end on both platforms, without a model: typed logging with live reading, the confirm sheet with
-editing by hand, timed activities, the four lines and their dials, History with change, delete and undo, Insights,
-Today from a stored suggestion, and first launch with sample data that is labelled and removed in one tap.
+Working on both platforms: typed logging read by rules and then by a model, the confirm sheet with editing by hand,
+timed activities, the four lines and their dials, History with change, delete and undo, Insights, tomorrow's session
+written in the cloud, the reader's state on the Log screen, reporting a model's answer, and first launch with sample
+data that is labelled and removed in one tap. The privacy policy is at
+[unhinged-log.web.app/privacy](https://unhinged-log.web.app/privacy).
+
+- The model reader, tomorrow's session and the reader states have been measured on the web. On Android they pass
+  their unit tests and have not yet been run on a phone.
 
 - A weight said relative to last time ("up 2.5 from last time") is not read yet; it can be fixed with a tap.
 - The model reader needs Chrome's built-in model or a supported phone for the on-device path; elsewhere it reads in
@@ -207,12 +227,11 @@ Today from a stored suggestion, and first launch with sample data that is labell
 
 ## Next steps
 
-- **Tomorrow's session.** Written in the cloud each evening from the last four weeks, stored so it reads in the
-  gym with no signal.
 - **Body notes.** Weight, niggles and how it felt, read on the device only and never sent anywhere.
 - **Voice and plan import.** Hold the mic and say it; import a plan from a photo or a PDF.
 - **Sync.** Sign in, and the same sessions on the web and the phone.
-- **Google Play.** A signed release, a privacy policy, and the store listing.
+- **Google Play.** The signed release, privacy policy and store images are ready; the listing is being set up.
+- **Reports collected.** Reports are kept on the device for now; sync will collect them.
 
 ## Repository
 
@@ -221,7 +240,7 @@ Today from a stored suggestion, and first launch with sample data that is labell
 | `web/` | The web app: React, TypeScript, Vite |
 | `android/` | The Android app: Kotlin, Jetpack Compose |
 | `shared/` | The test lines both platforms read, and the list each must pass |
-| `assets/` | Banner, screenshots and logos used in this README; `assets/src/banner.html` is the banner's source |
+| `assets/` | Banner, screenshots and logos used in this README; `assets/src/banner.html` is the banner's source; `assets/store/` holds the Play icon and feature graphic and their HTML |
 | `PRODUCT.md` | Who it is for, what it does, and the principles it is built on |
 | `devlog.md` | What was built each day, with decisions and measurements |
 | `firebase.json`, `.firebaserc` | Firebase Hosting and the project the CLI deploys to |
