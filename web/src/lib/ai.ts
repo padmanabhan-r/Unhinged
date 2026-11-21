@@ -8,6 +8,7 @@ import {
 } from 'firebase/ai'
 import type { Learned } from './classes'
 import { firebaseApp, startAppCheck } from './firebase'
+import { noteCloudResult } from './readerStatus'
 import { fromModel, modelInput, parseModelText, READING_SCHEMA, readingPrompt } from './modelReader'
 import type { Session, Suggestion } from './model'
 import { digest, PLAN_SCHEMA, planPrompt, toSuggestion, tomorrowOf } from './tomorrow'
@@ -139,8 +140,15 @@ export async function readWithModel(
   const m = workoutReader(mode)
   if (!m) throw new Error('Firebase is not configured')
   const t0 = performance.now()
-  const result = await m.generateContent(readingPrompt(modelInput(workout)))
+  let result
+  try {
+    result = await m.generateContent(readingPrompt(modelInput(workout)))
+  } catch (e) {
+    noteCloudResult(e)
+    throw e
+  }
   const ms = Math.round(performance.now() - t0)
+  if (result.response.inferenceSource !== InferenceSource.ON_DEVICE) noteCloudResult(null)
   const served: Served = result.response.inferenceSource === InferenceSource.ON_DEVICE ? 'on-device' : 'cloud'
   return { read: fromModel(parseModelText(result.response.text()), source, learned), served, ms }
 }
@@ -187,7 +195,14 @@ export async function planTomorrow(sessions: Session[], now = new Date()): Promi
   const m = plannerModel()
   if (!m) throw new Error('Firebase is not configured')
   const own = sessions.filter((s) => !s.sample)
-  const result = await m.generateContent(planPrompt(digest(own.length ? own : sessions, now)))
+  let result
+  try {
+    result = await m.generateContent(planPrompt(digest(own.length ? own : sessions, now)))
+  } catch (e) {
+    noteCloudResult(e)
+    throw e
+  }
+  noteCloudResult(null)
   const served = result.response.inferenceSource === InferenceSource.ON_DEVICE ? 'on-device' : 'cloud'
   return toSuggestion(parseModelText(result.response.text()), sessions, tomorrowOf(now), served, new Date())
 }

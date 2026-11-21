@@ -98,10 +98,11 @@ fun LogScreen(
     val lastWeight = remember(sessions) { lastWeightFrom(sessions) }
     val parts = remember(state.words, lastWeight, learned) { state.parts(lastWeight, learned) }
     val scope = rememberCoroutineScope()
+    val status = rememberReaderState(reading)
 
     // Parts the rules could not read go to the model once typing pauses. Each part is asked once.
-    LaunchedEffect(parts, reading) {
-        if (reading == null || !reading.available) return@LaunchedEffect
+    LaunchedEffect(parts, reading, status.modelCanRead) {
+        if (reading == null || !reading.available || !status.modelCanRead) return@LaunchedEffect
         val waiting = parts.filter { it.unread && state.model[it.workout] == null }
         if (waiting.isEmpty()) return@LaunchedEffect
         delay(MODEL_PAUSE_MS)
@@ -123,6 +124,8 @@ fun LogScreen(
     val servedBy = readWithServed.firstNotNullOfOrNull { it.second }
     val pending = parts.filter { it.unread && state.model[it.workout] == ModelState.Pending }
     val failed = parts.filter { it.unread && state.model[it.workout] == ModelState.Failed && it.read.isEmpty() }
+    // Parts that cannot be read until there is a signal or a phone model: kept, and said so.
+    val waitingForModel = if (status.modelCanRead) emptyList() else parts.filter { it.unread && it.read.isEmpty() && state.model[it.workout] == null }
     val items = state.itemsServed(readWithServed, learned)
     val line = activeLine(items)
     val ink = line?.ink ?: Ink.porcelain3
@@ -168,7 +171,7 @@ fun LogScreen(
                     Row(Modifier.padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.phone, Ink.porcelain2, 16.dp, stroke = 2f)
                         HSpace(6.dp)
-                        Label("Read on this device")
+                        Label(status.text)
                     }
                 }
             } else if (!starting && items.isNotEmpty()) {
@@ -192,6 +195,16 @@ fun LogScreen(
                         Column(Modifier.padding(bottom = 18.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
                             BasicText(p.source, style = Type.words.copy(color = Ink.porcelain2))
                             Breathing { Label("Reading", bright = true) }
+                        }
+                    }
+                }
+            }
+            for (p in waitingForModel) {
+                key("waiting" + p.workout) {
+                    RouteRow(ink, Stop.OPEN, dashed = true) {
+                        Column(Modifier.padding(bottom = 18.dp)) {
+                            BasicText(p.source, style = Type.words.copy(color = Ink.porcelain2))
+                            Label(if (status.name.startsWith("OFFLINE")) "Read when there is a signal, or add it by hand below." else "Can not be read right now. Add it by hand below.")
                         }
                     }
                 }

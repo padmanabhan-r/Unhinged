@@ -66,9 +66,15 @@ class ReadingModel(
     suspend fun read(workout: String, source: String, learned: site.hammerlimbo.unhinged.core.Learned = emptyMap()): ModelReading {
         val m = reader ?: error("Firebase is not configured in this build")
         val t0 = SystemClock.elapsedRealtime()
-        val r = m.generateContent(site.hammerlimbo.unhinged.core.readingPrompt(site.hammerlimbo.unhinged.core.modelInput(workout)))
+        val r = try {
+            m.generateContent(site.hammerlimbo.unhinged.core.readingPrompt(site.hammerlimbo.unhinged.core.modelInput(workout)))
+        } catch (e: Exception) {
+            site.hammerlimbo.unhinged.ui.CloudHealth.note(site.hammerlimbo.unhinged.core.cloudProblemOf(e))
+            throw e
+        }
         val ms = SystemClock.elapsedRealtime() - t0
         val served = if (r.inferenceSource == InferenceSource.ON_DEVICE) Served.ON_DEVICE else Served.CLOUD
+        if (served == Served.CLOUD) site.hammerlimbo.unhinged.ui.CloudHealth.note(null)
         return ModelReading(site.hammerlimbo.unhinged.core.fromModel(site.hammerlimbo.unhinged.core.parseModelText(r.text.orEmpty()), source, learned), served, ms)
     }
 
@@ -91,7 +97,13 @@ class ReadingModel(
     suspend fun planTomorrow(sessions: List<site.hammerlimbo.unhinged.core.Session>, today: java.time.LocalDate, zone: java.time.ZoneId): site.hammerlimbo.unhinged.core.Suggestion? {
         val m = planner ?: error("Firebase is not configured in this build")
         val own = sessions.filter { !it.sample }
-        val r = m.generateContent(site.hammerlimbo.unhinged.core.planPrompt(site.hammerlimbo.unhinged.core.digest(own.ifEmpty { sessions }, today, zone)))
+        val r = try {
+            m.generateContent(site.hammerlimbo.unhinged.core.planPrompt(site.hammerlimbo.unhinged.core.digest(own.ifEmpty { sessions }, today, zone)))
+        } catch (e: Exception) {
+            site.hammerlimbo.unhinged.ui.CloudHealth.note(site.hammerlimbo.unhinged.core.cloudProblemOf(e))
+            throw e
+        }
+        site.hammerlimbo.unhinged.ui.CloudHealth.note(null)
         val served = if (r.inferenceSource == InferenceSource.ON_DEVICE) site.hammerlimbo.unhinged.core.ServedBy.ON_DEVICE else site.hammerlimbo.unhinged.core.ServedBy.CLOUD
         return site.hammerlimbo.unhinged.core.toSuggestion(site.hammerlimbo.unhinged.core.parseModelText(r.text.orEmpty()), sessions, today.plusDays(1), served, java.time.Instant.now())
     }

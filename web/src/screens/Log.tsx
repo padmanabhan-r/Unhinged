@@ -5,6 +5,7 @@ import type { Line } from '../lib/lifts'
 import type { ClassBlock, Session, Station, Suggestion } from '../lib/model'
 import { readWithModel, warmReader, type Served } from '../lib/ai'
 import { firebaseConfigured } from '../lib/firebase'
+import { STATE_TEXT, useReaderStatus } from '../lib/readerStatus'
 import { readParts, sessionLine, type Read } from '../lib/parse'
 import {
   applyClassEdit,
@@ -88,10 +89,13 @@ export function Log({
   const lastWeight = useMemo(() => lastWeightFrom(sessions), [sessions])
   const parts = useMemo(() => readParts(words, lastWeight, learned), [words, lastWeight, learned])
   const [model, setModel] = useState<Record<string, ModelState>>({})
+  const status = useReaderStatus()
+  // With no way to read a messy line right now (offline with no device model, or the cloud refused), it waits.
+  const modelCanRead = !['offline-rules', 'quota-rules', 'blocked', 'rules'].includes(status.state)
 
   // Parts the rules could not read go to the model once typing pauses. Each part is asked once.
   useEffect(() => {
-    if (!firebaseConfigured) return
+    if (!firebaseConfigured || !modelCanRead) return
     const waiting = parts.filter((p) => p.unread && !model[p.workout])
     if (!waiting.length) return
     const t = setTimeout(() => {
@@ -103,7 +107,7 @@ export function Log({
       }
     }, MODEL_PAUSE_MS)
     return () => clearTimeout(t)
-  }, [parts, model, learned])
+  }, [parts, model, learned, modelCanRead])
 
   // The reading: the rules' for each part, or the model's where the rules could not read it.
   const read: Array<{ r: Read; served?: Served }> = parts.flatMap((p) => {
@@ -113,6 +117,8 @@ export function Log({
   })
   const pending = parts.filter((p) => p.unread && model[p.workout]?.state === 'pending')
   const failed = parts.filter((p) => p.unread && model[p.workout]?.state === 'failed' && !p.read.length)
+  // Parts that cannot be read until there is a signal or a device model: kept, and said so.
+  const waitingForModel = modelCanRead ? [] : parts.filter((p) => p.unread && !p.read.length && !model[p.workout])
   const servedBy = read.find((x) => x.served)?.served
 
   // The sheet: what was read from the words, then anything added by hand, minus anything removed.
@@ -230,7 +236,7 @@ export function Log({
             <div className="row tight">
               <Rail kind="pass" />
               <p className="source">
-                <PhoneIcon /> Read on this device
+                <PhoneIcon /> {STATE_TEXT[status.state]}
               </p>
             </div>
           </>
@@ -321,6 +327,15 @@ export function Log({
             <div className="stnbody reading" role="status">
               <p className="said">{p.source}</p>
               <span className="readingnow">Reading</span>
+            </div>
+          </div>
+        ))}
+        {waitingForModel.map((p) => (
+          <div className="row stn dashed" key={'waiting' + p.workout}>
+            <Rail kind="open" />
+            <div className="stnbody reading">
+              <p className="said">{p.source}</p>
+              <span className="unit">{status.online ? 'Can not be read right now. Add it by hand below.' : 'Read when there is a signal, or add it by hand below.'}</span>
             </div>
           </div>
         ))}
