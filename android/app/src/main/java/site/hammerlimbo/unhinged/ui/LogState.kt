@@ -8,7 +8,10 @@ import androidx.compose.runtime.setValue
 import site.hammerlimbo.unhinged.core.ClassBlock
 import site.hammerlimbo.unhinged.core.ClassEdit
 import site.hammerlimbo.unhinged.core.Edit
+import site.hammerlimbo.unhinged.ai.Served
 import site.hammerlimbo.unhinged.core.LastWeight
+import site.hammerlimbo.unhinged.core.Part
+import site.hammerlimbo.unhinged.core.readParts
 import site.hammerlimbo.unhinged.core.Learned
 import site.hammerlimbo.unhinged.core.Line
 import site.hammerlimbo.unhinged.core.Question
@@ -38,9 +41,17 @@ sealed interface SheetItem {
     val key: String
     val byHand: ByHand?
 
-    data class Lift(override val key: String, val shown: Station, val edit: Edit?, override val byHand: ByHand?, val question: Question?) : SheetItem
+    /** [served] is set when the model read this lift: which path answered. */
+    data class Lift(override val key: String, val shown: Station, val edit: Edit?, override val byHand: ByHand?, val question: Question?, val served: Served? = null) : SheetItem
     /** [asking]: the app does not know this activity, and is asking which line it rides on. */
-    data class Class(override val key: String, val shown: ClassBlock, val edit: ClassEdit?, override val byHand: ByHand?, val asking: Boolean) : SheetItem
+    data class Class(override val key: String, val shown: ClassBlock, val edit: ClassEdit?, override val byHand: ByHand?, val asking: Boolean, val served: Served? = null) : SheetItem
+}
+
+/** What the model made of one part of the words the rules could not read. */
+sealed interface ModelState {
+    data object Pending : ModelState
+    data class Done(val read: List<Read>, val served: Served) : ModelState
+    data object Failed : ModelState
 }
 
 /**
@@ -63,29 +74,43 @@ class LogState(
 
     fun read(lastWeight: LastWeight, learned: Learned = emptyMap()): List<Read> = readLine(words, lastWeight, learned)
 
-    fun items(read: List<Read>, learned: Learned = emptyMap()): List<SheetItem> {
+    /** What the model made of each part the rules could not read, by the part's workout text. */
+    val model = mutableStateMapOf<String, ModelState>()
+
+    fun parts(lastWeight: LastWeight, learned: Learned = emptyMap()): List<Part> = readParts(words, lastWeight, learned)
+
+    /** The reading: the rules' for each part, or the model's where the rules could not read it. */
+    fun reading(parts: List<Part>): List<Pair<Read, Served?>> = parts.flatMap { p ->
+        val m = if (p.unread) model[p.workout] else null
+        if (m is ModelState.Done) m.read.map { it to m.served } else p.read.map { it to null }
+    }
+
+    fun items(read: List<Read>, learned: Learned = emptyMap()): List<SheetItem> = itemsServed(read.map { it to null }, learned)
+
+    fun itemsServed(read: List<Pair<Read, Served?>>, learned: Learned = emptyMap()): List<SheetItem> {
         val out = mutableListOf<SheetItem>()
-        fun lift(key: String, from: Station, hand: Boolean) {
+        fun lift(key: String, from: Station, hand: Boolean, served: Served? = null) {
             val e = edits[key]
             if (e?.removed == true) return
             val shown = applyEdit(from, e)
             val by = if (hand) ByHand.ADDED else if (changedByHand(e)) ByHand.CHANGED else null
-            out += SheetItem.Lift(key, shown, e, by, if (shown.name.isNotEmpty()) openQuestion(shown, e) else null)
+            out += SheetItem.Lift(key, shown, e, by, if (shown.name.isNotEmpty()) openQuestion(shown, e) else null, served)
         }
-        fun cls(key: String, from: ClassBlock, hand: Boolean) {
+        fun cls(key: String, from: ClassBlock, hand: Boolean, served: Served? = null) {
             val e = classEdits[key]
             if (e?.removed == true) return
             val by = if (hand) ByHand.ADDED else if (classChangedByHand(e)) ByHand.CHANGED else null
             val shown = applyClassEdit(from, e, learned)
-            out += SheetItem.Class(key, shown, e, by, asking = shown.name.isNotEmpty() && shown.unsure)
+            out += SheetItem.Class(key, shown, e, by, asking = shown.name.isNotEmpty() && shown.unsure, served = served)
         }
         plan?.lifts?.forEachIndexed { i, l -> lift("plan#$i", l.toStation(), false) }
         revise?.stations?.forEachIndexed { i, s -> lift("saved-lift#$i", s, false) }
         revise?.classes?.forEachIndexed { i, c -> cls("saved-class#$i", c, false) }
-        read.forEachIndexed { i, r ->
+        read.forEachIndexed { i, (r, served) ->
+            val tag = served?.name ?: "rules"
             when (r) {
-                is Read.Lift -> lift("${r.station.source}#$i", r.station, false)
-                is Read.Class -> cls("${r.block.source}#$i", r.block, false)
+                is Read.Lift -> lift("${r.station.source}#$tag#$i", r.station, false, served)
+                is Read.Class -> cls("${r.block.source}#$tag#$i", r.block, false, served)
             }
         }
         for ((key, isClass) in added) if (isClass) cls(key, blankClass(), true) else lift(key, blankStation(), true)
@@ -115,7 +140,7 @@ class LogState(
     }
 
     /** The session as it would be saved now, or null when there is nothing on the sheet yet. */
-    fun build(items: List<SheetItem>, hadReading: Boolean, now: Instant = Instant.now()): Session? {
+    fun build(items: List<SheetItem>, hadReading: Boolean, now: Instant = Instant.now(), servedBy: Served? = null): Session? {
         val stations = items.filterIsInstance<SheetItem.Lift>().map { it.shown }.filter { it.name.isNotEmpty() }
         val classes = items.filterIsInstance<SheetItem.Class>().map { it.shown }.filter { it.name.isNotEmpty() }
         if (stations.isEmpty() && classes.isEmpty()) return null
@@ -127,14 +152,20 @@ class LogState(
             line = line, stations = stations, classes = classes,
         ) ?: Session(
             id = UUID.randomUUID().toString(), at = now.toString(), words = typed, line = line,
-            stations = stations, classes = classes, readBy = if (hadReading) ReadBy.RULES else ReadBy.MANUAL,
+            stations = stations, classes = classes,
+            readBy = when {
+                servedBy == Served.ON_DEVICE -> ReadBy.ON_DEVICE
+                servedBy == Served.CLOUD -> ReadBy.CLOUD
+                hadReading -> ReadBy.RULES
+                else -> ReadBy.MANUAL
+            },
         )
     }
 
     fun clearAfterSave(session: Session) {
         saved = session
         words = ""
-        edits.clear(); classEdits.clear(); added.clear()
+        edits.clear(); classEdits.clear(); added.clear(); model.clear()
         editing = null
     }
 }

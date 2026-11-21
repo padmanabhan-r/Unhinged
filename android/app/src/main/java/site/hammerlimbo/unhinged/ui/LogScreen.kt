@@ -22,6 +22,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import site.hammerlimbo.unhinged.ai.ReadingModel
+import site.hammerlimbo.unhinged.ai.Served
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +37,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.focus.FocusRequester
@@ -82,17 +92,45 @@ fun LogScreen(
     learned: Learned = emptyMap(),
     /** Called when the user says which line an unknown activity rides on, so it is not asked again. */
     onLearn: (String, Line) -> Unit = { _, _ -> },
+    /** The model for the parts the rules cannot read, or null with no Firebase. */
+    reading: ReadingModel? = null,
 ) {
     val lastWeight = remember(sessions) { lastWeightFrom(sessions) }
-    val read = remember(state.words, lastWeight, learned) { state.read(lastWeight, learned) }
-    val items = state.items(read, learned)
+    val parts = remember(state.words, lastWeight, learned) { state.parts(lastWeight, learned) }
+    val scope = rememberCoroutineScope()
+
+    // Parts the rules could not read go to the model once typing pauses. Each part is asked once.
+    LaunchedEffect(parts, reading) {
+        if (reading == null || !reading.available) return@LaunchedEffect
+        val waiting = parts.filter { it.unread && state.model[it.workout] == null }
+        if (waiting.isEmpty()) return@LaunchedEffect
+        delay(MODEL_PAUSE_MS)
+        for (p in waiting) {
+            state.model[p.workout] = ModelState.Pending
+            scope.launch {
+                state.model[p.workout] = try {
+                    val r = reading.read(p.workout, p.source, learned)
+                    r.read?.let { ModelState.Done(it, r.served) } ?: ModelState.Failed
+                } catch (_: Exception) {
+                    ModelState.Failed
+                }
+            }
+        }
+    }
+
+    val readWithServed = state.reading(parts)
+    val read = readWithServed.map { it.first }
+    val servedBy = readWithServed.firstNotNullOfOrNull { it.second }
+    val pending = parts.filter { it.unread && state.model[it.workout] == ModelState.Pending }
+    val failed = parts.filter { it.unread && state.model[it.workout] == ModelState.Failed && it.read.isEmpty() }
+    val items = state.itemsServed(readWithServed, learned)
     val line = activeLine(items)
     val ink = line?.ink ?: Ink.porcelain3
     // What still needs a glance: a weight on a lift, or the line of an activity the app does not know.
     fun isOpen(it: SheetItem) = (it is SheetItem.Lift && it.question != null) || (it is SheetItem.Class && it.asking)
     val open = items.count(::isOpen)
     val firstOpen = items.indexOfFirst(::isOpen)
-    val session = state.build(items, read.isNotEmpty())
+    val session = state.build(items, read.isNotEmpty(), servedBy = servedBy)
     val starting = state.revise != null || state.plan != null
 
     Column(modifier) {
@@ -118,7 +156,7 @@ fun LogScreen(
             }
             if (state.plan != null) StartPlate(ink, "Suggested session", "Change anything that went differently, then save.", italic = false, onCancel)
 
-            if (read.isNotEmpty()) {
+            if (parts.isNotEmpty()) {
                 RouteRow(ink, if (starting) Stop.PASS else Stop.ORIGIN) {
                     Column(Modifier.padding(bottom = 12.dp).fillMaxWidth().card().padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 12.dp)) {
                         Label(if (starting) "You added" else "You typed")
@@ -130,7 +168,7 @@ fun LogScreen(
                     Row(Modifier.padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.phone, Ink.porcelain2, 16.dp, stroke = 2f)
                         HSpace(6.dp)
-                        Label("Read on this phone")
+                        Label("Read on this device")
                     }
                 }
             } else if (!starting && items.isNotEmpty()) {
@@ -144,6 +182,27 @@ fun LogScreen(
                     when (item) {
                         is SheetItem.Lift -> LiftRow(item, ink, dashed, if (isEditing) state.editing?.second else null, state)
                         is SheetItem.Class -> ClassRow(item, ink, dashed, isEditing, state, onLearn)
+                    }
+                }
+            }
+
+            for (p in pending) {
+                key("pending" + p.workout) {
+                    RouteRow(ink, Stop.OPEN, dashed = true) {
+                        Column(Modifier.padding(bottom = 18.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
+                            BasicText(p.source, style = Type.words.copy(color = Ink.porcelain2))
+                            Breathing { Label("Reading", bright = true) }
+                        }
+                    }
+                }
+            }
+            for (p in failed) {
+                key("failed" + p.workout) {
+                    RouteRow(ink, Stop.OPEN, dashed = true) {
+                        Column(Modifier.padding(bottom = 18.dp)) {
+                            BasicText(p.source, style = Type.words.copy(color = Ink.porcelain2))
+                            Label("Could not read this. Add it by hand below.")
+                        }
                     }
                 }
             }
@@ -236,7 +295,8 @@ private fun LiftRow(item: SheetItem.Lift, ink: Color, dashed: Boolean, editing: 
                 Row(Modifier.height(30.dp), verticalAlignment = Alignment.CenterVertically) {
                     BasicText(fmtWork(s.sets, s.reps, s.seconds), Modifier.press(label = "${fmtWork(s.sets, s.reps, s.seconds)}, change sets and reps") { state.editing = item.key to Field.SETS }, style = Type.work)
                     HSpace(8.dp)
-                    Label(item.byHand?.label ?: if (s.seconds != null) "Sets × hold" else "Sets × reps", Modifier.weight(1f))
+                    if (item.byHand == null && item.served != null) ServedTag(item.served, Modifier.weight(1f))
+                    else Label(item.byHand?.label ?: if (s.seconds != null) "Sets × hold" else "Sets × reps", Modifier.weight(1f))
                     TextAction("Change", Modifier.padding(end = 0.dp)) { state.editing = item.key to Field.NAME }
                 }
                 if (kgOpen) {
@@ -454,7 +514,8 @@ private fun ClassRow(item: SheetItem.Class, ink: Color, dashed: Boolean, editing
                     }, Modifier.press(label = "${c.minutes} minutes, change the time") { state.editing = item.key to Field.NAME }, style = Type.kg)
                 }
                 Row(Modifier.height(30.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Label(item.byHand?.label ?: if (asking) "New to the app" else "${c.line.label} line", Modifier.weight(1f))
+                    if (item.byHand == null && item.served != null && !asking) ServedTag(item.served, Modifier.weight(1f))
+                    else Label(item.byHand?.label ?: if (asking) "New to the app" else "${c.line.label} line", Modifier.weight(1f))
                     TextAction("Change") { state.editing = item.key to Field.NAME }
                 }
                 if (asking) {
@@ -517,3 +578,25 @@ fun WordsField(value: String, placeholder: String, onChange: (String) -> Unit) {
 
 /** A hairline along the top edge, separating the dock and the navigation from the screen. */
 fun Modifier.topRule(): Modifier = this.drawBehind { drawRect(Ink.rule, size = Size(size.width, 1.dp.toPx())) }
+
+/** How long typing must pause before an unread part is sent to the model. */
+private const val MODEL_PAUSE_MS = 650L
+
+/** Which path read a station the rules could not: shown on the station itself. */
+@Composable
+private fun ServedTag(served: Served, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(7.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (served == Served.ON_DEVICE) Ink.mobility else Ink.cardio))
+        HSpace(6.dp)
+        Label(if (served == Served.ON_DEVICE) "Read on this phone" else "Read in the cloud")
+    }
+}
+
+/** Fades its content in and out while something is in progress. */
+@Composable
+private fun Breathing(content: @Composable () -> Unit) {
+    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "breathe")
+    val a by t.animateFloat(1f, 0.45f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(600), androidx.compose.animation.core.RepeatMode.Reverse), label = "alpha")
+    Box(Modifier.graphicsLayer { alpha = a }) { content() }
+}
+

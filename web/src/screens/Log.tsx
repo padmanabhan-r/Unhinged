@@ -3,7 +3,9 @@ import { fmtDate, fmtKg, fmtWork, LINE_NAME, LINES } from '../lib/format'
 import type { Learned } from '../lib/classes'
 import type { Line } from '../lib/lifts'
 import type { ClassBlock, Session, Station, Suggestion } from '../lib/model'
-import { readLine, sessionLine } from '../lib/parse'
+import { readWithModel, warmReader, type Served } from '../lib/ai'
+import { firebaseConfigured } from '../lib/firebase'
+import { readParts, sessionLine, type Read } from '../lib/parse'
 import {
   applyClassEdit,
   applyEdit,
@@ -32,6 +34,8 @@ interface LiftItem {
   shown: Station
   edit: Edit | undefined
   byHand: ByHand
+  /** Set when the model read this lift: which path answered. */
+  served?: Served
 }
 
 interface ClassItem {
@@ -40,7 +44,14 @@ interface ClassItem {
   shown: ClassBlock
   edit: ClassEdit | undefined
   byHand: ByHand
+  served?: Served
 }
+
+/** What the model made of one part of the words the rules could not read. */
+type ModelState = { state: 'pending' } | { state: 'done'; read: Read[]; served: Served } | { state: 'failed' }
+
+/** How long typing must pause before an unread part is sent to the model. */
+const MODEL_PAUSE_MS = 650
 
 type Item = LiftItem | ClassItem
 
@@ -75,26 +86,53 @@ export function Log({
   const nextId = useRef(0)
 
   const lastWeight = useMemo(() => lastWeightFrom(sessions), [sessions])
-  const read = useMemo(() => readLine(words, lastWeight, learned), [words, lastWeight, learned])
+  const parts = useMemo(() => readParts(words, lastWeight, learned), [words, lastWeight, learned])
+  const [model, setModel] = useState<Record<string, ModelState>>({})
+
+  // Parts the rules could not read go to the model once typing pauses. Each part is asked once.
+  useEffect(() => {
+    if (!firebaseConfigured) return
+    const waiting = parts.filter((p) => p.unread && !model[p.workout])
+    if (!waiting.length) return
+    const t = setTimeout(() => {
+      for (const p of waiting) {
+        setModel((m) => ({ ...m, [p.workout]: { state: 'pending' } }))
+        readWithModel(p.workout, p.source, learned)
+          .then((r) => setModel((m) => ({ ...m, [p.workout]: r.read ? { state: 'done', read: r.read, served: r.served } : { state: 'failed' } })))
+          .catch(() => setModel((m) => ({ ...m, [p.workout]: { state: 'failed' } })))
+      }
+    }, MODEL_PAUSE_MS)
+    return () => clearTimeout(t)
+  }, [parts, model, learned])
+
+  // The reading: the rules' for each part, or the model's where the rules could not read it.
+  const read: Array<{ r: Read; served?: Served }> = parts.flatMap((p) => {
+    const m = p.unread ? model[p.workout] : undefined
+    if (m?.state === 'done') return m.read.map((r) => ({ r, served: m.served }))
+    return p.read.map((r) => ({ r }))
+  })
+  const pending = parts.filter((p) => p.unread && model[p.workout]?.state === 'pending')
+  const failed = parts.filter((p) => p.unread && model[p.workout]?.state === 'failed' && !p.read.length)
+  const servedBy = read.find((x) => x.served)?.served
 
   // The sheet: what was read from the words, then anything added by hand, minus anything removed.
   const items: Item[] = []
-  const pushLift = (key: string, from: Station, hand: boolean) => {
+  const pushLift = (key: string, from: Station, hand: boolean, served?: Served) => {
     const edit = edits[key]
     if (edit?.removed) return
-    items.push({ kind: 'lift', key, shown: applyEdit(from, edit), edit, byHand: hand ? 'added' : changedByHand(edit) ? 'changed' : null })
+    items.push({ kind: 'lift', key, shown: applyEdit(from, edit), edit, byHand: hand ? 'added' : changedByHand(edit) ? 'changed' : null, served })
   }
-  const pushClass = (key: string, from: ClassBlock, hand: boolean) => {
+  const pushClass = (key: string, from: ClassBlock, hand: boolean, served?: Served) => {
     const edit = classEdits[key]
     if (edit?.removed) return
-    items.push({ kind: 'class', key, shown: applyClassEdit(from, edit, learned), edit, byHand: hand ? 'added' : classChangedByHand(edit) ? 'changed' : null })
+    items.push({ kind: 'class', key, shown: applyClassEdit(from, edit, learned), edit, byHand: hand ? 'added' : classChangedByHand(edit) ? 'changed' : null, served })
   }
   plan?.lifts.forEach((l, i) => pushLift(`plan#${i}`, toStation(l), false))
   revise?.stations.forEach((st, i) => pushLift(`saved-lift#${i}`, st, false))
   revise?.classes.forEach((c, i) => pushClass(`saved-class#${i}`, c, false))
-  read.forEach((r, i) => {
-    if (r.kind === 'lift') pushLift(`${r.station.source}#${i}`, r.station, false)
-    else pushClass(`${r.block.source}#${i}`, r.block, false)
+  read.forEach(({ r, served }, i) => {
+    if (r.kind === 'lift') pushLift(`${r.station.source}#${served ?? 'rules'}#${i}`, r.station, false, served)
+    else pushClass(`${r.block.source}#${served ?? 'rules'}#${i}`, r.block, false, served)
   })
   for (const a of added) {
     if (a.kind === 'lift') pushLift(a.key, blankStation(), true)
@@ -143,7 +181,7 @@ export function Log({
           line,
           stations,
           classes,
-          readBy: read.length ? 'rules' : 'manual',
+          readBy: servedBy ?? (read.length ? 'rules' : 'manual'),
         }
     onSave(s)
     setSaved(s)
@@ -180,7 +218,7 @@ export function Log({
           </div>
         )}
 
-        {read.length > 0 && (
+        {parts.length > 0 && (
           <>
             <div className="row">
               <Rail kind={revise || plan ? 'pass' : 'origin'} />
@@ -192,7 +230,7 @@ export function Log({
             <div className="row tight">
               <Rail kind="pass" />
               <p className="source">
-                <PhoneIcon /> Read on this phone
+                <PhoneIcon /> Read on this device
               </p>
             </div>
           </>
@@ -224,7 +262,7 @@ export function Log({
           </div>
         )}
 
-        {!revise && !plan && read.length === 0 && items.length > 0 && (
+        {!revise && !plan && parts.length === 0 && items.length > 0 && (
           <div className="row tight">
             <Rail kind="origin" />
             <p className="source byhand">Entered by hand</p>
@@ -277,6 +315,25 @@ export function Log({
           )
         })}
 
+        {pending.map((p) => (
+          <div className="row stn dashed" key={'pending' + p.workout}>
+            <Rail kind="open" />
+            <div className="stnbody reading" role="status">
+              <p className="said">{p.source}</p>
+              <span className="readingnow">Reading</span>
+            </div>
+          </div>
+        ))}
+        {failed.map((p) => (
+          <div className="row stn dashed" key={'failed' + p.workout}>
+            <Rail kind="open" />
+            <div className="stnbody reading">
+              <p className="said">{p.source}</p>
+              <span className="unit">Could not read this. Add it by hand below.</span>
+            </div>
+          </div>
+        ))}
+
         <div className={`row tail${firstOpen !== -1 ? ' dashed' : ''}${items.length ? '' : ' bare'}`}>
           <Rail kind={items.length ? 'pass' : 'none'} />
           <div className="adds">
@@ -300,6 +357,8 @@ export function Log({
             placeholder={revise || plan ? 'Add to this session' : 'Say what you did'}
             aria-label="Say what you did"
             autoFocus
+            onPointerDown={warmReader}
+            onKeyDownCapture={warmReader}
             onChange={(e) => {
               setWords(e.target.value)
               setSaved(null)
@@ -390,6 +449,8 @@ function StationRow({
             </button>
             {item.byHand ? (
               <span className="hand">{item.byHand === 'added' ? 'Added by hand' : 'Changed by hand'}</span>
+            ) : item.served ? (
+              <ServedTag served={item.served} />
             ) : (
               <span className="unit">{s.seconds !== null ? 'sets × hold' : 'sets × reps'}</span>
             )}
@@ -458,9 +519,13 @@ function ClassRow({
             </button>
           </div>
           <div className="r2">
-            <span className="unit">
-              {item.byHand === 'added' ? 'Added by hand' : item.byHand === 'changed' ? 'Changed by hand' : asking ? 'New to the app' : `${LINE_NAME[c.line]} line`}
-            </span>
+            {item.served && !item.byHand && !asking ? (
+              <ServedTag served={item.served} />
+            ) : (
+              <span className="unit">
+                {item.byHand === 'added' ? 'Added by hand' : item.byHand === 'changed' ? 'Changed by hand' : asking ? 'New to the app' : `${LINE_NAME[c.line]} line`}
+              </span>
+            )}
             <button className="change" onClick={onEdit}>
               Change
             </button>
@@ -835,3 +900,9 @@ const MinusIcon = () => (
     <path d="M3 9h12" />
   </svg>
 )
+
+/** Which path read a station the rules could not: shown on the station itself. */
+function ServedTag({ served }: { served: Served }) {
+  return <span className={`servedtag ${served}`}>{served === 'on-device' ? 'Read on this device' : 'Read in the cloud'}</span>
+}
+

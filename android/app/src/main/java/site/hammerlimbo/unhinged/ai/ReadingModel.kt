@@ -28,6 +28,9 @@ enum class DeviceStatus { AVAILABLE, DOWNLOADABLE, DOWNLOADING, UNAVAILABLE, NO_
 
 data class Answer(val text: String, val served: Served, val ms: Long)
 
+/** What the model read from one part of a line, which path answered, and how long it took. */
+data class ModelReading(val read: List<site.hammerlimbo.unhinged.core.Read>?, val served: Served, val ms: Long)
+
 /**
  * One model for short reading jobs: on the phone when it can, in the cloud when it cannot.
  * The on-device model never downloads by itself on Android; [prepare] starts it.
@@ -37,6 +40,41 @@ class ReadingModel(
     /** Ask for the newest on-device model (PREVIEW) instead of the stable one most supported phones have. */
     private val preview: Boolean = false,
 ) {
+    /** The model that reads workouts, asked to answer in JSON. */
+    @OptIn(PublicPreviewAPI::class)
+    private val reader: GenerativeModel? by lazy {
+        if (FirebaseApp.getApps(context).isEmpty()) return@lazy null
+        Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
+            modelName = CLOUD_MODEL,
+            generationConfig = generationConfig {
+                maxOutputTokens = 400
+                responseMimeType = "application/json"
+            },
+            onDeviceConfig = OnDeviceConfig(
+                mode = InferenceMode.PREFER_ON_DEVICE,
+                maxOutputTokens = 256,
+                modelOption = if (preview) OnDeviceModelOption.PREVIEW else OnDeviceModelOption.STABLE,
+            ),
+        )
+    }
+
+    /**
+     * Reads one part of a line that the rules could not. Body notes are removed before anything is sent,
+     * because the answer may come from the cloud. Null readings when the model's answer does not fit.
+     */
+    @OptIn(PublicPreviewAPI::class)
+    suspend fun read(workout: String, source: String, learned: site.hammerlimbo.unhinged.core.Learned = emptyMap()): ModelReading {
+        val m = reader ?: error("Firebase is not configured in this build")
+        val t0 = SystemClock.elapsedRealtime()
+        val r = m.generateContent(site.hammerlimbo.unhinged.core.readingPrompt(site.hammerlimbo.unhinged.core.modelInput(workout)))
+        val ms = SystemClock.elapsedRealtime() - t0
+        val served = if (r.inferenceSource == InferenceSource.ON_DEVICE) Served.ON_DEVICE else Served.CLOUD
+        return ModelReading(site.hammerlimbo.unhinged.core.fromModel(site.hammerlimbo.unhinged.core.parseModelText(r.text.orEmpty()), source, learned), served, ms)
+    }
+
+    /** Whether Firebase is set up in this build, so the model can be asked at all. */
+    val available: Boolean get() = FirebaseApp.getApps(context).isNotEmpty()
+
     @OptIn(PublicPreviewAPI::class)
     private val model: GenerativeModel? by lazy {
         if (FirebaseApp.getApps(context).isEmpty()) return@lazy null

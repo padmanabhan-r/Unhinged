@@ -142,3 +142,17 @@ export async function readWithModel(
   const served: Served = result.response.inferenceSource === InferenceSource.ON_DEVICE ? 'on-device' : 'cloud'
   return { read: fromModel(parseModelText(result.response.text()), source, learned), served, ms }
 }
+
+let warmed = false
+
+/**
+ * Starts the on-device workout reader so the first answer is not slowed by loading the model. Called
+ * from a tap or key press (Chrome requires one), and only when the model is already downloaded.
+ */
+export function warmReader(): void {
+  if (warmed || !firebaseApp()) return
+  warmed = true
+  void deviceStatus().then((s) => {
+    if (s === 'available') void workoutReader()?.initializeDeviceModel().catch(() => undefined)
+  })
+}

@@ -68,19 +68,22 @@ a notes app that cannot add anything up.
 2. **It lands on one of four lines.** Strength, Cardio, Sport and Mobility cover everything you might do. Strength
    counts sets; the other three count minutes. A planned session, a random workout and a random game all end up in
    the same place.
-3. **Guesses are shown, never hidden.** A weight you did not type is filled from last time and drawn dashed until
+3. **Messy lines go to a model.** The rules read clean shorthand instantly. Anything they cannot place, such as
+   "four sets of eight on bench at sixty", a typo, or a different weight on each set, goes to a model through Firebase
+   AI Logic: on the device where it can run, in the cloud where it cannot. Each station it read says which.
+4. **Guesses are shown, never hidden.** A weight you did not type is filled from last time and drawn dashed until
    you confirm it. An activity the app has not seen asks once which line it is on, then remembers.
-4. **Fix anything with a tap.** Tap a name, a weight or the sets and the station opens into an editor in place.
+5. **Fix anything with a tap.** Tap a name, a weight or the sets and the station opens into an editor in place.
    You can add or remove a lift or an activity by hand, so nothing depends on the reader getting it right.
 
 | Typed, read and waiting for one check | A station opened for fixing |
 |---|---|
 | <img src="assets/screens/web-log.jpg" alt="The Log screen: four dials for the week, then an amber route with Bench press 60 kg, Lateral raise with a guessed 8 kg waiting to be confirmed, and an hour of badminton as a long station." /> | <img src="assets/screens/web-editor.jpg" alt="The same screen with the Bench press station opened into an editor: lift name, steppers for sets, reps and weight, and Remove and Done buttons." /> |
 
-5. **The dials are the week.** One ring per line. The number is what you did on that line; the ring fills by how
+6. **The dials are the week.** One ring per line. The number is what you did on that line; the ring fills by how
    many of the seven days it was active. It is a fraction of the week, not progress toward a target someone else
    set.
-6. **Insights is the same four lines, opened up.** Strength carries push, pull, legs and core as stations, with
+7. **Insights is the same four lines, opened up.** Strength carries push, pull, legs and core as stations, with
    each muscle's sets and how long since it was trained. Cardio, Sport and Mobility carry whatever you did on them.
    Below that, the best logged set of every lift.
 
@@ -88,7 +91,7 @@ a notes app that cannot add anything up.
 |---|---|
 | <img src="assets/screens/web-insights.jpg" alt="The Insights screen: this week's dials, then the Strength line with Push, Pull, Legs and Core as stations with set ticks and each muscle's sets listed beneath." /> | <img src="assets/screens/web-history.jpg" alt="The History screen: sessions grouped under Today, Yesterday and earlier dates, each with its line, the words as typed, its lifts and activities, and Change and Delete." /> |
 
-7. **Today holds the next session.** A suggested session is drawn as a planned route with the reason it was
+8. **Today holds the next session.** A suggested session is drawn as a planned route with the reason it was
    chosen. One tap lays it on the same sheet to check and save as done. In this build the screen reads a stored
    suggestion; writing it each evening is part of the model layer.
 
@@ -116,21 +119,23 @@ Measured on 20 November 2026.
 
 | What | Result | How it was measured |
 |---|---|---|
-| Lines read correctly by the rule-based reader | **25 of 53**: every clean line (11 of 11), 9 of 10 timed activities, none of the typos, spoken phrasing or per-set weights | `npm test` in `web/` against `shared/shorthand-cases.json` |
-| Same reading on both platforms | Web and Android read exactly the same 25 lines | `shared/rules-passing.json`, checked by both test suites |
+| Lines read correctly, rules then the model | **52 of 53** with the model on the device (Chrome), **51 of 53** with the model in the cloud; the rules alone read **39** | `shared/shorthand-cases.json`; device path in Chrome, cloud path with `npm run eval:cloud` |
+| Time for the model to read a line the rules could not | Median **about 2.4 s** on both paths (14 of the 53 lines need it) | Same runs |
+| Same reading on both platforms | Web and Android rules read exactly the same 39 lines | `shared/rules-passing.json`, checked by both test suites |
 | Unit tests | 76 pass on the web, 60 pass on Android | `npm test`; `./gradlew :app:testDebugUnitTest` |
 | Cold start on a phone | 499 ms | OnePlus 11R, Android 16, release-speed build, `adb shell am start -W` |
 | Frame time on a phone at 120 Hz | 50th percentile 8 ms, 90th 16 ms, 99th 26 ms; 3.1% of 581 frames slow | Same phone and build, every screen with scrolling and typing, `adb shell dumpsys gfxinfo` |
 | One prompt through Firebase AI Logic | Chrome on a Mac, on the device: **587 ms**. Same prompt in the cloud (`gemini-3.5-flash-lite`): 2,285 ms on the Mac, 3,395 ms on a phone with no on-device model | The app's "Where the reading happens" check, on unhinged-log.web.app and the Android debug build |
 
-The 28 lines the reader does not read are the ones a language model is for, and the same scorer will measure the
-on-device and cloud models against the same 53 lines.
+The rules read clean shorthand instantly with no model. The model takes the rest: other word orders, spoken numbers,
+typos the rules cannot place, and anything else, and its answer is checked in code before it reaches the sheet.
 
 ## The tech, part by part
 
 | Part | Built with | What it does |
 |---|---|---|
 | Reader | Plain code, no model: `web/src/lib/parse.ts`, `android/.../core/Parse.kt` | Turns clean shorthand into lifts and timed activities as you type. The instant path, and the fallback when no model is available |
+| Model reader | Firebase AI Logic, PREFER_ON_DEVICE: the device's built-in model, else `gemini-3.5-flash-lite`; `web/src/lib/modelReader.ts`, `web/src/lib/ai.ts`, `android/.../core/ModelReader.kt`, `android/.../ai/ReadingModel.kt` | Reads the parts the rules cannot, as JSON in a fixed shape that code checks before use. A note about the body is removed before anything is sent |
 | Lift and activity tables | `web/src/lib/lifts.ts`, `classes.ts`; `core/Lifts.kt`, `Classes.kt` | Maps what people type to a lift, its part of the body and muscle, or an activity and its line |
 | Confirm sheet | `web/src/lib/sheet.ts`, `web/src/screens/Log.tsx`; `ui/LogState.kt`, `ui/LogScreen.kt` | Lays the user's changes over the reading, flags what still needs a glance, builds the session to save |
 | The week's numbers | `web/src/lib/insights.ts`; `core/Insights.kt` | Sets per muscle and part of the body, minutes and active days per line, days since, best lifts. Counted in code, never by a model |
@@ -143,8 +148,8 @@ on-device and cloud models against the same 53 lines.
 | Continuous integration | GitHub Actions, `.github/workflows/ci.yml` | Lint, tests and build for the web; unit tests and a debug build for Android |
 | App Check | Firebase App Check: reCAPTCHA Enterprise on the web, Play Integrity on Android, debug tokens for development; `web/src/lib/firebase.ts`, `android/.../UnhingedApp.kt` | Proves requests come from these apps, so the Gemini API behind Firebase AI Logic cannot be called with our config by anyone else. Enforced |
 
-The model calls themselves are not in this table because they are not in the code yet. They go through Firebase
-AI Logic hybrid inference: Gemini Nano on the device where one is available, cloud Gemini otherwise, with Firebase App Check.
+Every model call goes through Firebase AI Logic hybrid inference, on the device where a model is available and in the
+cloud otherwise, behind Firebase App Check.
 
 ## Run it yourself
 
@@ -194,15 +199,14 @@ Working end to end on both platforms, without a model: typed logging with live r
 editing by hand, timed activities, the four lines and their dials, History with change, delete and undo, Insights,
 Today from a stored suggestion, and first launch with sample data that is labelled and removed in one tap.
 
-- The reader handles clean shorthand. Typos, spoken phrasing ("four sets of eight at sixty"), a different weight
-  for each set, and pounds are not read; those lines can be entered or fixed by hand.
+- A weight said relative to last time ("up 2.5 from last time") is not read yet; it can be fixed with a tap.
+- The model reader needs Chrome's built-in model or a supported phone for the on-device path; elsewhere it reads in
+  the cloud, which needs a connection.
 - Weights are in kilograms and the reader is English only.
 - A session is stored in the browser or on the phone it was logged on. Nothing syncs between devices yet.
 
 ## Next steps
 
-- **The model layer.** Reading the lines the rules cannot, on the device through Firebase AI Logic, with the cloud
-  as fallback and a badge on every answer saying which one served it.
 - **Tomorrow's session.** Written in the cloud each evening from the last four weeks, stored so it reads in the
   gym with no signal.
 - **Body notes.** Weight, niggles and how it felt, read on the device only and never sent anywhere.

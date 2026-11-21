@@ -398,3 +398,29 @@ The same prompt has now been answered on the device as well as in the cloud.
   Chrome's minimum. After a Chrome relaunch and a fresh start from a tap, it reported progress and finished in
   about three and a half minutes.
 
+### 2026-11-21 - notes (18)
+The core feature: gym shorthand the rules cannot read is now read by a model through Firebase AI Logic, on the
+device first (`web/src/lib/modelReader.ts`, `web/src/lib/ai.ts`, `web/src/screens/Log.tsx`;
+`android/.../core/ModelReader.kt`, `ai/ReadingModel.kt`, `ui/LogScreen.kt`).
+
+- **Inference mode:** a workout reader per platform, PREFER_ON_DEVICE, answering in a fixed JSON shape (JSON Schema
+  on the web for both paths; JSON requested on Android). Its answer is checked in code: names matched to the app's
+  own lifts and activities, pounds converted to kilograms, identical sets merged, anything out of range dropped.
+- **Decision:** rules first, model second. A line is split into parts; each part the rules read is used at once,
+  and only the parts they cannot read (or read as an unknown lift) go to the model, after typing pauses for 650 ms.
+  A "Reading" row shows while it works, and each station it read says where it was read.
+- **Decision:** a note about the body ("felt heavy, shoulder twingy") is split off each part before reading, and is
+  never part of a model prompt, since the prompt may go to the cloud. It stays on the device for the body notes
+  feature.
+- **Built:** the rules got better on their own: typos match the nearest known lift, pounds, "bench 60 4x8",
+  "3 sets of 10 curls with 12s", "20s" for dumbbells, and per-set weights ("bench 60x8, 65x6, 70x4", "squat 100 for
+  5, 5, 4", "last set only 6"). Both platforms read the same lines.
+- **Measured** (field notes): rules alone 39/53 (from 26). With the model: on the device in Chrome 52/53, in the
+  cloud 51/53; median about 2.4 s per model call on both paths; 14 of 53 lines needed the model. The one line both
+  miss is "up 2.5 from last time".
+- **Found:** the free tier refuses requests sent back to back; the cloud evaluation spaces them out. In the app a
+  person types one line at a time, so this is a limit on testing, not on use.
+- **Built:** `npm run eval:cloud` scores the cloud path; it calls a live model, so it is not part of `npm test`.
+- **Tests:** `npm test` in `web/` ran, 86 passed. `./gradlew :app:testDebugUnitTest` ran, 67 passed.
+- **Not done:** the Android reader has not run against a model on a phone yet.
+

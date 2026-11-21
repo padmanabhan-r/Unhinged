@@ -2603,3 +2603,55 @@ button {
   line-height: 21px;
   color: var(--porcelain-2);
 }
+
+/* ------------------------------------------- read by the model */
+
+.servedtag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--cond);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--porcelain-2);
+}
+
+.servedtag::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mobility);
+}
+
+.servedtag.cloud::before {
+  background: var(--cardio);
+}
+
+.reading .said {
+  margin: 4px 0 2px;
+  font-size: 17px;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 22px;
+  color: var(--porcelain-2);
+  overflow-wrap: anywhere;
+}
+
+.readingnow {
+  font-family: var(--cond);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--porcelain);
+  animation: breathe 1.2s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
