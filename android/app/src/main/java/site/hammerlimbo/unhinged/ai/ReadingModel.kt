@@ -39,7 +39,11 @@ class ReadingModel(
     private val context: android.content.Context,
     /** Ask for the newest on-device model (PREVIEW) instead of the stable one most supported phones have. */
     private val preview: Boolean = false,
+    /** Where the daily cloud share and the reading cache are kept; memory only if none is given. */
+    store: site.hammerlimbo.unhinged.core.TextStore = site.hammerlimbo.unhinged.core.MemoryTextStore(),
 ) {
+    private val budget = site.hammerlimbo.unhinged.core.CloudBudget(store)
+
     /** The model that reads workouts, asked to answer in JSON. */
     @OptIn(PublicPreviewAPI::class)
     private val reader: GenerativeModel? by lazy {
@@ -65,17 +69,34 @@ class ReadingModel(
     @OptIn(PublicPreviewAPI::class)
     suspend fun read(workout: String, source: String, learned: site.hammerlimbo.unhinged.core.Learned = emptyMap()): ModelReading {
         val m = reader ?: error("Firebase is not configured in this build")
+        val input = site.hammerlimbo.unhinged.core.modelInput(workout)
+        // A line already read is not sent again.
+        budget.cached(input)?.let { c ->
+            return ModelReading(site.hammerlimbo.unhinged.core.fromModel(c.json, source, learned), if (c.onDevice) Served.ON_DEVICE else Served.CLOUD, 0)
+        }
+        // With no model on the phone the call goes to the cloud, so it needs a share of today's allowance.
+        if (budget.callsLeft() == 0 && status() != DeviceStatus.AVAILABLE) {
+            val e = site.hammerlimbo.unhinged.core.DailyShareUsed()
+            site.hammerlimbo.unhinged.ui.CloudHealth.note(site.hammerlimbo.unhinged.core.cloudProblemOf(e))
+            throw e
+        }
         val t0 = SystemClock.elapsedRealtime()
         val r = try {
-            m.generateContent(site.hammerlimbo.unhinged.core.readingPrompt(site.hammerlimbo.unhinged.core.modelInput(workout)))
+            m.generateContent(site.hammerlimbo.unhinged.core.readingPrompt(input))
         } catch (e: Exception) {
             site.hammerlimbo.unhinged.ui.CloudHealth.note(site.hammerlimbo.unhinged.core.cloudProblemOf(e))
             throw e
         }
         val ms = SystemClock.elapsedRealtime() - t0
         val served = if (r.inferenceSource == InferenceSource.ON_DEVICE) Served.ON_DEVICE else Served.CLOUD
-        if (served == Served.CLOUD) site.hammerlimbo.unhinged.ui.CloudHealth.note(null)
-        return ModelReading(site.hammerlimbo.unhinged.core.fromModel(site.hammerlimbo.unhinged.core.parseModelText(r.text.orEmpty()), source, learned), served, ms)
+        if (served == Served.CLOUD) {
+            site.hammerlimbo.unhinged.ui.CloudHealth.note(null)
+            budget.spend()
+        }
+        val json = site.hammerlimbo.unhinged.core.parseModelText(r.text.orEmpty())
+        val read = site.hammerlimbo.unhinged.core.fromModel(json, source, learned)
+        if (json != null && !read.isNullOrEmpty()) budget.remember(input, json, served == Served.ON_DEVICE)
+        return ModelReading(read, served, ms)
     }
 
     /** The model that writes tomorrow's session: the cloud first; on the phone only when offline. */
@@ -97,6 +118,11 @@ class ReadingModel(
     suspend fun planTomorrow(sessions: List<site.hammerlimbo.unhinged.core.Session>, today: java.time.LocalDate, zone: java.time.ZoneId): site.hammerlimbo.unhinged.core.Suggestion? {
         val m = planner ?: error("Firebase is not configured in this build")
         val own = sessions.filter { !it.sample }
+        if (budget.callsLeft(today) == 0) {
+            val e = site.hammerlimbo.unhinged.core.DailyShareUsed()
+            site.hammerlimbo.unhinged.ui.CloudHealth.note(site.hammerlimbo.unhinged.core.cloudProblemOf(e))
+            throw e
+        }
         val r = try {
             m.generateContent(site.hammerlimbo.unhinged.core.planPrompt(site.hammerlimbo.unhinged.core.digest(own.ifEmpty { sessions }, today, zone)))
         } catch (e: Exception) {
@@ -105,6 +131,7 @@ class ReadingModel(
         }
         site.hammerlimbo.unhinged.ui.CloudHealth.note(null)
         val served = if (r.inferenceSource == InferenceSource.ON_DEVICE) site.hammerlimbo.unhinged.core.ServedBy.ON_DEVICE else site.hammerlimbo.unhinged.core.ServedBy.CLOUD
+        if (served == site.hammerlimbo.unhinged.core.ServedBy.CLOUD) budget.spend(today)
         return site.hammerlimbo.unhinged.core.toSuggestion(site.hammerlimbo.unhinged.core.parseModelText(r.text.orEmpty()), sessions, today.plusDays(1), served, java.time.Instant.now())
     }
 

@@ -9,6 +9,7 @@ import {
 import type { Learned } from './classes'
 import { firebaseApp, startAppCheck } from './firebase'
 import { noteCloudResult } from './readerStatus'
+import { DailyShareUsed, cacheReading, cachedReading, cloudCallsLeft, spendCloudCall } from './budget'
 import { fromModel, modelInput, parseModelText, READING_SCHEMA, readingPrompt } from './modelReader'
 import type { Session, Suggestion } from './model'
 import { digest, PLAN_SCHEMA, planPrompt, toSuggestion, tomorrowOf } from './tomorrow'
@@ -139,18 +140,35 @@ export async function readWithModel(
 ): Promise<ModelReading> {
   const m = workoutReader(mode)
   if (!m) throw new Error('Firebase is not configured')
+  const input = modelInput(workout)
+  // A line already read is not sent again.
+  const kv = typeof localStorage === 'undefined' ? null : localStorage
+  const cached = kv ? cachedReading(kv, input) : null
+  if (cached) return { read: fromModel(cached.json, source, learned), served: cached.served, ms: 0 }
+  // With no model on this device the call goes to the cloud, so it needs a share of today's allowance.
+  if (kv && cloudCallsLeft(kv) === 0 && (await deviceStatus()) !== 'available') {
+    const e = new DailyShareUsed()
+    noteCloudResult(e)
+    throw e
+  }
   const t0 = performance.now()
   let result
   try {
-    result = await m.generateContent(readingPrompt(modelInput(workout)))
+    result = await m.generateContent(readingPrompt(input))
   } catch (e) {
     noteCloudResult(e)
     throw e
   }
   const ms = Math.round(performance.now() - t0)
-  if (result.response.inferenceSource !== InferenceSource.ON_DEVICE) noteCloudResult(null)
   const served: Served = result.response.inferenceSource === InferenceSource.ON_DEVICE ? 'on-device' : 'cloud'
-  return { read: fromModel(parseModelText(result.response.text()), source, learned), served, ms }
+  if (served === 'cloud') {
+    noteCloudResult(null)
+    if (kv) spendCloudCall(kv)
+  }
+  const json = parseModelText(result.response.text())
+  const read = fromModel(json, source, learned)
+  if (kv && read?.length) cacheReading(kv, input, { json, served })
+  return { read, served, ms }
 }
 
 let warmed = false
@@ -195,6 +213,12 @@ export async function planTomorrow(sessions: Session[], now = new Date()): Promi
   const m = plannerModel()
   if (!m) throw new Error('Firebase is not configured')
   const own = sessions.filter((s) => !s.sample)
+  const kv = typeof localStorage === 'undefined' ? null : localStorage
+  if (kv && cloudCallsLeft(kv, now) === 0) {
+    const e = new DailyShareUsed()
+    noteCloudResult(e)
+    throw e
+  }
   let result
   try {
     result = await m.generateContent(planPrompt(digest(own.length ? own : sessions, now)))
@@ -204,5 +228,6 @@ export async function planTomorrow(sessions: Session[], now = new Date()): Promi
   }
   noteCloudResult(null)
   const served = result.response.inferenceSource === InferenceSource.ON_DEVICE ? 'on-device' : 'cloud'
+  if (served === 'cloud' && kv) spendCloudCall(kv, now)
   return toSuggestion(parseModelText(result.response.text()), sessions, tomorrowOf(now), served, new Date())
 }

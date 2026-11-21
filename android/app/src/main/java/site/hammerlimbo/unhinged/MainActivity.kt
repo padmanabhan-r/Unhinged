@@ -24,7 +24,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         welcomed = prefs.getBoolean("welcomed", false),
         onWelcomed = { prefs.edit().putBoolean("welcomed", true).apply() },
         notes = FileTextStore(File(app.filesDir, "notes")),
-        reading = ReadingModel(app),
+        reading = ReadingModel(app, store = FileTextStore(File(app.filesDir, "cache"))),
     )
 }
 
