@@ -6,7 +6,10 @@ import {
   InferenceSource,
   type GenerativeModel,
 } from 'firebase/ai'
+import type { Learned } from './classes'
 import { firebaseApp, startAppCheck } from './firebase'
+import { fromModel, modelInput, parseModelText, READING_SCHEMA, readingPrompt } from './modelReader'
+import type { Read } from './parse'
 
 // Every model call in the app goes through Firebase AI Logic. Nothing calls a model API directly.
 
@@ -88,4 +91,54 @@ export async function ask(prompt: string): Promise<Answer> {
     served: result.response.inferenceSource === InferenceSource.ON_DEVICE ? 'on-device' : 'cloud',
     ms,
   }
+}
+
+const readers = new Map<InferenceMode, GenerativeModel>()
+
+/**
+ * The model that reads workouts, answering in JSON that fits READING_SCHEMA on both paths.
+ * PREFER_ON_DEVICE in the app; the other modes are for measuring each path on its own.
+ */
+export function workoutReader(mode: InferenceMode = InferenceMode.PREFER_ON_DEVICE): GenerativeModel | undefined {
+  const existing = readers.get(mode)
+  if (existing) return existing
+  const app = firebaseApp()
+  if (!app) return undefined
+  startAppCheck()
+  const ai = getAI(app, { backend: new GoogleAIBackend() })
+  const m = getGenerativeModel(ai, {
+    mode,
+    inCloudParams: {
+      model: CLOUD_MODEL,
+      generationConfig: { maxOutputTokens: 400, responseMimeType: 'application/json', responseJsonSchema: READING_SCHEMA as unknown as Record<string, unknown> },
+    },
+    onDeviceParams: { createOptions: EXPECT, promptOptions: { responseConstraint: READING_SCHEMA } },
+  })
+  readers.set(mode, m)
+  return m
+}
+
+export interface ModelReading {
+  read: Read[] | null
+  served: Served
+  ms: number
+}
+
+/**
+ * Reads one part of a line that the rules could not. Body notes are removed before anything is sent,
+ * because the answer may come from the cloud. Returns null readings when the model's answer does not fit.
+ */
+export async function readWithModel(
+  workout: string,
+  source: string,
+  learned: Learned = {},
+  mode: InferenceMode = InferenceMode.PREFER_ON_DEVICE,
+): Promise<ModelReading> {
+  const m = workoutReader(mode)
+  if (!m) throw new Error('Firebase is not configured')
+  const t0 = performance.now()
+  const result = await m.generateContent(readingPrompt(modelInput(workout)))
+  const ms = Math.round(performance.now() - t0)
+  const served: Served = result.response.inferenceSource === InferenceSource.ON_DEVICE ? 'on-device' : 'cloud'
+  return { read: fromModel(parseModelText(result.response.text()), source, learned), served, ms }
 }

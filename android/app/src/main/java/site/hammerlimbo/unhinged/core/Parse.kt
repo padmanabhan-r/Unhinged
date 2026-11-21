@@ -6,11 +6,15 @@ import kotlin.math.roundToInt
 // (shared/shorthand-cases.json) so both platforms read a line the same way.
 
 private val I = RegexOption.IGNORE_CASE
-private val SETS_REPS = Regex("(\\d{1,2})\\s*(?:x|×|\\*|by)\\s*(\\d{1,3})", I)
+private val SETS_REPS = Regex("(\\d{1,2})\\s*(?:x|×|\\*|by|sets? of)\\s*(\\d{1,3})", I)
 private val WEIGHT = Regex(
-    "(?:@\\s*|\\bat\\s+)(\\d{1,3}(?:\\.\\d+)?)\\s*(?:kg|kgs|kilos)?|(\\d{1,3}(?:\\.\\d+)?)\\s*(?:kg|kgs|kilos)\\b",
+    "(?:@\\s*|\\bat\\s+|\\bwith\\s+|\\+\\s*)(\\d{1,3}(?:\\.\\d+)?)s?\\s*(kg|kgs|kilos|lb|lbs|pounds)?\\b|(\\d{1,3}(?:\\.\\d+)?)\\s*(kg|kgs|kilos|lb|lbs|pounds)\\b",
     I,
 )
+
+/** A bare number left after the sets and reps is the weight: "bench 60 4x8". */
+private val BARE = Regex("(?:^|\\s)(\\d{1,3}(?:\\.\\d+)?)(?:\\s|$)")
+private const val LB = 0.45359237
 private val DURATION = Regex("(\\d+(?:\\.\\d+)?)\\s*(hours?|hrs?|h|minutes?|mins?|m)\\b", I)
 private val DISTANCE = Regex("\\d+(?:\\.\\d+)?\\s*(?:km|k|mi|miles?)\\b", I)
 private val FILLER = Regex("\\b(?:class|session|workout|of|for|in|a|an|did|went|to|the|today|this|morning|evening)\\b", I)
@@ -30,21 +34,32 @@ typealias LastWeight = (liftName: String) -> Double?
 
 private fun readLift(source: String, lastWeight: LastWeight): Station? {
     val sr = SETS_REPS.find(source) ?: return null
-    val rest = source.replaceRange(sr.range, " ")
+    val sets = sr.groupValues[1].toInt()
+    // "60x8" is a weight and reps, not sixty sets: leave it for the model.
+    if (sets < 1 || sets > 20) return null
+    var rest = source.replaceRange(sr.range, " ")
     val w = WEIGHT.find(rest)
-    val label = (if (w != null) rest.replaceRange(w.range, " ") else rest).replace(NOT_LETTERS, " ").trim()
+    if (w != null) rest = rest.replaceRange(w.range, " ")
+    val bare = if (w == null) BARE.find(rest) else null
+    if (bare != null) rest = rest.replaceRange(bare.range, " ")
+    val label = rest.replace(NOT_LETTERS, " ").replace(SPACES, " ").trim()
     if (label.isEmpty()) return null
     val info = findLift(label).info
     val guess = mutableListOf<Guess>()
-    var kg: Double? = w?.let { (it.groupValues[1].ifEmpty { it.groupValues[2] }).toDouble() }
+    var kg: Double? = when {
+        w != null -> {
+            val n = w.groupValues[1].ifEmpty { w.groupValues[3] }.toDouble()
+            val unit = w.groupValues[2].ifEmpty { w.groupValues[4] }.lowercase()
+            if (unit.startsWith("lb") || unit == "pounds") Math.round(n * LB * 2) / 2.0 else n
+        }
+        bare != null -> bare.groupValues[1].toDouble()
+        else -> null
+    }
     if (kg == null) {
         kg = lastWeight(info.name)
         if (kg != null) guess += Guess.KG
     }
-    return Station(
-        source = source, name = info.name, group = info.group,
-        sets = sr.groupValues[1].toInt(), reps = sr.groupValues[2].toInt(), seconds = null, kg = kg, guess = guess,
-    )
+    return Station(source = source, name = info.name, group = info.group, sets = sets, reps = sr.groupValues[2].toInt(), seconds = null, kg = kg, guess = guess)
 }
 
 /** A stretch of time with no sets: a name and how long. "pilates 50 min", "ran 5k in 28 min", "badminton 1 hr". */
@@ -69,17 +84,119 @@ private fun readClass(source: String, learned: Learned): ClassBlock? {
  * This is the instant path and the fallback when no model is available. Anything it has to
  * assume is listed in a station's `guess` so the interface can flag it.
  */
-fun readLine(text: String, lastWeight: LastWeight = { null }, learned: Learned = emptyMap()): List<Read> {
-    val out = mutableListOf<Read>()
-    for (part in text.split(SEPARATORS)) {
-        val source = part.trim()
-        if (source.isEmpty()) continue
-        val station = readLift(source, lastWeight)
-        if (station != null) {
-            out += Read.Lift(station)
-            continue
+fun readLine(text: String, lastWeight: LastWeight = { null }, learned: Learned = emptyMap()): List<Read> =
+    readParts(text, lastWeight, learned).flatMap { it.read }
+
+private val NUMBER_WORD = Regex(
+    "\\d|\\b(?:one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)\\b",
+    I,
+)
+
+/**
+ * One part of the user's words and what the rules made of it. [unread] is true when the rules could not
+ * read the workout here, or read a lift they do not know: a part for the model to try.
+ */
+data class Part(val source: String, val workout: String, val note: String, val read: List<Read>, val unread: Boolean)
+
+/** Words that say nothing about which lift: a part made only of these and numbers goes with the part before it. */
+private val NO_LIFT = Regex("^(?:sets?|reps?|x|of|for|at|on|the|last|first|one|only|then|and|kg|kgs|lb|lbs|with|each|more|drop|set|was|were|did|top|plus)$", I)
+private val NUMBERISH = Regex("[\\d.@x×*+,]+", I)
+
+/** "65x6", "5, 4", "last set only 6": a part that names no lift continues the one before it. */
+private fun continues(piece: String): Boolean {
+    val words = piece.replace(NUMBERISH, " ").split(SPACES).filter { it.isNotEmpty() }
+    return DIGITS.containsMatchIn(piece) && words.all { NO_LIFT.matches(it) }
+}
+
+private val DIGITS = Regex("\\d")
+
+/** The parts of a line: split on commas, with a part that names no lift joined to the one before it. */
+private fun pieces(text: String): List<String> {
+    val out = mutableListOf<String>()
+    for (raw in text.split(SEPARATORS)) {
+        val piece = raw.trim()
+        if (piece.isEmpty()) continue
+        if (out.isNotEmpty() && continues(piece)) out[out.lastIndex] = out.last() + ", " + piece else out += piece
+    }
+    return out
+}
+
+private val PAIR = Regex("^(\\d{2,3}(?:\\.\\d+)?)\\s*(?:x|×|\\*)\\s*(\\d{1,2})$", I)
+private val FIRST_PAIR = Regex("^(.*?)\\s+(\\d{2,3}(?:\\.\\d+)?)\\s*(?:x|×|\\*)\\s*(\\d{1,2})$", I)
+private val FOR_REPS = Regex("^(.*?)\\s+(\\d{2,3}(?:\\.\\d+)?)\\s*(?:kg)?\\s+for\\s+(\\d{1,2})$", I)
+private val LAST_SET = Regex("^last (?:set|one)(?: only| was)?\\s+(\\d{1,2})(?:\\s*reps?)?$", I)
+private val ONE_OR_TWO_DIGITS = Regex("^\\d{1,2}$")
+
+/** Identical sets in a row become one station. */
+private fun merge(stations: List<Station>): List<Station> {
+    val out = mutableListOf<Station>()
+    for (st in stations) {
+        val prev = out.lastOrNull()
+        if (prev != null && prev.name == st.name && prev.reps == st.reps && prev.kg == st.kg) out[out.lastIndex] = prev.copy(sets = prev.sets + st.sets)
+        else out += st
+    }
+    return out
+}
+
+/**
+ * A lift with a different weight or reps on each set, written over several comma-separated pieces:
+ * "bench 60x8, 65x6, 70x4" (weight x reps), "squat 100 for 5, 5, 4" (one weight, reps per set),
+ * "ohp 3x8 @40, last set only 6". Returns null when the pieces do not fit one of these.
+ */
+private fun readPerSet(source: String): List<Station>? {
+    val bits = source.split(',').map { it.trim() }
+    val head = bits[0]
+    fun lift(label: String) = findLift(label.replace(NOT_LETTERS, " ").replace(SPACES, " ").trim())
+    fun station(name: String, group: Group?, reps: Int, kg: Double?, sets: Int = 1) = Station(source, name, group, sets, reps, null, kg)
+
+    FIRST_PAIR.find(head)?.let { first ->
+        if (first.groupValues[2].toDouble() <= 20) return@let
+        val (info, known) = lift(first.groupValues[1])
+        if (!known) return null
+        val sets = mutableListOf(station(info.name, info.group, first.groupValues[3].toInt(), first.groupValues[2].toDouble()))
+        for (b in bits.drop(1)) {
+            val m = PAIR.find(b) ?: return null
+            sets += station(info.name, info.group, m.groupValues[2].toInt(), m.groupValues[1].toDouble())
         }
-        readClass(source, learned)?.let { out += Read.Class(it) }
+        return merge(sets)
+    }
+    FOR_REPS.find(head)?.let { m ->
+        val (info, known) = lift(m.groupValues[1])
+        if (!known) return null
+        val kg = m.groupValues[2].toDouble()
+        val sets = mutableListOf(station(info.name, info.group, m.groupValues[3].toInt(), kg))
+        for (b in bits.drop(1)) {
+            if (!ONE_OR_TWO_DIGITS.matches(b)) return null
+            sets += station(info.name, info.group, b.toInt(), kg)
+        }
+        return merge(sets)
+    }
+    if (bits.size == 2) {
+        val last = LAST_SET.find(bits[1])
+        val base = readLift(head) { null }
+        if (last != null && base != null && base.sets >= 2 && base.group != null) {
+            return listOf(base.copy(source = source, sets = base.sets - 1), base.copy(source = source, sets = 1, reps = last.groupValues[1].toInt()))
+        }
+    }
+    return null
+}
+
+/** Splits a line into its parts and reads each with the rules. */
+fun readParts(text: String, lastWeight: LastWeight = { null }, learned: Learned = emptyMap()): List<Part> {
+    val out = mutableListOf<Part>()
+    for (source in pieces(text)) {
+        val joined = source.contains(',')
+        val (workout, note) = splitNote(source)
+        val read = mutableListOf<Read>()
+        if (workout.isNotEmpty() && joined) readPerSet(workout)?.let { sets -> read += sets.map { Read.Lift(it) } }
+        if (workout.isNotEmpty() && !joined) {
+            val station = readLift(workout, lastWeight)
+            if (station != null) read += Read.Lift(station.copy(source = source))
+            else readClass(workout, learned)?.let { read += Read.Class(it.copy(source = source)) }
+        }
+        val unknownLift = read.any { it is Read.Lift && it.station.group == null }
+        val readable = NUMBER_WORD.containsMatchIn(workout)
+        out += Part(source, workout, note, read, readable && (read.isEmpty() || unknownLift))
     }
     return out
 }

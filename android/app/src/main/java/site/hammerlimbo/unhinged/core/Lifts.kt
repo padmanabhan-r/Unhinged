@@ -25,7 +25,7 @@ private fun lift(aliases: String, name: String, group: Group, muscle: Muscle, bo
 private val TABLE: List<Pair<List<String>, LiftInfo>> = listOf(
     lift("bench|bench press|bp|flat bench", "Bench press", Group.PUSH, Muscle.CHEST),
     lift("incline|incline bench|incline press", "Incline press", Group.PUSH, Muscle.CHEST),
-    lift("ohp|overhead press|shoulder press|military press|press", "Overhead press", Group.PUSH, Muscle.SHOULDERS),
+    lift("ohp|overhead press|shoulder press|military press|press|oh press", "Overhead press", Group.PUSH, Muscle.SHOULDERS),
     lift("laterals|lateral|lateral raise|lateral raises|side raise|side raises", "Lateral raise", Group.PUSH, Muscle.SHOULDERS),
     lift("dips|dip", "Dips", Group.PUSH, Muscle.TRICEPS, bodyweight = true),
     lift("pushups|push ups|push-ups|pushup|press ups", "Push-ups", Group.PUSH, Muscle.CHEST, bodyweight = true),
@@ -34,7 +34,7 @@ private val TABLE: List<Pair<List<String>, LiftInfo>> = listOf(
     lift("pullups|pull ups|pull-ups|pullup|chins|chin ups|chin-ups", "Pull-ups", Group.PULL, Muscle.BACK, bodyweight = true),
     lift("rows|row|barbell row|bent over row|bb row", "Barbell row", Group.PULL, Muscle.BACK),
     lift("db row|dumbbell row|one arm row", "Dumbbell row", Group.PULL, Muscle.BACK),
-    lift("lat pulldown|pulldown|pulldowns|lats", "Lat pulldown", Group.PULL, Muscle.BACK),
+    lift("lat pulldown|lat pull down|lat pull downs|pulldown|pull down|pulldowns|lats", "Lat pulldown", Group.PULL, Muscle.BACK),
     lift("curls|curl|bicep curl|biceps|db curl", "Biceps curl", Group.PULL, Muscle.BICEPS),
     lift("face pulls|face pull|facepulls", "Face pull", Group.PULL, Muscle.BACK),
     lift("deadlift|deadlifts|dl|deads", "Deadlift", Group.PULL, Muscle.BACK),
@@ -44,7 +44,7 @@ private val TABLE: List<Pair<List<String>, LiftInfo>> = listOf(
     lift("leg press", "Leg press", Group.LEGS, Muscle.QUADS),
     lift("lunges|lunge|walking lunges", "Lunges", Group.LEGS, Muscle.QUADS),
     lift("leg curl|leg curls|hamstring curl", "Leg curl", Group.LEGS, Muscle.HAMSTRINGS),
-    lift("leg extension|leg extensions", "Leg extension", Group.LEGS, Muscle.QUADS),
+    lift("leg extension|leg extensions|leg ext|leg exts", "Leg extension", Group.LEGS, Muscle.QUADS),
     lift("calf raise|calf raises|calves", "Calf raise", Group.LEGS, Muscle.CALVES),
     lift("hip thrust|hip thrusts", "Hip thrust", Group.LEGS, Muscle.GLUTES),
     lift("plank|planks", "Plank", Group.CORE, Muscle.CORE, bodyweight = true),
@@ -66,9 +66,47 @@ data class FoundLift(val info: LiftInfo, val known: Boolean)
 
 fun findLift(raw: String): FoundLift {
     val key = normalise(raw)
-    INDEX[key]?.let { return FoundLift(it, true) }
+    (INDEX[key] ?: INDEX[key.removeSuffix("s")] ?: closest(key))?.let { return FoundLift(it, true) }
     return FoundLift(LiftInfo(titled(key), null), false)
 }
+
+/** Edits needed to turn one word into another. */
+private fun distance(a: String, b: String): Int {
+    val d = IntArray(b.length + 1) { it }
+    for (i in 1..a.length) {
+        var prev = d[0]
+        d[0] = i
+        for (j in 1..b.length) {
+            val cur = d[j]
+            d[j] = minOf(d[j] + 1, d[j - 1] + 1, prev + if (a[i - 1] == b[j - 1]) 0 else 1)
+            prev = cur
+        }
+    }
+    return d[b.length]
+}
+
+/**
+ * A typo of a known name: "bnech", "dedlift", "shoulder pres". One slip is allowed in a short name,
+ * two in a longer one, and only when a single name is that close, so a typo is never read as the wrong lift.
+ */
+private fun closest(key: String): LiftInfo? {
+    if (key.length < 4) return null
+    val allowed = if (key.length >= 8) 2 else 1
+    var best: LiftInfo? = null
+    var bestD = allowed + 1
+    var tie = false
+    for ((alias, info) in INDEX) {
+        if (kotlin.math.abs(alias.length - key.length) > allowed) continue
+        val d = distance(key, alias)
+        if (d < bestD) {
+            bestD = d; best = info; tie = false
+        } else if (d == bestD && best != null && info.name != best.name) tie = true
+    }
+    return if (bestD <= allowed && !tie) best else null
+}
+
+/** Every lift name the app knows, for the model to use when it fits. */
+val LIFT_NAMES: List<String> = TABLE.map { it.second.name }.distinct()
 
 /** True for a lift that is usually done with no added weight. */
 fun isBodyweight(name: String): Boolean = BY_NAME[name]?.bodyweight == true

@@ -24,7 +24,7 @@ export interface LiftInfo {
 const TABLE: Array<[string[], LiftInfo]> = [
   [['bench', 'bench press', 'bp', 'flat bench'], { name: 'Bench press', group: 'push', muscle: 'chest' }],
   [['incline', 'incline bench', 'incline press'], { name: 'Incline press', group: 'push', muscle: 'chest' }],
-  [['ohp', 'overhead press', 'shoulder press', 'military press', 'press'], { name: 'Overhead press', group: 'push', muscle: 'shoulders' }],
+  [['ohp', 'overhead press', 'shoulder press', 'military press', 'press', 'oh press'], { name: 'Overhead press', group: 'push', muscle: 'shoulders' }],
   [['laterals', 'lateral', 'lateral raise', 'lateral raises', 'side raise', 'side raises'], { name: 'Lateral raise', group: 'push', muscle: 'shoulders' }],
   [['dips', 'dip'], { name: 'Dips', group: 'push', bodyweight: true, muscle: 'triceps' }],
   [['pushups', 'push ups', 'push-ups', 'pushup', 'press ups'], { name: 'Push-ups', group: 'push', bodyweight: true, muscle: 'chest' }],
@@ -33,7 +33,7 @@ const TABLE: Array<[string[], LiftInfo]> = [
   [['pullups', 'pull ups', 'pull-ups', 'pullup', 'chins', 'chin ups', 'chin-ups'], { name: 'Pull-ups', group: 'pull', bodyweight: true, muscle: 'back' }],
   [['rows', 'row', 'barbell row', 'bent over row', 'bb row'], { name: 'Barbell row', group: 'pull', muscle: 'back' }],
   [['db row', 'dumbbell row', 'one arm row'], { name: 'Dumbbell row', group: 'pull', muscle: 'back' }],
-  [['lat pulldown', 'pulldown', 'pulldowns', 'lats'], { name: 'Lat pulldown', group: 'pull', muscle: 'back' }],
+  [['lat pulldown', 'lat pull down', 'lat pull downs', 'pulldown', 'pull down', 'pulldowns', 'lats'], { name: 'Lat pulldown', group: 'pull', muscle: 'back' }],
   [['curls', 'curl', 'bicep curl', 'biceps', 'db curl'], { name: 'Biceps curl', group: 'pull', muscle: 'biceps' }],
   [['face pulls', 'face pull', 'facepulls'], { name: 'Face pull', group: 'pull', muscle: 'back' }],
   [['deadlift', 'deadlifts', 'dl', 'deads'], { name: 'Deadlift', group: 'pull', muscle: 'back' }],
@@ -43,7 +43,7 @@ const TABLE: Array<[string[], LiftInfo]> = [
   [['leg press'], { name: 'Leg press', group: 'legs', muscle: 'quads' }],
   [['lunges', 'lunge', 'walking lunges'], { name: 'Lunges', group: 'legs', muscle: 'quads' }],
   [['leg curl', 'leg curls', 'hamstring curl'], { name: 'Leg curl', group: 'legs', muscle: 'hamstrings' }],
-  [['leg extension', 'leg extensions'], { name: 'Leg extension', group: 'legs', muscle: 'quads' }],
+  [['leg extension', 'leg extensions', 'leg ext', 'leg exts'], { name: 'Leg extension', group: 'legs', muscle: 'quads' }],
   [['calf raise', 'calf raises', 'calves'], { name: 'Calf raise', group: 'legs', muscle: 'calves' }],
   [['hip thrust', 'hip thrusts'], { name: 'Hip thrust', group: 'legs', muscle: 'glutes' }],
   [['plank', 'planks'], { name: 'Plank', group: 'core', bodyweight: true, muscle: 'core' }],
@@ -58,10 +58,47 @@ for (const [aliases, info] of TABLE) for (const a of aliases) INDEX.set(a, info)
 
 export function findLift(raw: string): { info: LiftInfo; known: boolean } {
   const key = raw.trim().toLowerCase().replace(/\s+/g, ' ')
-  const hit = INDEX.get(key)
+  const hit = INDEX.get(key) ?? INDEX.get(key.replace(/s$/, '')) ?? closest(key)
   if (hit) return { info: hit, known: true }
   const name = key.replace(/^\w/, (c) => c.toUpperCase())
   return { info: { name, group: null }, known: false }
+}
+
+/** Edits needed to turn one word into another. */
+function distance(a: string, b: string): number {
+  const d = Array.from({ length: b.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= a.length; i++) {
+    let prev = d[0]
+    d[0] = i
+    for (let j = 1; j <= b.length; j++) {
+      const cur = d[j]
+      d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1))
+      prev = cur
+    }
+  }
+  return d[b.length]
+}
+
+/**
+ * A typo of a known name: "bnech", "dedlift", "shoulder pres". One slip is allowed in a short name,
+ * two in a longer one, and only when a single name is that close, so a typo is never read as the wrong lift.
+ */
+function closest(key: string): LiftInfo | undefined {
+  if (key.length < 4) return undefined
+  const allowed = key.length >= 8 ? 2 : 1
+  let best: LiftInfo | undefined
+  let bestD = allowed + 1
+  let tie = false
+  for (const [alias, info] of INDEX) {
+    if (Math.abs(alias.length - key.length) > allowed) continue
+    const d = distance(key, alias)
+    if (d < bestD) {
+      bestD = d
+      best = info
+      tie = false
+    } else if (d === bestD && best && info.name !== best.name) tie = true
+  }
+  return bestD <= allowed && !tie ? best : undefined
 }
 
 /** True for a lift that is usually done with no added weight. */
@@ -92,3 +129,7 @@ for (const [, info] of TABLE) if (info.muscle) MUSCLE_OF.set(info.name, info.mus
 export function muscleOf(name: string): Muscle | null {
   return MUSCLE_OF.get(name) ?? null
 }
+
+/** Every lift name the app knows, for the model to use when it fits. */
+export const LIFT_NAMES: string[] = [...new Set(TABLE.map(([, info]) => info.name))]
+
