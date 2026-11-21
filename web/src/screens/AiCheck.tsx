@@ -111,6 +111,11 @@ export function AiCheck({ onClose }: { onClose: () => void }) {
           {error}
         </p>
       )}
+
+      <p className="acfoot">
+        For adults (18+). Unhinged keeps a log of what you tell it and does not give medical advice. Notes about your body never
+        leave this device. <a href="/privacy">How your data is handled</a>
+      </p>
     </main>
   )
 }

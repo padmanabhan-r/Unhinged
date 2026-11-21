@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0e14">
+<title>Unhinged: privacy</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<style>
+  :root { --ground:#0b0e14; --card:#151920; --rule:#262b36; --ink:#f4f1e8; --ink2:rgba(244,241,232,.72); --strength:#e23b2e; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--ground); color:var(--ink); font:17px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; -webkit-font-smoothing:antialiased; }
+  main { max-width:44rem; margin:0 auto; padding:40px 20px 64px; }
+  h1 { font-size:32px; line-height:1.15; margin:0 0 4px; letter-spacing:-.01em; }
+  h2 { font-size:20px; margin:36px 0 8px; }
+  p, li { color:var(--ink2); }
+  strong { color:var(--ink); }
+  a { color:var(--ink); text-underline-offset:3px; }
+  .date { font-size:14px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink2); }
+  .box { background:var(--card); border:1px solid var(--rule); border-radius:14px; padding:4px 18px; margin:20px 0; }
+  ul { padding-left:20px; }
+  li { margin:6px 0; }
+  ::selection { background:var(--strength); color:var(--ink); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Unhinged: privacy</h1>
+  <p class="date">Last updated 21 November 2026</p>
+
+  <p>Unhinged is a workout tracker made by HammerLimbo. This page says what the app keeps, where it goes, and who
+  can see it. It applies to the Android app and to the web app at unhinged-log.web.app.</p>
+
+  <div class="box">
+    <p><strong>In short.</strong> Your workouts are stored on your own device. There is no account, no advertising
+    and no analytics. Words are read on your device whenever it can; only when it cannot, or to write tomorrow's
+    session, is something sent to Google's Gemini model in the cloud. Anything you say about your body is never sent.</p>
+  </div>
+
+  <h2>What the app stores, and where</h2>
+  <ul>
+    <li><strong>Your sessions</strong> (the words you typed and the lifts, sets, weights and activities read from them),
+      suggested sessions, and anything you report are stored on your device: in the app's own storage on Android, and
+      in your browser's storage on the web. They are not uploaded anywhere.</li>
+    <li><strong>Notes about your body</strong>, such as how a lift felt or a sore knee, are split off what you type and
+      stay on your device only.</li>
+    <li>Uninstalling the app, or clearing the site's data in your browser, deletes all of it. We hold no copy.</li>
+  </ul>
+
+  <h2>What is sent to the cloud, and why</h2>
+  <ul>
+    <li><strong>Reading a line the app cannot read by itself.</strong> Clean shorthand is read on your device with no
+      model. A messy line is read by a language model on your device when your phone or browser has one. When it does
+      not, that part of the line, with any note about your body removed, is sent to Google's Gemini API through
+      Firebase AI Logic, and the answer comes back to your device. Every reading in the app says whether it was read on
+      the device or in the cloud.</li>
+    <li><strong>Writing tomorrow's session.</strong> Once a day in the evening, while you are online, the app sends
+      counts from the last four weeks (for example, how many sets of pulling and how many days since a run) to the
+      Gemini API and asks for a suggested session. It does not send the words you typed, dates, or anything about your
+      body. The weights in the suggestion come from your own history, on your device.</li>
+    <li><strong>App Check.</strong> To stop other people using the app's access to the model, each cloud request carries a
+      short-lived token from Firebase App Check, which uses Google Play Integrity on Android and reCAPTCHA on the web.
+      These services check the app and device are genuine; they do not receive your workouts.</li>
+  </ul>
+  <p>The app uses the Gemini API's free tier. Under Google's terms for that tier, prompts and answers may be used to
+  improve Google's products and may be read by human reviewers. This is one reason anything about your body is never
+  sent, and why the app reads on your device whenever it can.</p>
+
+  <h2>The on-device model</h2>
+  <p>On Android phones that offer it, reading happens with a model that runs on the phone through Google's on-device AI
+  service (AICore and ML Kit); in Chrome, with the browser's built-in model. Your words stay on the device for this.
+  Google may collect metrics about the use of these services, such as performance and errors, under its own terms.</p>
+
+  <h2>Not medical advice</h2>
+  <p>Unhinged keeps a log of what you tell it and suggests sessions from your own history. It does not diagnose, treat or
+  give medical advice. If something hurts, ask a qualified professional.</p>
+
+  <h2>Who it is for</h2>
+  <p>Unhinged is for adults aged 18 and over. It is not directed at children.</p>
+
+  <h2>Contact</h2>
+  <p>Questions about this policy or your data: <a href="mailto:hello@hammerlimbo.site">hello@hammerlimbo.site</a>.</p>
+</main>
+</body>
+</html>

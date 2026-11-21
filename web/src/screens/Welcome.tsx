@@ -65,7 +65,7 @@ export function Welcome({ onStart, onSample }: { onStart: () => void; onSample: 
         <button className="btn wide" onClick={onSample}>
           Try with sample data
         </button>
-        <p className="smallprint">For adults (18+). Unhinged keeps a log of what you tell it. It does not give medical advice.</p>
+        <p className="smallprint">For adults (18+). Unhinged keeps a log of what you tell it. It does not give medical advice. <a href="/privacy">Privacy</a></p>
       </div>
     </>
   )

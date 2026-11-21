@@ -2685,3 +2685,16 @@ button {
 .source .reportpick {
   margin-left: auto;
 }
+
+.smallprint a,
+.acfoot a {
+  color: var(--porcelain);
+  text-underline-offset: 3px;
+}
+
+.acfoot {
+  margin-top: 28px;
+  font-size: 14px;
+  line-height: 19px;
+  color: var(--porcelain-2);
+}

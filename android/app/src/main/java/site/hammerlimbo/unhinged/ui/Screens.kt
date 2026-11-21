@@ -372,10 +372,23 @@ fun WelcomeScreen(today: LocalDate, zone: ZoneId, onStart: () -> Unit, onSample:
         Column(Modifier.fillMaxWidth().background(Ink.dock).topRule().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SavePlate("Start logging", Modifier.fillMaxWidth(), onClick = onStart)
             Btn("Try with sample data", Modifier.fillMaxWidth().heightIn(min = 52.dp), onClick = onSample)
-            BasicText("For adults (18+). Unhinged keeps a log of what you tell it. It does not give medical advice.", Modifier.padding(horizontal = 2.dp, vertical = 2.dp), style = Type.small)
+            PrivacyLine("For adults (18+). Unhinged keeps a log of what you tell it. It does not give medical advice.")
         }
     }
 }
 
 @Suppress("unused")
 private val keepFontWeight = FontWeight.W800
+
+const val PRIVACY_URL = "https://unhinged-log.web.app/privacy"
+
+/** The small print, with a link to the privacy policy that opens in the browser. */
+@Composable
+fun PrivacyLine(text: String, modifier: Modifier = Modifier) {
+    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+    Row(modifier.padding(horizontal = 2.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        BasicText(text, Modifier.weight(1f), style = Type.small)
+        TextAction("Privacy", bright = true) { runCatching { uri.openUri(PRIVACY_URL) } }
+    }
+}
+

@@ -424,3 +424,22 @@ device first (`web/src/lib/modelReader.ts`, `web/src/lib/ai.ts`, `web/src/screen
 - **Tests:** `npm test` in `web/` ran, 86 passed. `./gradlew :app:testDebugUnitTest` ran, 67 passed.
 - **Not done:** the Android reader has not run against a model on a phone yet.
 
+### 2026-11-21 - notes (19)
+Tomorrow's session, the reader's states, reporting, and the privacy policy, on both platforms.
+
+- **Tomorrow's session** (`web/src/lib/tomorrow.ts`, `android/.../core/Tomorrow.kt`): PREFER_IN_CLOUD with a JSON
+  schema. Code counts the last 28 days (days on each line, sets per part of the body, days since each) and sends
+  only those counts: no words as typed, no dates, nothing about the body. The model picks lifts, sets and reps, or an
+  activity; each weight is the person's own last weight, filled in code. Written automatically from 5 pm once a day
+  while online, or on request from Today, and stored for offline use. Measured: cloud, 3.4 s, a usable session.
+- **Every state** (`web/src/lib/readerStatus.ts`, `android/.../core/ReaderStatus.kt`): the Log screen says where
+  reading happens now and what still works, for the device model, its download, no device model, offline with and
+  without one, the free allowance used up, and the cloud refusing the app. A line that cannot be read yet stays on
+  the route and says why.
+- **Reporting:** a Report control (Wrong, Inappropriate) on every model-read station and every written session,
+  stored with what the model was given and said. Kept on the device until sync arrives.
+- **Privacy policy:** https://unhinged-log.web.app/privacy, linked from both apps.
+- **Inference modes added:** tomorrow's session, PREFER_IN_CLOUD.
+- **Tests:** `npm test` in `web/` ran, 99 passed. `./gradlew :app:testDebugUnitTest` ran, 76 passed.
+- **Not done:** none of the Android work since the reading check has run on a phone yet.
+
