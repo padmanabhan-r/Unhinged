@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -7,6 +9,11 @@ plugins {
 // The Firebase config (app/google-services.json) is downloaded from the console and kept out of git. Without it the
 // app still builds and runs fully, with no Firebase: the plugin is only applied when the file is there.
 if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
+
+// The upload key and its password live outside the repo. Point UNHINGED_SIGNING at the properties file,
+// or keep it at the default path below; without it, release builds are left unsigned.
+val signingFile = file(System.getenv("UNHINGED_SIGNING") ?: "${System.getProperty("user.home")}/.config/hammerlimbo/keys/unhinged-upload.properties")
+val signing = Properties().apply { if (signingFile.exists()) signingFile.inputStream().use { load(it) } }
 
 android {
     namespace = "site.hammerlimbo.unhinged"
@@ -24,8 +31,20 @@ android {
         buildConfigField("boolean", "APP_CHECK_DEBUG", "true")
     }
 
+    signingConfigs {
+        if (signing.isNotEmpty()) {
+            create("upload") {
+                storeFile = file(signing.getProperty("storeFile"))
+                storePassword = signing.getProperty("storePassword")
+                keyAlias = signing.getProperty("keyAlias")
+                keyPassword = signing.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (signing.isNotEmpty()) signingConfig = signingConfigs.getByName("upload")
             buildConfigField("boolean", "APP_CHECK_DEBUG", "false")
             isMinifyEnabled = true
             isShrinkResources = true
