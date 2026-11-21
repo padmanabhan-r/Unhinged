@@ -44,6 +44,22 @@ class ReadingModel(
 ) {
     private val budget = site.hammerlimbo.unhinged.core.CloudBudget(store)
 
+    // Performance Monitoring traces around each model call, labelled with where it was served. Only the path,
+    // the feature and the time are recorded, never the workout. A failure here never breaks the reading.
+    private fun startTrace(name: String): com.google.firebase.perf.metrics.Trace? =
+        if (FirebaseApp.getApps(context).isEmpty()) null
+        else runCatching { com.google.firebase.perf.FirebasePerformance.getInstance().newTrace(name).also { it.start() } }.getOrNull()
+
+    private fun stopTrace(trace: com.google.firebase.perf.metrics.Trace?, served: String) {
+        runCatching { trace?.putAttribute("served", served); trace?.stop() }
+    }
+
+    private inline fun traced(name: String, served: String, block: () -> Unit) {
+        val t = startTrace(name)
+        block()
+        stopTrace(t, served)
+    }
+
     /** The model that reads workouts, asked to answer in JSON. */
     @OptIn(PublicPreviewAPI::class)
     private val reader: GenerativeModel? by lazy {
@@ -72,6 +88,7 @@ class ReadingModel(
         val input = site.hammerlimbo.unhinged.core.modelInput(workout)
         // A line already read is not sent again.
         budget.cached(input)?.let { c ->
+            traced("model_read", "cache") {}
             return ModelReading(site.hammerlimbo.unhinged.core.fromModel(c.json, source, learned), if (c.onDevice) Served.ON_DEVICE else Served.CLOUD, 0)
         }
         // With no model on the phone the call goes to the cloud, so it needs a share of today's allowance.
@@ -81,6 +98,7 @@ class ReadingModel(
             throw e
         }
         val t0 = SystemClock.elapsedRealtime()
+        val trace = startTrace("model_read")
         val r = try {
             m.generateContent(site.hammerlimbo.unhinged.core.readingPrompt(input))
         } catch (e: Exception) {
@@ -89,6 +107,7 @@ class ReadingModel(
         }
         val ms = SystemClock.elapsedRealtime() - t0
         val served = if (r.inferenceSource == InferenceSource.ON_DEVICE) Served.ON_DEVICE else Served.CLOUD
+        stopTrace(trace, if (served == Served.ON_DEVICE) "on-device" else "cloud")
         if (served == Served.CLOUD) {
             site.hammerlimbo.unhinged.ui.CloudHealth.note(null)
             budget.spend()
@@ -123,6 +142,7 @@ class ReadingModel(
             site.hammerlimbo.unhinged.ui.CloudHealth.note(site.hammerlimbo.unhinged.core.cloudProblemOf(e))
             throw e
         }
+        val trace = startTrace("model_plan")
         val r = try {
             m.generateContent(site.hammerlimbo.unhinged.core.planPrompt(site.hammerlimbo.unhinged.core.digest(own.ifEmpty { sessions }, today, zone)))
         } catch (e: Exception) {
@@ -131,6 +151,7 @@ class ReadingModel(
         }
         site.hammerlimbo.unhinged.ui.CloudHealth.note(null)
         val served = if (r.inferenceSource == InferenceSource.ON_DEVICE) site.hammerlimbo.unhinged.core.ServedBy.ON_DEVICE else site.hammerlimbo.unhinged.core.ServedBy.CLOUD
+        stopTrace(trace, if (served == site.hammerlimbo.unhinged.core.ServedBy.ON_DEVICE) "on-device" else "cloud")
         if (served == site.hammerlimbo.unhinged.core.ServedBy.CLOUD) budget.spend(today)
         return site.hammerlimbo.unhinged.core.toSuggestion(site.hammerlimbo.unhinged.core.parseModelText(r.text.orEmpty()), sessions, today.plusDays(1), served, java.time.Instant.now())
     }

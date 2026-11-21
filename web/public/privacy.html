@@ -26,14 +26,14 @@
 <body>
 <main>
   <h1>Unhinged: privacy</h1>
-  <p class="date">Last updated 21 November 2026</p>
+  <p class="date">Last updated 21 November 2026 (performance timings added)</p>
 
   <p>Unhinged is a workout tracker made by HammerLimbo. This page says what the app keeps, where it goes, and who
   can see it. It applies to the Android app and to the web app at unhinged-log.web.app.</p>
 
   <div class="box">
-    <p><strong>In short.</strong> Your workouts are stored on your own device. There is no account, no advertising
-    and no analytics. Words are read on your device whenever it can; only when it cannot, or to write tomorrow's
+    <p><strong>In short.</strong> Your workouts are stored on your own device. There is no account and no advertising.
+    The only usage data sent is how long each reading took and where it ran, so we can keep it fast. Words are read on your device whenever it can; only when it cannot, or to write tomorrow's
     session, is something sent to Google's Gemini model in the cloud. Anything you say about your body is never sent.</p>
   </div>
 
@@ -61,6 +61,13 @@
     <li><strong>App Check.</strong> To stop other people using the app's access to the model, each cloud request carries a
       short-lived token from Firebase App Check, which uses Google Play Integrity on Android and reCAPTCHA on the web.
       These services check the app and device are genuine; they do not receive your workouts.</li>
+  </ul>
+  <ul>
+    <li><strong>Performance timings.</strong> The app uses Firebase Performance Monitoring to record how long each
+      reading and each suggested session took, and whether it ran on the device or in the cloud. With it, Google
+      receives a random installation ID (not linked to your name or account), the app version, device and operating
+      system type, and country derived from the network. No workout content is included. Google keeps this
+      performance data for a limited period.</li>
   </ul>
   <p>The app uses the Gemini API's free tier. Under Google's terms for that tier, prompts and answers may be used to
   improve Google's products and may be read by human reviewers. This is one reason anything about your body is never

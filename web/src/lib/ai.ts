@@ -9,6 +9,7 @@ import {
 import type { Learned } from './classes'
 import { firebaseApp, startAppCheck } from './firebase'
 import { noteCloudResult } from './readerStatus'
+import { recordModelCall } from './perf'
 import { DailyShareUsed, cacheReading, cachedReading, cloudCallsLeft, spendCloudCall } from './budget'
 import { fromModel, modelInput, parseModelText, READING_SCHEMA, readingPrompt } from './modelReader'
 import type { Session, Suggestion } from './model'
@@ -144,7 +145,10 @@ export async function readWithModel(
   // A line already read is not sent again.
   const kv = typeof localStorage === 'undefined' ? null : localStorage
   const cached = kv ? cachedReading(kv, input) : null
-  if (cached) return { read: fromModel(cached.json, source, learned), served: cached.served, ms: 0 }
+  if (cached) {
+    recordModelCall('model_read', 'cache', Date.now(), 1)
+    return { read: fromModel(cached.json, source, learned), served: cached.served, ms: 0 }
+  }
   // With no model on this device the call goes to the cloud, so it needs a share of today's allowance.
   if (kv && cloudCallsLeft(kv) === 0 && (await deviceStatus()) !== 'available') {
     const e = new DailyShareUsed()
@@ -152,6 +156,7 @@ export async function readWithModel(
     throw e
   }
   const t0 = performance.now()
+  const started = Date.now()
   let result
   try {
     result = await m.generateContent(readingPrompt(input))
@@ -161,6 +166,7 @@ export async function readWithModel(
   }
   const ms = Math.round(performance.now() - t0)
   const served: Served = result.response.inferenceSource === InferenceSource.ON_DEVICE ? 'on-device' : 'cloud'
+  recordModelCall('model_read', served, started, ms)
   if (served === 'cloud') {
     noteCloudResult(null)
     if (kv) spendCloudCall(kv)
@@ -220,6 +226,7 @@ export async function planTomorrow(sessions: Session[], now = new Date()): Promi
     throw e
   }
   let result
+  const started = Date.now()
   try {
     result = await m.generateContent(planPrompt(digest(own.length ? own : sessions, now)))
   } catch (e) {
@@ -228,6 +235,7 @@ export async function planTomorrow(sessions: Session[], now = new Date()): Promi
   }
   noteCloudResult(null)
   const served = result.response.inferenceSource === InferenceSource.ON_DEVICE ? 'on-device' : 'cloud'
+  recordModelCall('model_plan', served, started, Date.now() - started)
   if (served === 'cloud' && kv) spendCloudCall(kv, now)
   return toSuggestion(parseModelText(result.response.text()), sessions, tomorrowOf(now), served, new Date())
 }
