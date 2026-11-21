@@ -1,0 +1,143 @@
+package site.hammerlimbo.unhinged.core
+
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonPrimitive
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
+
+// Tomorrow's session. The facts about the last four weeks are counted here in code; the model only chooses
+// what to do next from them. Weights come from the person's own history, never from the model.
+// Kept in step with web/src/lib/tomorrow.ts.
+
+data class LineCount(val days: Int, val since: Int?, val minutes: Int, val sets: Int)
+data class GroupCount(val sets7: Int, val sets28: Int, val since: Int?)
+data class LiftSeen(val name: String, val group: Group?, val lastKg: Double?, val lastReps: Int?, val since: Int)
+data class ActivitySeen(val name: String, val line: Line, val times: Int, val minutes: Int)
+
+data class Digest(
+    val activeDays: Int,
+    val daysSinceAny: Int?,
+    val lines: Map<Line, LineCount>,
+    val groups: Map<Group, GroupCount>,
+    val lifts: List<LiftSeen>,
+    val activities: List<ActivitySeen>,
+)
+
+/** Counts the last 28 days. Body notes are not part of this: they never leave the device. */
+fun digest(sessions: List<Session>, today: LocalDate, zone: ZoneId): Digest {
+    val recent = sessions.mapNotNull { s -> ChronoUnit.DAYS.between(s.day(zone), today).toInt().takeIf { it in 0..27 }?.let { it to s } }
+        .sortedByDescending { it.second.at }
+    val lineDays = Line.entries.associateWith { mutableSetOf<Int>() }
+    val lineSince = Line.entries.associateWith<Line, Int?> { null }.toMutableMap()
+    val lineMinutes = Line.entries.associateWith { 0 }.toMutableMap()
+    val lineSets = Line.entries.associateWith { 0 }.toMutableMap()
+    val g7 = Group.entries.associateWith { 0 }.toMutableMap()
+    val g28 = Group.entries.associateWith { 0 }.toMutableMap()
+    val gSince = Group.entries.associateWith<Group, Int?> { null }.toMutableMap()
+    val days = mutableSetOf<Int>()
+    val lifts = LinkedHashMap<String, LiftSeen>()
+    val acts = LinkedHashMap<String, ActivitySeen>()
+    var since: Int? = null
+    fun sooner(cur: Int?, d: Int) = if (cur == null || d < cur) d else cur
+    for ((d, s) in recent) {
+        if (s.stations.isNotEmpty() || s.classes.isNotEmpty()) { days += d; since = sooner(since, d) }
+        for (st in s.stations) {
+            lineDays.getValue(Line.STRENGTH) += d
+            lineSince[Line.STRENGTH] = sooner(lineSince[Line.STRENGTH], d)
+            lineSets[Line.STRENGTH] = lineSets.getValue(Line.STRENGTH) + st.sets
+            st.group?.let { g ->
+                g28[g] = g28.getValue(g) + st.sets
+                if (d < 7) g7[g] = g7.getValue(g) + st.sets
+                gSince[g] = sooner(gSince[g], d)
+            }
+            if (st.name !in lifts) lifts[st.name] = LiftSeen(st.name, st.group, st.kg, st.reps, d)
+        }
+        for (c in s.classes) {
+            lineDays.getValue(c.line) += d
+            lineSince[c.line] = sooner(lineSince[c.line], d)
+            lineMinutes[c.line] = lineMinutes.getValue(c.line) + c.minutes
+            val a = acts[c.name] ?: ActivitySeen(c.name, c.line, 0, 0)
+            acts[c.name] = a.copy(times = a.times + 1, minutes = a.minutes + c.minutes)
+        }
+    }
+    return Digest(
+        activeDays = days.size,
+        daysSinceAny = since,
+        lines = Line.entries.associateWith { LineCount(lineDays.getValue(it).size, lineSince[it], lineMinutes.getValue(it), lineSets.getValue(it)) },
+        groups = Group.entries.associateWith { GroupCount(g7.getValue(it), g28.getValue(it), gSince[it]) },
+        lifts = lifts.values.toList(),
+        activities = acts.values.toList(),
+    )
+}
+
+private fun ago(d: Int?) = if (d == null) "never" else "$d days ago"
+private val Line.key get() = name.lowercase()
+private val Group.key get() = name.lowercase()
+
+/** The facts the planner sees, in plain lines. No names, no body notes, no dates: only counts. Same words as the web. */
+fun planPrompt(d: Digest): String = listOf(
+    "You suggest tomorrow's session for someone with no fixed programme who lifts, runs, plays sport and takes classes as the week allows.",
+    "Choose from what they already do. Favour what has rested longest; do not repeat what they did yesterday. Keep it to 3 to 6 lifts, or one activity, or both if short.",
+    "For each lift give sets and reps (or seconds for a hold), not weights. \"why\" is one plain sentence about the reason, under 25 words, with no medical or injury advice.",
+    "Active ${d.activeDays} of the last 28 days; last session ${d.daysSinceAny?.let { "$it days ago" } ?: "never"}.",
+    "Lines: " + Line.entries.joinToString("; ") { "${it.key}: ${d.lines.getValue(it).days} days in 4 weeks, last ${ago(d.lines.getValue(it).since)}" },
+    "Strength by part of the body: " + Group.entries.joinToString("; ") { val g = d.groups.getValue(it); "${it.key}: ${g.sets7} sets this week, ${g.sets28} in 4 weeks, last ${ago(g.since)}" },
+    "Lifts done: " + (d.lifts.take(20).joinToString("; ") { "${it.name} (${it.group?.key ?: "other"}) ${it.lastReps ?: ""} reps, ${it.since} days ago" }.ifEmpty { "none" }),
+    "Activities done: " + (d.activities.joinToString("; ") { "${it.name} (${it.line.key}) ${it.times} times, ${it.minutes} min" }.ifEmpty { "none" }),
+    "Answer with JSON only: {\"line\":\"strength|cardio|sport|mobility\",\"why\":\"\",\"lifts\":[{\"name\":\"\",\"sets\":0,\"reps\":0,\"seconds\":null}],\"activities\":[{\"name\":\"\",\"minutes\":0}]}",
+).joinToString("\n")
+
+private fun JsonObject.int(key: String, lo: Int, hi: Int): Int? =
+    (this[key] as? JsonElement)?.takeIf { it !is JsonNull }?.jsonPrimitive?.intOrNull?.takeIf { it in lo..hi }
+private fun JsonObject.str(key: String): String? = (this[key] as? JsonElement)?.takeIf { it !is JsonNull }?.jsonPrimitive?.contentOrNull
+
+/**
+ * Turns the planner's answer into a stored suggestion, or null when it does not fit. Names are matched to the
+ * app's own lifts; each weight is the person's last weight for that lift, counted in code.
+ */
+fun toSuggestion(json: JsonElement?, sessions: List<Session>, forDay: LocalDate, servedBy: ServedBy, now: Instant): Suggestion? {
+    val p = json as? JsonObject ?: return null
+    val last = lastWeightFrom(sessions)
+    val lifts = mutableListOf<PlannedLift>()
+    for (raw in (p["lifts"] as? JsonArray).orEmpty()) {
+        val l = raw as? JsonObject ?: continue
+        val name = l.str("name")?.trim().orEmpty()
+        if (name.isEmpty()) continue
+        val sets = l.int("sets", 1, 10) ?: continue
+        val seconds = l.int("seconds", 5, 600)
+        val reps = if (seconds == null) l.int("reps", 1, 50) else null
+        if (reps == null && seconds == null) continue
+        val info = findLift(name).info
+        if (lifts.any { it.name == info.name }) continue
+        lifts += PlannedLift(info.name, info.group, sets, reps, seconds, last(info.name))
+    }
+    val activities = (p["activities"] as? JsonArray).orEmpty().mapNotNull { raw ->
+        val a = raw as? JsonObject ?: return@mapNotNull null
+        val minutes = a.int("minutes", 5, 240) ?: return@mapNotNull null
+        val name = a.str("name") ?: return@mapNotNull null
+        val info = findClass(name).info
+        PlannedActivity(info.name, minutes, info.line)
+    }
+    if (lifts.isEmpty() && activities.isEmpty()) return null
+    val line = Line.entries.firstOrNull { it.key == p.str("line") } ?: if (lifts.isNotEmpty()) Line.STRENGTH else activities.first().line
+    val why = p.str("why")?.trim()?.take(200)?.ifEmpty { null } ?: "A session from what you have been doing."
+    return Suggestion(
+        id = "suggestion-${dayKey(forDay)}-${now.toEpochMilli()}", forDay = dayKey(forDay), at = now.toString(), servedBy = servedBy,
+        line = line, lifts = lifts.take(8), why = why, activities = activities.take(2),
+    )
+}
+
+/** Whether it is time to write tomorrow's session: from 5 pm, once a day, with something logged to go on. */
+fun shouldPlan(suggestions: List<Suggestion>, sessions: List<Session>, now: LocalDateTime): Boolean {
+    if (now.hour < 17 || sessions.none { !it.sample }) return false
+    val tomorrow = dayKey(now.toLocalDate().plusDays(1))
+    return suggestions.none { it.forDay == tomorrow && it.servedBy != ServedBy.SAMPLE }
+}

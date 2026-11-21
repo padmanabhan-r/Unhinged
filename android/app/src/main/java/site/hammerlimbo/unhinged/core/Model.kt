@@ -115,7 +115,12 @@ data class Suggestion(
     val lifts: List<PlannedLift>,
     /** One line on why this session, in plain words. */
     val why: String,
+    /** A run, a game or a class suggested instead of, or as well as, lifts. */
+    val activities: List<PlannedActivity> = emptyList(),
 )
+
+@Serializable
+data class PlannedActivity(val name: String, val minutes: Int, val line: Line)
 
 @Serializable
 data class Niggle(val area: String, val note: String)

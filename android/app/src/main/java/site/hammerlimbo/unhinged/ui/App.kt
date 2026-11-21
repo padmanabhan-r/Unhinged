@@ -22,6 +22,10 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import site.hammerlimbo.unhinged.core.shouldPlan
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -76,6 +80,30 @@ class AppState(
 
     var learned by mutableStateOf(loadLearned(notes))
         private set
+
+    var planning by mutableStateOf(false)
+        private set
+    var planError by mutableStateOf<String?>(null)
+        private set
+
+    /** Writes tomorrow's session in the cloud and stores it, so Today reads it with no signal. */
+    suspend fun writeTomorrow(today: LocalDate, zone: ZoneId, auto: Boolean) {
+        val model = reading ?: return
+        if (planning || !model.available) return
+        planning = true
+        planError = null
+        try {
+            val s = model.planTomorrow(storage.sessions.items.value, today, zone)
+            if (s != null) storage.suggestions.put(s)
+            else if (!auto) planError = "That did not come back in a usable shape. Try again in a moment."
+        } catch (e: Exception) {
+            if (!auto) planError = if (Regex("quota|429|exhausted", RegexOption.IGNORE_CASE).containsMatchIn(e.toString()))
+                "The free cloud allowance is used up for now. It resets daily."
+            else "Could not reach the cloud. It will try again this evening while you are online."
+        } finally {
+            planning = false
+        }
+    }
 
     /** Remembers which line an activity rides on, so it is asked only once. */
     fun learn(name: String, line: Line) {
@@ -149,6 +177,12 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
     val sessions by state.storage.sessions.items.collectAsState()
     val suggestions by state.storage.suggestions.items.collectAsState()
     val hasSample = sessions.any { it.sample } || suggestions.any { it.servedBy == ServedBy.SAMPLE }
+    val scope = rememberCoroutineScope()
+
+    // In the evening, once a day, with something logged: write tomorrow's session without being asked.
+    LaunchedEffect(sessions.size) {
+        if (shouldPlan(suggestions, sessions, java.time.LocalDateTime.now(zone))) state.writeTomorrow(today, zone, auto = true)
+    }
 
     Column(
         Modifier.fillMaxSize()
@@ -192,7 +226,11 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
         }
         when (state.tab) {
             Tab.LOG -> key(state.log) { LogScreen(state.log, sessions, today, zone, onSave = state::save, onCancel = state::cancel, modifier = screen, learned = state.learned, onLearn = state::learn, reading = state.reading) }
-            Tab.TODAY -> TodayScreen(suggestions, sessions, today, zone, onStart = state::start, onLog = { state.go(Tab.LOG) }, modifier = screen)
+            Tab.TODAY -> TodayScreen(
+                suggestions, sessions, today, zone, onStart = state::start, onLog = { state.go(Tab.LOG) }, modifier = screen,
+                onPlan = if (state.reading?.available == true) ({ scope.launch { state.writeTomorrow(today, zone, auto = false) } }) else null,
+                planning = state.planning, planError = state.planError,
+            )
             Tab.HISTORY -> HistoryScreen(sessions, today, zone, state.status, onEdit = state::revise, onDelete = { state.storage.sessions.remove(it.id) }, onRestore = state.storage.sessions::put, modifier = screen)
             Tab.INSIGHTS -> InsightsScreen(sessions, today, zone, screen)
         }

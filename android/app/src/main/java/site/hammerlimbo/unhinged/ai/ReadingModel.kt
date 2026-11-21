@@ -72,6 +72,30 @@ class ReadingModel(
         return ModelReading(site.hammerlimbo.unhinged.core.fromModel(site.hammerlimbo.unhinged.core.parseModelText(r.text.orEmpty()), source, learned), served, ms)
     }
 
+    /** The model that writes tomorrow's session: the cloud first; on the phone only when offline. */
+    @OptIn(PublicPreviewAPI::class)
+    private val planner: GenerativeModel? by lazy {
+        if (FirebaseApp.getApps(context).isEmpty()) return@lazy null
+        Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
+            modelName = CLOUD_MODEL,
+            generationConfig = generationConfig {
+                maxOutputTokens = 600
+                responseMimeType = "application/json"
+            },
+            onDeviceConfig = OnDeviceConfig(mode = InferenceMode.PREFER_IN_CLOUD, maxOutputTokens = 256),
+        )
+    }
+
+    /** Writes tomorrow's session from the last four weeks, or null when the answer does not fit. */
+    @OptIn(PublicPreviewAPI::class)
+    suspend fun planTomorrow(sessions: List<site.hammerlimbo.unhinged.core.Session>, today: java.time.LocalDate, zone: java.time.ZoneId): site.hammerlimbo.unhinged.core.Suggestion? {
+        val m = planner ?: error("Firebase is not configured in this build")
+        val own = sessions.filter { !it.sample }
+        val r = m.generateContent(site.hammerlimbo.unhinged.core.planPrompt(site.hammerlimbo.unhinged.core.digest(own.ifEmpty { sessions }, today, zone)))
+        val served = if (r.inferenceSource == InferenceSource.ON_DEVICE) site.hammerlimbo.unhinged.core.ServedBy.ON_DEVICE else site.hammerlimbo.unhinged.core.ServedBy.CLOUD
+        return site.hammerlimbo.unhinged.core.toSuggestion(site.hammerlimbo.unhinged.core.parseModelText(r.text.orEmpty()), sessions, today.plusDays(1), served, java.time.Instant.now())
+    }
+
     /** Whether Firebase is set up in this build, so the model can be asked at all. */
     val available: Boolean get() = FirebaseApp.getApps(context).isNotEmpty()
 

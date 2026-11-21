@@ -187,8 +187,13 @@ fun TodayScreen(
     onStart: (Suggestion) -> Unit,
     onLog: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Writes tomorrow's session now, or null when there is no model to ask. */
+    onPlan: (() -> Unit)? = null,
+    planning: Boolean = false,
+    planError: String? = null,
 ) {
     val view = remember(suggestions, sessions, today) { todayView(suggestions, sessions, today, zone) }
+    val canPlan = onPlan != null && sessions.any { !it.sample }
     Column(modifier) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             when (view) {
@@ -231,9 +236,29 @@ fun TodayScreen(
                             }
                         }
                     }
+                    s.activities.forEachIndexed { i, a ->
+                        RouteRow(ink, Stop.CLASS) {
+                            SlideIn(delayMs = (s.lifts.size + i) * 50) {
+                                Column(Modifier.padding(bottom = 18.dp).heightIn(min = 56.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        BasicText(a.name, Modifier.weight(1f), style = Type.name)
+                                        BasicText(buildAnnotatedString {
+                                            append("${a.minutes}")
+                                            withStyle(SpanStyle(fontSize = Type.label.fontSize, letterSpacing = Type.label.letterSpacing, fontWeight = Type.label.fontWeight, color = Ink.porcelain2)) { append(" MIN") }
+                                        }, style = Type.kg)
+                                    }
+                                    Label("${a.line.label} line", Modifier.padding(top = 4.dp))
+                                }
+                            }
+                        }
+                    }
                     RouteRow(ink, Stop.PASS) {
                         val sets = s.lifts.sumOf { it.sets }
-                        Label("${s.lifts.size} ${if (s.lifts.size == 1) "lift" else "lifts"}, $sets sets", Modifier.padding(top = 8.dp, bottom = 24.dp))
+                        val parts = listOfNotNull(
+                            if (s.lifts.isNotEmpty()) "${s.lifts.size} ${if (s.lifts.size == 1) "lift" else "lifts"}, $sets sets" else null,
+                            s.activities.takeIf { it.isNotEmpty() }?.joinToString(", ") { it.name },
+                        )
+                        Label(parts.joinToString(" and "), Modifier.padding(top = 8.dp, bottom = 24.dp))
                     }
                 }
                 is TodayView.Done -> {
@@ -248,6 +273,7 @@ fun TodayScreen(
                             }
                         }
                     }
+                    if (canPlan) PlanButton(onPlan!!, planning, planError)
                 }
                 is TodayView.Empty -> {
                     Dials(sessions, null, today, zone, drop = false)
@@ -256,6 +282,7 @@ fun TodayScreen(
                         if (view.hasHistory) "A session for the next day is written each evening from what you have logged, while you are online. It is kept here, so it reads in the gym with no signal."
                         else "Log what you do for a few days. Each evening a session for the next day is written from it and kept here, so it reads in the gym with no signal.",
                     ) {}
+                    if (canPlan) PlanButton(onPlan!!, planning, planError)
                 }
             }
         }
@@ -265,6 +292,14 @@ fun TodayScreen(
                 else -> SavePlate("Log a session", Modifier.fillMaxWidth(), onClick = onLog)
             }
         }
+    }
+}
+
+@Composable
+private fun PlanButton(onPlan: () -> Unit, planning: Boolean, error: String?) {
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        Btn(if (planning) "Writing tomorrow’s session" else "Write tomorrow’s session now", Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = !planning, onClick = onPlan)
+        error?.let { BasicText(it, Modifier.padding(top = 10.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = Type.body.copy(color = Ink.strength)) }
     }
 }
 
