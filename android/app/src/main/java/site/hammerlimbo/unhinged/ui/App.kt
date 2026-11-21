@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -184,10 +186,15 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
         if (shouldPlan(suggestions, sessions, java.time.LocalDateTime.now(zone))) state.writeTomorrow(today, zone, auto = true)
     }
 
-    Column(
+    // On a tablet the phone layout is kept at a readable width and centred, rather than stretched edge to edge.
+    Box(
         Modifier.fillMaxSize()
             .background(Ink.ground)
-            .background(Brush.radialGradient(listOf(Ink.bloom, Ink.bloom.copy(alpha = 0f)), center = Offset(120f, 0f), radius = 900f))
+            .background(Brush.radialGradient(listOf(Ink.bloom, Ink.bloom.copy(alpha = 0f)), center = Offset(120f, 0f), radius = 900f)),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+    Column(
+        Modifier.fillMaxHeight().widthIn(max = 600.dp).fillMaxWidth()
             .windowInsetsPadding(WindowInsets.statusBars),
     ) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
@@ -236,6 +243,7 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
         }
 
         NavBar(state.tab, state::go)
+    }
     }
 }
 

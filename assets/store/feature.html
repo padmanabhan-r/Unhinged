@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@400;600;800&family=Sofia+Sans+Condensed:wght@700;800&display=block" rel="stylesheet">
+<style>
+  html,body{margin:0;width:1024px;height:500px;overflow:hidden;background:#0b0e14;color:#f4f1e8;font-family:"Sofia Sans",sans-serif}
+  .bloom{position:absolute;inset:0;background:radial-gradient(700px 420px at 0% 0%,rgba(226,59,46,.16),transparent 70%)}
+  .copy{position:absolute;left:64px;top:92px;width:520px}
+  h1{margin:0;font-size:84px;line-height:.95;font-weight:800;letter-spacing:-.01em}
+  p{margin:22px 0 0;font-size:29px;line-height:1.2;font-weight:600;color:rgba(244,241,232,.86)}
+  .lines{margin-top:34px;display:flex;gap:22px;font-family:"Sofia Sans Condensed",sans-serif;font-weight:800;font-size:17px;letter-spacing:.16em}
+  .lines span{display:flex;align-items:center;gap:8px}
+  .lines i{display:block;width:22px;height:7px;border-radius:4px}
+  .dials{position:absolute;right:56px;top:70px;display:grid;grid-template-columns:repeat(2,170px);gap:26px 30px}
+  .dial{position:relative;width:170px;height:170px}
+  .dial svg{position:absolute;inset:0}
+  .num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .num b{font-family:"Sofia Sans Condensed",sans-serif;font-size:56px;line-height:1;font-weight:800}
+  .num small{font-family:"Sofia Sans Condensed",sans-serif;font-size:15px;letter-spacing:.18em;font-weight:700;color:rgba(244,241,232,.7);margin-top:2px}
+</style></head><body><div class="bloom"></div>
+<div class="copy">
+  <h1>Unhinged</h1>
+  <p>Type what you did, the way you would text it. Get it back as a workout.</p>
+  <div class="lines"><span><i style="background:#e23b2e"></i>STRENGTH</span><span><i style="background:#2f6bff"></i>CARDIO</span><span><i style="background:#f2a900"></i>SPORT</span><span><i style="background:#1f9d55"></i>MOBILITY</span></div>
+</div>
+<div class="dials" id="d"></div>
+<script>
+const d=[[14,'SETS','#e23b2e',.57],[28,'MIN','#2f6bff',.29],[60,'MIN','#f2a900',.43],[20,'MIN','#1f9d55',.14]];
+const C=2*Math.PI*72;
+document.getElementById('d').innerHTML=d.map(([n,u,c,f])=>`<div class="dial"><svg viewBox="0 0 170 170"><circle cx="85" cy="85" r="72" fill="none" stroke="#1d222c" stroke-width="13"/><circle cx="85" cy="85" r="72" fill="none" stroke="${c}" stroke-width="13" stroke-linecap="round" stroke-dasharray="${C*f} ${C}" transform="rotate(-90 85 85)"/></svg><div class="num"><b>${n}</b><small>${u}</small></div></div>`).join('');
+</script></body></html>
