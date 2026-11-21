@@ -85,10 +85,10 @@ class PhoneStoreShots : StoreShots("phone") {
     }
 }
 
-/** 7-inch tablet, 1200 × 1920. */
-@Config(sdk = [35], qualifiers = "w600dp-h960dp-xhdpi")
+/** 7-inch tablet, 1224 × 2176 (Play wants exactly 9:16 for tablets). */
+@Config(sdk = [35], qualifiers = "w612dp-h1088dp-xhdpi")
 class Tablet7StoreShots : StoreShots("tablet7")
 
-/** 10-inch tablet, 1600 × 2560. */
-@Config(sdk = [35], qualifiers = "w800dp-h1280dp-xhdpi")
+/** 10-inch tablet, 1602 × 2848, 9:16. */
+@Config(sdk = [35], qualifiers = "w801dp-h1424dp-xhdpi")
 class Tablet10StoreShots : StoreShots("tablet10")
