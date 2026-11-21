@@ -1,6 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { fmtDate } from './lib/format'
 import { learn, loadLearned } from './lib/learned'
+import { planTomorrow } from './lib/ai'
+import { firebaseConfigured } from './lib/firebase'
+import { shouldPlan } from './lib/tomorrow'
 import type { Session, Suggestion } from './lib/model'
 import { isSampleSession, isSampleSuggestion, sampleSessions, sampleSuggestion } from './lib/sample'
 import { localStorageFor } from './lib/storage'
@@ -29,9 +32,33 @@ export default function App() {
   const [status, setStatus] = useState<string | null>(null)
   const [plan, setPlan] = useState<Suggestion | null>(null)
   const [aiOpen, setAiOpen] = useState(false)
+  const [planning, setPlanning] = useState(false)
+  const [planError, setPlanError] = useState<string | null>(null)
   const sessions = useCollection(storage.sessions)
   const suggestions = useCollection(storage.suggestions)
   const wide = useMedia(WIDE)
+
+  // Tomorrow's session is written in the cloud while online, and stored so Today reads it with no signal.
+  const writeTomorrow = (auto: boolean) => {
+    if (!firebaseConfigured || planning || (auto && !navigator.onLine)) return
+    setPlanning(true)
+    setPlanError(null)
+    planTomorrow(storage.sessions.current())
+      .then((s) => {
+        if (s) void storage.suggestions.put(s)
+        else if (!auto) setPlanError('That did not come back in a usable shape. Try again in a moment.')
+      })
+      .catch((e: unknown) => {
+        if (!auto) setPlanError(/quota|429|exhausted/i.test(String(e)) ? 'The free cloud allowance is used up for now. It resets daily.' : 'Could not reach the cloud. It will try again this evening while you are online.')
+      })
+      .finally(() => setPlanning(false))
+  }
+
+  // In the evening, once a day, with something logged: write tomorrow's session without being asked.
+  useEffect(() => {
+    if (shouldPlan(suggestions, sessions, new Date())) writeTomorrow(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessions.length])
   const [learned, setLearned] = useState(() => loadLearned(localStorage))
   // The welcome is shown once, to someone with nothing saved.
   const [welcomed, setWelcomed] = useState(
@@ -138,6 +165,9 @@ export default function App() {
             suggestions={suggestions}
             sessions={sessions}
             onLog={() => go('log')}
+          onPlan={firebaseConfigured ? () => writeTomorrow(false) : undefined}
+          planning={planning}
+          planError={planError}
             onStart={(s) => {
               setRevise(null)
               setPlan(s)

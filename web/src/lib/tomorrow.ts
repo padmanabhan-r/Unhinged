@@ -1,0 +1,175 @@
+import { findClass } from './classes'
+import { findLift, MUSCLES, type Group, type Line } from './lifts'
+import type { PlannedLift, Session, Suggestion } from './model'
+import { lastWeightFrom, dayKey } from './week'
+
+// Tomorrow's session. The facts about the last four weeks are counted here in code; the model only chooses
+// what to do next from them. Weights come from the person's own history, never from the model.
+
+const GROUPS: Group[] = ['push', 'pull', 'legs', 'core']
+const LINES: Line[] = ['strength', 'cardio', 'sport', 'mobility']
+const DAY = 864e5
+
+const dayIndex = (d: Date) => Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / DAY + 0.5)
+
+export interface Digest {
+  /** How many days of the last 28 had anything logged. */
+  activeDays: number
+  /** Days since anything was logged, or null for never. */
+  daysSinceAny: number | null
+  /** For each line: days active in the last 28, and days since it was last done. */
+  lines: Record<Line, { days: number; since: number | null; minutes: number; sets: number }>
+  /** For each part of the body: sets in the last 7 and 28 days, and days since. */
+  groups: Record<Group, { sets7: number; sets28: number; since: number | null }>
+  /** Lifts done in the last 28 days, most recent first, with the last weight and reps. */
+  lifts: Array<{ name: string; group: Group | null; lastKg: number | null; lastReps: number | null; since: number }>
+  /** Activities done as time in the last 28 days. */
+  activities: Array<{ name: string; line: Line; times: number; minutes: number }>
+}
+
+/** Counts the last 28 days. Body notes are not part of this: they never leave the device. */
+export function digest(sessions: Session[], now: Date): Digest {
+  const today = dayIndex(now)
+  const recent = sessions.filter((s) => {
+    const d = today - dayIndex(new Date(s.at))
+    return d >= 0 && d < 28
+  })
+  const lines = Object.fromEntries(LINES.map((l) => [l, { days: 0, since: null as number | null, minutes: 0, sets: 0 }])) as Digest['lines']
+  const groups = Object.fromEntries(GROUPS.map((g) => [g, { sets7: 0, sets28: 0, since: null as number | null }])) as Digest['groups']
+  const lineDays = Object.fromEntries(LINES.map((l) => [l, new Set<number>()])) as Record<Line, Set<number>>
+  const days = new Set<number>()
+  const lifts = new Map<string, Digest['lifts'][number]>()
+  const acts = new Map<string, Digest['activities'][number]>()
+  const sooner = (cur: number | null, d: number) => (cur === null || d < cur ? d : cur)
+  let since: number | null = null
+  for (const s of [...recent].sort((a, b) => b.at.localeCompare(a.at))) {
+    const d = today - dayIndex(new Date(s.at))
+    if (s.stations.length || s.classes.length) {
+      days.add(d)
+      since = sooner(since, d)
+    }
+    for (const st of s.stations) {
+      lineDays.strength.add(d)
+      lines.strength.since = sooner(lines.strength.since, d)
+      lines.strength.sets += st.sets
+      if (st.group) {
+        groups[st.group].sets28 += st.sets
+        if (d < 7) groups[st.group].sets7 += st.sets
+        groups[st.group].since = sooner(groups[st.group].since, d)
+      }
+      if (!lifts.has(st.name)) lifts.set(st.name, { name: st.name, group: st.group, lastKg: st.kg, lastReps: st.reps, since: d })
+    }
+    for (const c of s.classes) {
+      lineDays[c.line].add(d)
+      lines[c.line].since = sooner(lines[c.line].since, d)
+      lines[c.line].minutes += c.minutes
+      const a = acts.get(c.name) ?? { name: c.name, line: c.line, times: 0, minutes: 0 }
+      a.times++
+      a.minutes += c.minutes
+      acts.set(c.name, a)
+    }
+  }
+  for (const l of LINES) lines[l].days = lineDays[l].size
+  return { activeDays: days.size, daysSinceAny: since, lines, groups, lifts: [...lifts.values()], activities: [...acts.values()] }
+}
+
+/** The JSON Schema the planner's answer must follow. */
+export const PLAN_SCHEMA = {
+  type: 'object',
+  properties: {
+    line: { type: 'string', enum: LINES },
+    why: { type: 'string' },
+    lifts: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { name: { type: 'string' }, sets: { type: 'integer' }, reps: { type: ['integer', 'null'] }, seconds: { type: ['integer', 'null'] } },
+        required: ['name', 'sets', 'reps', 'seconds'],
+      },
+    },
+    activities: {
+      type: 'array',
+      items: { type: 'object', properties: { name: { type: 'string' }, minutes: { type: 'integer' } }, required: ['name', 'minutes'] },
+    },
+  },
+  required: ['line', 'why', 'lifts', 'activities'],
+} as const
+
+/** The facts the planner sees, in plain lines. No names, no body notes, no dates: only counts. */
+export function planPrompt(d: Digest): string {
+  const group = (g: Group) => `${g}: ${d.groups[g].sets7} sets this week, ${d.groups[g].sets28} in 4 weeks, last ${d.groups[g].since === null ? 'never' : d.groups[g].since + ' days ago'}`
+  const line = (l: Line) => `${l}: ${d.lines[l].days} days in 4 weeks, last ${d.lines[l].since === null ? 'never' : d.lines[l].since + ' days ago'}`
+  const lifts = d.lifts.slice(0, 20).map((l) => `${l.name} (${l.group ?? 'other'}) ${l.lastReps ?? ''} reps, ${l.since} days ago`)
+  const acts = d.activities.map((a) => `${a.name} (${a.line}) ${a.times} times, ${a.minutes} min`)
+  return [
+    'You suggest tomorrow\'s session for someone with no fixed programme who lifts, runs, plays sport and takes classes as the week allows.',
+    'Choose from what they already do. Favour what has rested longest; do not repeat what they did yesterday. Keep it to 3 to 6 lifts, or one activity, or both if short.',
+    'For each lift give sets and reps (or seconds for a hold), not weights. "why" is one plain sentence about the reason, under 25 words, with no medical or injury advice.',
+    `Active ${d.activeDays} of the last 28 days; last session ${d.daysSinceAny === null ? 'never' : d.daysSinceAny + ' days ago'}.`,
+    'Lines: ' + (['strength', 'cardio', 'sport', 'mobility'] as Line[]).map(line).join('; '),
+    'Strength by part of the body: ' + GROUPS.map(group).join('; '),
+    'Lifts done: ' + (lifts.join('; ') || 'none'),
+    'Activities done: ' + (acts.join('; ') || 'none'),
+  ].join('\n')
+}
+
+interface RawPlan {
+  line?: unknown
+  why?: unknown
+  lifts?: Array<{ name?: unknown; sets?: unknown; reps?: unknown; seconds?: unknown }>
+  activities?: Array<{ name?: unknown; minutes?: unknown }>
+}
+
+const int = (x: unknown, lo: number, hi: number) => (typeof x === 'number' && Number.isInteger(x) && x >= lo && x <= hi ? x : null)
+
+/**
+ * Turns the planner's answer into a stored suggestion, or null when it does not fit. Names are matched to the
+ * app's own lifts; each weight is the person's last weight for that lift, counted in code.
+ */
+export function toSuggestion(json: unknown, sessions: Session[], forDay: Date, servedBy: Suggestion['servedBy'], now: Date): Suggestion | null {
+  const p = json as RawPlan
+  if (!p || typeof p !== 'object') return null
+  const last = lastWeightFrom(sessions)
+  const lifts: PlannedLift[] = []
+  for (const l of p.lifts ?? []) {
+    if (typeof l?.name !== 'string' || !l.name.trim()) continue
+    const sets = int(l.sets, 1, 10)
+    const seconds = int(l.seconds, 5, 600)
+    const reps = seconds === null ? int(l.reps, 1, 50) : null
+    if (sets === null || (reps === null && seconds === null)) continue
+    const { info } = findLift(l.name)
+    if (lifts.some((x) => x.name === info.name)) continue
+    lifts.push({ name: info.name, group: info.group, sets, reps, seconds, kg: last(info.name) })
+  }
+  const activities = (p.activities ?? []).flatMap((a) => {
+    const minutes = int(a?.minutes, 5, 240)
+    if (typeof a?.name !== 'string' || minutes === null) return []
+    const { info } = findClass(a.name)
+    return [{ name: info.name, minutes, line: info.line }]
+  })
+  if (!lifts.length && !activities.length) return null
+  const line = (LINES as unknown[]).includes(p.line) ? (p.line as Line) : lifts.length ? 'strength' : activities[0].line
+  const why = typeof p.why === 'string' && p.why.trim() ? p.why.trim().slice(0, 200) : 'A session from what you have been doing.'
+  return {
+    id: `suggestion-${dayKey(forDay)}-${now.getTime()}`,
+    forDay: dayKey(forDay),
+    at: now.toISOString(),
+    servedBy,
+    line,
+    lifts: lifts.slice(0, 8),
+    activities: activities.slice(0, 2),
+    why,
+  }
+}
+
+/** The day after `now`, local time. */
+export const tomorrowOf = (now: Date) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+
+/** Whether it is time to write tomorrow's session: from 5 pm, once a day, with something logged to go on. */
+export function shouldPlan(suggestions: Suggestion[], sessions: Session[], now: Date): boolean {
+  if (now.getHours() < 17 || sessions.filter((s) => !s.sample).length === 0) return false
+  const tomorrow = dayKey(tomorrowOf(now))
+  return !suggestions.some((s) => s.forDay === tomorrow && s.servedBy !== 'sample')
+}
+
+export { MUSCLES }

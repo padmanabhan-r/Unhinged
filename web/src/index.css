@@ -2655,3 +2655,7 @@ button {
     opacity: 0.45;
   }
 }
+
+.planbtn {
+  margin-top: 16px;
+}

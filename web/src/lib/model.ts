@@ -75,6 +75,8 @@ export interface Suggestion {
   servedBy: 'on-device' | 'cloud' | 'sample'
   line: Line
   lifts: PlannedLift[]
+  /** A run, a game or a class suggested instead of, or as well as, lifts. */
+  activities?: Array<{ name: string; minutes: number; line: Line }>
   /** One line on why this session, in plain words. */
   why: string
 }

@@ -9,6 +9,8 @@ import {
 import type { Learned } from './classes'
 import { firebaseApp, startAppCheck } from './firebase'
 import { fromModel, modelInput, parseModelText, READING_SCHEMA, readingPrompt } from './modelReader'
+import type { Session, Suggestion } from './model'
+import { digest, PLAN_SCHEMA, planPrompt, toSuggestion, tomorrowOf } from './tomorrow'
 import type { Read } from './parse'
 
 // Every model call in the app goes through Firebase AI Logic. Nothing calls a model API directly.
@@ -155,4 +157,37 @@ export function warmReader(): void {
   void deviceStatus().then((s) => {
     if (s === 'available') void workoutReader()?.initializeDeviceModel().catch(() => undefined)
   })
+}
+
+let planner: GenerativeModel | undefined
+
+/**
+ * The model that writes tomorrow's session: the cloud first, since it needs more reasoning than the device
+ * model offers; on the device only when offline.
+ */
+function plannerModel(): GenerativeModel | undefined {
+  if (planner) return planner
+  const app = firebaseApp()
+  if (!app) return undefined
+  startAppCheck()
+  const ai = getAI(app, { backend: new GoogleAIBackend() })
+  planner = getGenerativeModel(ai, {
+    mode: InferenceMode.PREFER_IN_CLOUD,
+    inCloudParams: {
+      model: CLOUD_MODEL,
+      generationConfig: { maxOutputTokens: 600, responseMimeType: 'application/json', responseJsonSchema: PLAN_SCHEMA as unknown as Record<string, unknown> },
+    },
+    onDeviceParams: { createOptions: EXPECT, promptOptions: { responseConstraint: PLAN_SCHEMA } },
+  })
+  return planner
+}
+
+/** Writes tomorrow's session from the last four weeks. Returns null when the answer does not fit. */
+export async function planTomorrow(sessions: Session[], now = new Date()): Promise<Suggestion | null> {
+  const m = plannerModel()
+  if (!m) throw new Error('Firebase is not configured')
+  const own = sessions.filter((s) => !s.sample)
+  const result = await m.generateContent(planPrompt(digest(own.length ? own : sessions, now)))
+  const served = result.response.inferenceSource === InferenceSource.ON_DEVICE ? 'on-device' : 'cloud'
+  return toSuggestion(parseModelText(result.response.text()), sessions, tomorrowOf(now), served, new Date())
 }

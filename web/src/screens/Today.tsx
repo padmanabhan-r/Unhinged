@@ -20,11 +20,18 @@ export function Today({
   sessions,
   onStart,
   onLog,
+  onPlan,
+  planning,
+  planError,
 }: {
   suggestions: Suggestion[]
   sessions: Session[]
   onStart: (s: Suggestion) => void
   onLog: () => void
+  /** Writes tomorrow's session now, or undefined when there is no model to ask. */
+  onPlan?: () => void
+  planning?: boolean
+  planError?: string | null
 }) {
   const now = new Date()
   const view = todayView(suggestions, sessions, now)
@@ -47,6 +54,7 @@ export function Today({
                 ))}
               </ul>
               <p>Tomorrow&rsquo;s session is written in the evening, while you are online, and kept here for the gym.</p>
+              <PlanButton onPlan={onPlan} planning={planning} error={planError} has={sessions.some((x) => !x.sample)} />
             </div>
           ) : (
             <div className="quiet">
@@ -56,6 +64,7 @@ export function Today({
                   ? 'A session for the next day is written each evening from what you have logged, while you are online. It is kept here, so it reads in the gym with no signal.'
                   : 'Log what you do for a few days. Each evening a session for the next day is written from it and kept here, so it reads in the gym with no signal.'}
               </p>
+              <PlanButton onPlan={onPlan} planning={planning} error={planError} has={sessions.some((x) => !x.sample)} />
             </div>
           )}
         </main>
@@ -122,10 +131,28 @@ export function Today({
           </div>
         ))}
 
+        {(s.activities ?? []).map((a, i) => (
+          <div className="row stn klass" key={'a' + i}>
+            <Rail kind="class" />
+            <div className="stnbody" style={{ animationDelay: `${(s.lifts.length + i) * 50}ms` }}>
+              <div className="r1">
+                <h2>{a.name}</h2>
+                <span className="kg">
+                  {a.minutes}
+                  <span>min</span>
+                </span>
+              </div>
+              <div className="r2">
+                <span className="unit">{LINE_NAME[a.line]} line</span>
+              </div>
+            </div>
+          </div>
+        ))}
+
         <div className="row tail">
           <Rail kind="pass" />
           <p className="tally">
-            {s.lifts.length} {s.lifts.length === 1 ? 'lift' : 'lifts'}, {sets} sets
+            {[s.lifts.length ? `${s.lifts.length} ${s.lifts.length === 1 ? 'lift' : 'lifts'}, ${sets} sets` : '', (s.activities ?? []).length ? `${(s.activities ?? []).map((a) => a.name).join(', ')}` : ''].filter(Boolean).join(' and ')}
           </p>
         </div>
       </main>
@@ -168,3 +195,21 @@ const TagIcon = () => (
     <circle cx="8" cy="9" r="1.200" fill="currentColor" />
   </svg>
 )
+
+/** Writes tomorrow's session now, instead of waiting for the evening. Needs a connection and something logged. */
+function PlanButton({ onPlan, planning, error, has }: { onPlan?: () => void; planning?: boolean; error?: string | null; has: boolean }) {
+  if (!onPlan || !has) return null
+  return (
+    <div className="planbtn">
+      <button className="btn wide" disabled={planning} onClick={onPlan}>
+        {planning ? 'Writing tomorrow’s session' : 'Write tomorrow’s session now'}
+      </button>
+      {error && (
+        <p className="acerror" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
+
