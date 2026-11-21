@@ -30,7 +30,7 @@
     <td align="center" valign="top" width="230">
       <img src="assets/logos/firebase.svg" width="56" height="56" alt="Firebase" /><br />
       <b>Firebase AI Logic</b><br />
-      <sub>The model layer, next in the build. Reading on the device first, the cloud as fallback.</sub>
+      <sub>The model layer. Reads messy lines on the device first, with the cloud as fallback.</sub>
     </td>
   </tr>
 </table>
