@@ -238,6 +238,7 @@ cd Unhinged/android
 ./gradlew :app:testDebugUnitTest   # unit tests, and screen renders into app/build/shots
 ./gradlew :app:assembleDebug       # the debug app, in app/build/outputs/apk/debug
 ./gradlew :app:assemblePerf        # the release-speed build used for frame timing
+sh phone.sh                        # that build onto every phone attached by USB, started
 ./gradlew :app:bundleRelease       # the Play bundle; signed only where the upload key is present
 ```
 
