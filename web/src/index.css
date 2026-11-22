@@ -2999,3 +2999,12 @@ button {
   line-height: 18px;
   color: var(--porcelain-2);
 }
+
+/* Inside a route row the row's own padding rule would win; give these cards theirs back. */
+.row > .planbox:last-child {
+  padding: 14px;
+}
+
+.row > .remembered:last-child {
+  padding: 12px 14px;
+}

@@ -3,22 +3,22 @@
 - **Project:** Unhinged
 - **Event:** #BuildHybridAI 2026 (Google / Firebase, on Devpost)
 - **Team:** padmanabhan-r and Sharmila
-- **What it does:** Planned: a training log where you type or say what you did in your own words and get it back as structured sets, with tomorrow's session suggested each evening.
+- **What it does:** A workout tracker for those with no structured workout: type or say what you did in your own words and get it back as structured sets on four lines, with tomorrow's session written each evening. Notes about your body stay on the device.
 - **Problem:** People with no structured workout routine do not fit trackers that assume a programme and a form.
-- **Status:** scaffold
+- **Status:** working on the web (hosted) and built for Android (0.2.0 as a signed APK on a release; the Play listing is prepared, not yet sent for review)
 - **Live app:** https://unhinged-log.web.app (web)
 - **Demo:** not recorded
 - **Repo:** private
-- **Stack:** TypeScript, React 19, Vite 8 (web app in `web/`); Android app not started
+- **Stack:** TypeScript, React 19, Vite 8, Vitest (web app in `web/`); Kotlin 2.4, Jetpack Compose, Roborazzi (Android app in `android/`)
 - **Hosting:** Firebase Hosting, https://unhinged-log.web.app
-- **Auth:** none
-- **External services:** Firebase (App Check, AI Logic enabled)
+- **Auth:** Firebase Authentication, anonymous, only when the optional cloud copy is turned on or a report is sent
+- **External services:** Firebase: AI Logic, App Check, Hosting, Remote Config, Authentication, Cloud Firestore, Performance Monitoring; Google Play (listing prepared)
 - **AI models (product):** `gemini-3.5-flash-lite` in the cloud through Firebase AI Logic; the device's built-in model where available (Chrome's built-in model on the web, the phone's AICore model on Android)
-- **Platforms:** planned: Web (Chrome) and Android
-- **Firebase AI Logic features used:** hybrid inference (PREFER_ON_DEVICE), App Check enforcement
-- **On-device and cloud models:** none yet
+- **Platforms:** Web (Chrome) and Android
+- **Firebase AI Logic features used:** hybrid inference in three modes (PREFER_ON_DEVICE for reading shorthand, ONLY_ON_DEVICE for notes about the body, PREFER_IN_CLOUD for tomorrow's session), cloud-only calls with audio, image and PDF input, JSON schema output, App Check enforcement
+- **On-device and cloud models:** Chrome's built-in model on the web and the phone's AICore model on Android; `gemini-3.5-flash-lite` in the cloud (free tier)
 - **Started:** 2026-11-18T09:49:15+05:30
-- **Last updated:** 2026-11-20T10:40:00+05:30
+- **Last updated:** 2026-11-22T12:15:00+05:30
 
 ## Log
 
@@ -443,3 +443,59 @@ Tomorrow's session, the reader's states, reporting, and the privacy policy, on b
 - **Tests:** `npm test` in `web/` ran, 99 passed. `./gradlew :app:testDebugUnitTest` ran, 76 passed.
 - **Not done:** none of the Android work since the reading check has run on a phone yet.
 
+### 2026-11-21 - notes (20)
+Release signing, the Google Play listing, a guard on the free tier, and timings for every model call.
+
+- **Signing:** an upload key kept outside the repository; release builds are signed with it when it is present and
+  left unsigned otherwise, so a fresh clone still builds (`android/app/build.gradle.kts`).
+- **Google Play:** the app was created on the organisation account with its store listing, icon, feature graphic,
+  screenshots for phone and both tablet sizes (rendered from the app's own code with Roborazzi), every App content
+  declaration, and bundle 1 (0.1.0) in a production release. Not yet sent for review.
+- **Usage guard** (`web/src/lib/budget.ts`, `android/.../core/Budget.kt`): the project's free-tier limits were read
+  from Google AI Studio: 15 requests a minute and 500 a day for `gemini-3.5-flash-lite`, shared by everyone. Each
+  device gets 40 cloud calls a day, and a line already read is reused from a cache of 300 instead of being sent again.
+- **Latency traces:** Firebase Performance Monitoring around each model call, labelled on-device, cloud or cache
+  (`web/src/lib/perf.ts`, `android/.../ai/ReadingModel.kt`). The privacy policy says what this sends.
+- **Tests:** `npm test` ran, 103 passed. `./gradlew :app:testDebugUnitTest` ran, 80 passed.
+
+### 2026-11-22 - notes (21)
+Five features on both platforms, each measured on the web: settings from Remote Config, notes about the body,
+voice, plan import, and an optional cloud copy with reports. Version 0.2.0.
+
+- **Remote Config** (`remoteconfig.template.json`, `web/src/lib/settings.ts`, `android/.../core/Settings.kt`): the
+  cloud model, each prompt, where reading and planning run first, and the daily cloud share. Every value is checked
+  in code and falls back to the built-in one. Measured: a prompt published while the app was open reached it in
+  about 4 s through the real-time listener and changed the planner's answer, with no build and no reload.
+- **Notes about the body** (`web/src/lib/bodyNotes.ts`, `android/.../core/BodyNotes.kt`): split off the typed line,
+  kept in a private store, read by plain code and then by the on-device model in ONLY_ON_DEVICE mode behind the
+  app's own check that the model is present. The model's answer is kept only where it uses the person's own words.
+  Today marks the lifts a note from the last week touches and offers a swap from the person's own history.
+  Measured: with every request body recorded, no word of a note left the device on either path.
+- **Voice** (`web/src/lib/voice.ts`, `android/.../core/Voice.kt`): hold the mic; up to 20 s of 16 kHz mono WAV goes
+  to the cloud model to be written down, after asking once. Measured: a 5.3 s clip written down in 3.2 s, then read
+  on the device.
+- **Plan import** (`web/src/lib/planImport.ts`, `android/.../core/PlanImport.kt`): a photo or a PDF read in the
+  cloud, checked in code, confirmed, stored, and given to the planner. Measured: 4 of 4 days and 14 of 14 lifts from
+  each; 3.8 s for the photo, 13.9 s for the PDF; tomorrow's session then followed the plan's next day.
+- **Cloud copy and reports** (`firestore.rules`, `web/src/lib/backup.ts`, `cloud.ts`, `sync.ts`,
+  `android/.../sync/`): anonymous sign-in and Firestore, off until turned on, with anything about the body removed
+  before a record is copied, and erased with one tap. Reports are sent when Report is pressed. Measured: a session
+  saved with Firestore cut off reached the cloud 0.4 s after reconnecting.
+- **Decision:** the log stays on the device and Firestore holds an optional copy, instead of Firestore replacing
+  local storage. Consent comes before anything personal is uploaded, and both apps still run with no Firebase.
+- **Decision:** voice is cloud only and says so before the first use, because the on-device models take no audio
+  through Firebase AI Logic. Typed notes about the body remain the only ones that never leave the device.
+- **Failure found and fixed:** two unread parts of one line were sent to the on-device model at once, and Chrome
+  destroyed the first ("the model execution session has been destroyed"). Calls that may run on the device now
+  wait their turn on both platforms.
+- **Inference modes added:** ONLY_ON_DEVICE (notes about the body); cloud only with audio (voice) and with an image
+  or a PDF (plan import).
+- **Firebase products wired in:** Remote Config, Authentication (anonymous), Cloud Firestore with security rules.
+- **Screenshots captured:** `assets/screens/web-notes.jpg`, `web-today-noted.jpg`, `web-plan.jpg`, `web-kept.jpg`,
+  from Chrome on a Mac with the built-in model.
+- **Tests:** `npm test` ran, 147 passed. `npm run test:rules` ran in the Firestore emulator, 11 passed.
+  `./gradlew :app:testDebugUnitTest` ran, 123 passed. `./gradlew :app:bundleRelease :app:assembleRelease` ran and
+  produced a signed bundle and APK.
+- **Android build:** 0.2.0, a signed APK on the `v0.2.0` release. The new Android screens are rendered to images in
+  the tests; none of today's Android work has run on a phone yet.
+- **Hosted URL:** https://unhinged-log.web.app, redeployed with each feature.
