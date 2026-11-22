@@ -2698,3 +2698,126 @@ button {
   line-height: 19px;
   color: var(--porcelain-2);
 }
+
+/* ------------------------------------------- notes about the body */
+
+/* Kept on this device only. Drawn apart from the route: a quiet card with a lock, never a station. */
+.row .words.notecard {
+  border-style: dashed;
+  background: transparent;
+  animation: rise 0.28s var(--out) both;
+}
+
+.words.notecard p {
+  font-size: 16px;
+  color: var(--porcelain-2);
+}
+
+.words.notecard small,
+.hnote small,
+.noted p,
+.noted.swapped,
+.remembered h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--cond);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 18px;
+  color: var(--porcelain-2);
+}
+
+.noted {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--rule);
+}
+
+.noted.swapped {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.notedacts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 14px;
+  margin-top: 2px;
+}
+
+.remembered {
+  margin-top: 18px;
+  padding: 12px 14px;
+  border: 1px dashed var(--rule);
+  border-radius: 14px;
+  text-align: left;
+}
+
+.row .remembered {
+  margin: 4px 0 12px 16px;
+}
+
+.remembered ul {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.remembered li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.remembered li i {
+  color: var(--porcelain-2);
+}
+
+.hnote {
+  margin: 2px 0 10px;
+  padding: 8px 12px 10px;
+  border: 1px dashed var(--rule);
+  border-radius: 12px;
+}
+
+.hnote p {
+  margin-top: 2px;
+  font-size: 15px;
+  font-style: italic;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.hnote .picked {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--porcelain-2);
+}
+
+.hnote .change {
+  margin-top: 4px;
+  padding-left: 0;
+}
+
+.notedacts .change,
+.remembered .change,
+.hnote .change {
+  margin: 0 -8px 0 0;
+}
+
+.notedacts .change {
+  color: var(--porcelain);
+}
+
+.hnote .change {
+  margin-left: -8px;
+}

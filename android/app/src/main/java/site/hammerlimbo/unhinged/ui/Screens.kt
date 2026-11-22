@@ -40,8 +40,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import site.hammerlimbo.unhinged.core.ActiveNiggle
+import site.hammerlimbo.unhinged.core.BodyNote
 import site.hammerlimbo.unhinged.core.Line
+import site.hammerlimbo.unhinged.core.PlannedLift
 import site.hammerlimbo.unhinged.core.Report
+import site.hammerlimbo.unhinged.core.activeNiggles
+import site.hammerlimbo.unhinged.core.adjust
+import site.hammerlimbo.unhinged.core.marksFor
+import site.hammerlimbo.unhinged.core.niggleName
+import site.hammerlimbo.unhinged.core.swapFor
 import site.hammerlimbo.unhinged.core.ServedBy
 import site.hammerlimbo.unhinged.core.Session
 import site.hammerlimbo.unhinged.core.Suggestion
@@ -72,6 +80,9 @@ fun HistoryScreen(
     onDelete: (Session) -> Unit,
     onRestore: (Session) -> Unit,
     modifier: Modifier = Modifier,
+    /** Notes about the body, kept on this phone. */
+    notes: List<BodyNote> = emptyList(),
+    onDeleteNote: ((BodyNote) -> Unit)? = null,
 ) {
     var deleted by remember { mutableStateOf<Session?>(null) }
     // The offer to undo stays for a few seconds, then the delete stands.
@@ -82,6 +93,8 @@ fun HistoryScreen(
         }
     }
     val groups = remember(sessions, zone) { byDay(sessions, zone) }
+    // Notes saved alone, with no session, are listed above the days.
+    val loose = remember(notes, sessions) { notes.filter { n -> n.sessionId == null || sessions.none { it.id == n.sessionId } }.sortedByDescending { it.at } }
 
     Column(modifier) {
         // A lazy list: only the cards on screen are composed, however long the history grows.
@@ -91,7 +104,18 @@ fun HistoryScreen(
                     SlideIn { BasicText(status, Modifier.padding(bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = Type.row) }
                 }
             }
-            if (groups.isEmpty()) {
+            if (loose.isNotEmpty()) {
+                item(key = "notes-title", contentType = "day") {
+                    BasicText("Notes about your body", Modifier.padding(top = 14.dp, bottom = 8.dp, start = 2.dp).semantics { heading() }, style = Type.day)
+                }
+                items(loose, key = { "note-" + it.id }, contentType = { "note" }) { n ->
+                    Column(Modifier.animateItem()) {
+                        NoteLine(n, dayLabel(Instant.parse(n.at).atZone(zone).toLocalDate(), today), onDeleteNote)
+                        VSpace(8.dp)
+                    }
+                }
+            }
+            if (groups.isEmpty() && loose.isEmpty()) {
                 item(key = "empty") {
                     BasicText("Nothing saved yet. Your sessions will appear here as routes.", Modifier.padding(top = 24.dp), style = Type.body)
                 }
@@ -102,7 +126,7 @@ fun HistoryScreen(
                 }
                 items(group.sessions, key = { it.id }, contentType = { "session" }) { s ->
                     Column(Modifier.animateItem()) {
-                        SessionCard(s, zone, onEdit = { onEdit(s) }, onDelete = {
+                        SessionCard(s, zone, notes.filter { it.sessionId == s.id }, onDeleteNote, onEdit = { onEdit(s) }, onDelete = {
                             onDelete(s)
                             deleted = s
                         })
@@ -130,7 +154,7 @@ fun HistoryScreen(
 }
 
 @Composable
-private fun SessionCard(s: Session, zone: ZoneId, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun SessionCard(s: Session, zone: ZoneId, notes: List<BodyNote>, onDeleteNote: ((BodyNote) -> Unit)?, onEdit: () -> Unit, onDelete: () -> Unit) {
     Column(Modifier.fillMaxWidth().card().padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 0.dp)) {
         Row(Modifier.padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.width(18.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(s.line.ink))
@@ -143,6 +167,7 @@ private fun SessionCard(s: Session, zone: ZoneId, onEdit: () -> Unit, onDelete: 
             Label(Instant.parse(s.at).atZone(zone).format(TIME))
         }
         if (s.words.isNotEmpty()) BasicText(s.words, Modifier.padding(top = 6.dp, end = 8.dp), style = Type.words.copy(fontSize = Type.small.fontSize * 1.07f, lineHeight = Type.small.lineHeight, color = Ink.porcelain2))
+        for (n in notes) NoteLine(n, null, onDeleteNote, Modifier.padding(top = 8.dp, end = 8.dp))
         VSpace(8.dp)
         for (st in s.stations) {
             ListRow(st.name, fmtWork(st.sets, st.reps, st.seconds), if (st.kg == null) "bodyweight" else "${fmtKg(st.kg)} kg", numberMiddle = true)
@@ -163,6 +188,58 @@ private fun ListRow(name: String, middle: String, right: String, numberMiddle: B
         BasicText(name, Modifier.weight(1f), style = Type.row)
         if (numberMiddle) BasicText(middle, style = Type.listNum) else Label(middle)
         BasicText(right, Modifier.width(96.dp), style = Type.listNum.copy(textAlign = TextAlign.End))
+    }
+}
+
+/** A note about the body as it was typed, with what was picked out of it. Shown only here, on this phone. */
+@Composable
+private fun NoteLine(note: BodyNote, day: String?, onDelete: ((BodyNote) -> Unit)?, modifier: Modifier = Modifier) {
+    val picked = listOfNotNull(note.weightKg?.let { "${fmtKg(it)} kg" }) + note.niggles.map { niggleName(it.area, it.side) }
+    Column(modifier.fillMaxWidth().dashedBorder(Ink.ruleLift, 12.dp, 1.dp).padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = if (onDelete != null) 0.dp else 10.dp)) {
+        LockLabel("Note, kept on this phone" + (day?.let { " · $it" } ?: "") + if (note.easedAt != null) " · gone now" else "")
+        BasicText(note.words, Modifier.padding(top = 2.dp, end = 8.dp), style = Type.words.copy(fontSize = Type.small.fontSize * 1.07f, lineHeight = Type.small.lineHeight))
+        if (picked.isNotEmpty()) BasicText(picked.joinToString(" · "), Modifier.padding(top = 2.dp), style = Type.small.copy(color = Ink.porcelain2, fontWeight = FontWeight.W600))
+        if (onDelete != null) TextAction("Delete note", Modifier.padding(start = 0.dp).graphicsLayer { translationX = -8.dp.toPx() }) { onDelete(note) }
+    }
+}
+
+/** "today", "yesterday", or "on Fri 20 Nov". */
+private fun noted(at: String, today: LocalDate, zone: ZoneId): String {
+    val label = dayLabel(Instant.parse(at).atZone(zone).toLocalDate(), today)
+    return if (label == "Today" || label == "Yesterday") label.lowercase() else "on $label"
+}
+
+/** A line under a lift or an activity that a remembered note touches. It states what was noted and offers a choice; it does not advise. */
+@Composable
+private fun Marked(niggle: ActiveNiggle, today: LocalDate, zone: ZoneId, swap: PlannedLift? = null, onSwap: ((PlannedLift?) -> Unit)? = null) {
+    Column(Modifier.padding(top = 8.dp).fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.rule))
+        LockLabel("You noted your ${niggleName(niggle.area, niggle.side)} ${noted(niggle.at, today, zone)}.", Modifier.padding(top = 8.dp))
+        if (onSwap != null) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                if (swap != null) TextAction("Swap for ${swap.name}", bright = true) { onSwap(swap) }
+                TextAction("Leave it out", bright = true) { onSwap(null) }
+            }
+        }
+    }
+}
+
+/** What the app is remembering about the body, with a way to say it has passed. Kept on this phone. */
+@Composable
+private fun Remembered(niggles: List<ActiveNiggle>, today: LocalDate, zone: ZoneId, onEased: ((String) -> Unit)?, modifier: Modifier = Modifier) {
+    if (niggles.isEmpty()) return
+    Column(modifier.fillMaxWidth().dashedBorder(Ink.ruleLift, 14.dp, 1.dp).padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 4.dp)) {
+        LockLabel("Remembered on this phone")
+        for (n in niggles) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                BasicText(buildAnnotatedString {
+                    withStyle(SpanStyle(fontWeight = FontWeight.W700, color = Ink.porcelain)) { append(niggleName(n.area, n.side).replaceFirstChar { it.uppercase() }) }
+                    append(", noted ${noted(n.at, today, zone)}: ")
+                    withStyle(SpanStyle(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)) { append(n.note) }
+                }, Modifier.weight(1f).padding(vertical = 6.dp), style = Type.body)
+                if (onEased != null) TextAction("Gone now") { onEased(n.noteId) }
+            }
+        }
     }
 }
 
@@ -194,8 +271,16 @@ fun TodayScreen(
     planError: String? = null,
     /** Stores a flag on a suggested session. */
     onReport: ((Report) -> Unit)? = null,
+    /** Notes about the body, kept on this phone. The session is marked from them here, never in the cloud. */
+    notes: List<BodyNote> = emptyList(),
+    /** Stores a session changed on this phone: a lift swapped or left out. */
+    onAdjust: ((Suggestion) -> Unit)? = null,
+    /** The person says a remembered note no longer bothers them. */
+    onEased: ((String) -> Unit)? = null,
+    now: Instant = Instant.now(),
 ) {
     val view = remember(suggestions, sessions, today) { todayView(suggestions, sessions, today, zone) }
+    val niggles = remember(notes, today) { activeNiggles(notes, now) }
     val canPlan = onPlan != null && sessions.any { !it.sample }
     Column(modifier) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -203,6 +288,7 @@ fun TodayScreen(
                 is TodayView.Plan -> {
                     val s = view.suggestion
                     val ink = s.line.ink
+                    val marks = remember(s, niggles) { marksFor(s, niggles) }
                     Dials(sessions, s.line, today, zone)
                     RouteRow(ink, Stop.ORIGIN) {
                         Column(Modifier.padding(bottom = 12.dp).fillMaxWidth().card().padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 12.dp)) {
@@ -243,6 +329,10 @@ fun TodayScreen(
                                         HSpace(8.dp)
                                         Label(if (l.seconds != null) "Sets × hold" else "Sets × reps")
                                     }
+                                    s.adjusted.firstOrNull { it.to == l.name }?.let { LockLabel("In place of ${it.from}, changed on this phone", Modifier.padding(top = 2.dp)) }
+                                    marks.lifts.getOrNull(i)?.let { n ->
+                                        Marked(n, today, zone, swap = remember(s, sessions, niggles) { swapFor(l, s, sessions, niggles, now) }, onSwap = onAdjust?.let { store -> { to -> store(adjust(s, i, to)) } })
+                                    }
                                 }
                             }
                         }
@@ -259,6 +349,7 @@ fun TodayScreen(
                                         }, style = Type.kg)
                                     }
                                     Label("${a.line.label} line", Modifier.padding(top = 4.dp))
+                                    marks.activities.getOrNull(i)?.let { Marked(it, today, zone) }
                                 }
                             }
                         }
@@ -269,7 +360,12 @@ fun TodayScreen(
                             if (s.lifts.isNotEmpty()) "${s.lifts.size} ${if (s.lifts.size == 1) "lift" else "lifts"}, $sets sets" else null,
                             s.activities.takeIf { it.isNotEmpty() }?.joinToString(", ") { it.name },
                         )
-                        Label(parts.joinToString(" and "), Modifier.padding(top = 8.dp, bottom = 24.dp))
+                        Column(Modifier.padding(bottom = 24.dp)) {
+                            val left = s.adjusted.filter { it.to == null }
+                            if (left.isNotEmpty()) LockLabel("Left out on this phone: ${left.joinToString(", ") { it.from }}", Modifier.padding(bottom = 10.dp))
+                            Remembered(niggles, today, zone, onEased, Modifier.padding(bottom = 10.dp))
+                            Label(parts.joinToString(" and "), Modifier.padding(top = 8.dp))
+                        }
                     }
                 }
                 is TodayView.Done -> {
@@ -285,6 +381,7 @@ fun TodayScreen(
                         }
                     }
                     if (canPlan) PlanButton(onPlan!!, planning, planError)
+                    Remembered(niggles, today, zone, onEased, Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp))
                 }
                 is TodayView.Empty -> {
                     Dials(sessions, null, today, zone, drop = false)
@@ -294,6 +391,7 @@ fun TodayScreen(
                         else "Log what you do for a few days. Each evening a session for the next day is written from it and kept here, so it reads in the gym with no signal.",
                     ) {}
                     if (canPlan) PlanButton(onPlan!!, planning, planError)
+                    Remembered(niggles, today, zone, onEased, Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp))
                 }
             }
         }

@@ -46,8 +46,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import site.hammerlimbo.unhinged.ai.ReadingModel
+import site.hammerlimbo.unhinged.core.BodyNote
 import site.hammerlimbo.unhinged.core.Line
 import site.hammerlimbo.unhinged.core.MemoryTextStore
+import site.hammerlimbo.unhinged.core.PrivateStorage
+import site.hammerlimbo.unhinged.core.noteFromRules
+import site.hammerlimbo.unhinged.core.privateStorage
+import site.hammerlimbo.unhinged.core.withModelReading
 import site.hammerlimbo.unhinged.core.Session
 import site.hammerlimbo.unhinged.core.TextStore
 import site.hammerlimbo.unhinged.core.learn
@@ -76,7 +81,45 @@ class AppState(
     private val notes: TextStore = MemoryTextStore(),
     /** The model behind Firebase AI Logic, or null in tests and builds with no Firebase. */
     val reading: ReadingModel? = null,
+    /** Notes about the body. Their own store, on this phone only: nothing here is synced or sent anywhere. */
+    val private: PrivateStorage = privateStorage(MemoryTextStore()),
 ) {
+    /**
+     * Keeps what was said about the body: saved at once as typed, read by plain code. Call [refineNote] after
+     * it to let the on-device model add what it finds.
+     */
+    fun keepNote(words: String, sessionId: String?): BodyNote {
+        val note = noteFromRules(words, java.time.Instant.now(), java.util.UUID.randomUUID().toString(), sessionId)
+        private.bodyNotes.put(note)
+        return note
+    }
+
+    /** When this phone has the on-device model it reads the note too; with no such model nothing is asked. */
+    suspend fun refineNote(note: BodyNote) {
+        val json = reading?.readNote(note.words) ?: return
+        if (private.bodyNotes.items.value.any { it.id == note.id }) private.bodyNotes.put(withModelReading(note, json))
+    }
+
+    /** The person says a remembered note no longer bothers them. */
+    fun eased(noteId: String) {
+        private.bodyNotes.items.value.firstOrNull { it.id == noteId }?.let { private.bodyNotes.put(it.copy(easedAt = java.time.Instant.now().toString())) }
+    }
+
+    // Deleting a session deletes its notes; undoing the delete brings them back.
+    private val removedNotes = mutableMapOf<String, List<BodyNote>>()
+
+    fun deleteSession(s: Session) {
+        val its = private.bodyNotes.items.value.filter { it.sessionId == s.id }
+        removedNotes[s.id] = its
+        its.forEach { private.bodyNotes.remove(it.id) }
+        storage.sessions.remove(s.id)
+    }
+
+    fun restoreSession(s: Session) {
+        removedNotes.remove(s.id)?.forEach(private.bodyNotes::put)
+        storage.sessions.put(s)
+    }
+
     /** Whether the where-the-reading-happens check is open over the current screen. */
     var aiOpen by mutableStateOf(false)
 
@@ -139,6 +182,8 @@ class AppState(
     }
 
     fun removeSample() {
+        val sample = storage.sessions.items.value.filter { it.sample }.map { it.id }.toSet()
+        private.bodyNotes.items.value.filter { it.sessionId in sample }.forEach { private.bodyNotes.remove(it.id) }
         storage.sessions.items.value.filter { it.sample }.forEach { storage.sessions.remove(it.id) }
         storage.suggestions.items.value.filter { it.servedBy == ServedBy.SAMPLE }.forEach { storage.suggestions.remove(it.id) }
         if (log.plan?.servedBy == ServedBy.SAMPLE || log.revise?.sample == true) log = LogState()
@@ -178,6 +223,7 @@ private val DATE = DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)
 fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = ZoneId.systemDefault()) {
     val sessions by state.storage.sessions.items.collectAsState()
     val suggestions by state.storage.suggestions.items.collectAsState()
+    val bodyNotes by state.private.bodyNotes.items.collectAsState()
     val hasSample = sessions.any { it.sample } || suggestions.any { it.servedBy == ServedBy.SAMPLE }
     val scope = rememberCoroutineScope()
 
@@ -232,13 +278,14 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
             return@Column
         }
         when (state.tab) {
-            Tab.LOG -> key(state.log) { LogScreen(state.log, sessions, today, zone, onSave = state::save, onCancel = state::cancel, modifier = screen, learned = state.learned, onLearn = state::learn, reading = state.reading, onReport = state.storage.reports::put) }
+            Tab.LOG -> key(state.log) { LogScreen(state.log, sessions, today, zone, onSave = state::save, onCancel = state::cancel, modifier = screen, learned = state.learned, onLearn = state::learn, reading = state.reading, onReport = state.storage.reports::put, onNote = { words, id -> val n = state.keepNote(words, id); scope.launch { state.refineNote(n) } }) }
             Tab.TODAY -> TodayScreen(
                 suggestions, sessions, today, zone, onStart = state::start, onLog = { state.go(Tab.LOG) }, modifier = screen,
                 onPlan = if (state.reading?.available == true) ({ scope.launch { state.writeTomorrow(today, zone, auto = false) } }) else null,
                 planning = state.planning, planError = state.planError, onReport = state.storage.reports::put,
+                notes = bodyNotes, onAdjust = state.storage.suggestions::put, onEased = state::eased,
             )
-            Tab.HISTORY -> HistoryScreen(sessions, today, zone, state.status, onEdit = state::revise, onDelete = { state.storage.sessions.remove(it.id) }, onRestore = state.storage.sessions::put, modifier = screen)
+            Tab.HISTORY -> HistoryScreen(sessions, today, zone, state.status, onEdit = state::revise, onDelete = state::deleteSession, onRestore = state::restoreSession, modifier = screen, notes = bodyNotes, onDeleteNote = { state.private.bodyNotes.remove(it.id) })
             Tab.INSIGHTS -> InsightsScreen(sessions, today, zone, screen)
         }
 

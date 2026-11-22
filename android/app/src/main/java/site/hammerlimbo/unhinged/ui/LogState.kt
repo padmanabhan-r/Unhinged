@@ -67,6 +67,8 @@ class LogState(
     var words by mutableStateOf("")
     var editing by mutableStateOf<Pair<String, Field>?>(null)
     var saved by mutableStateOf<Session?>(null)
+    /** True after a note about the body was kept with the last save, or by itself. */
+    var savedNote by mutableStateOf(false)
     private val edits = mutableStateMapOf<String, Edit>()
     private val classEdits = mutableStateMapOf<String, ClassEdit>()
     private val added = mutableStateListOf<Pair<String, Boolean>>() // key, isClass
@@ -140,13 +142,22 @@ class LogState(
     }
 
     /** The session as it would be saved now, or null when there is nothing on the sheet yet. */
-    fun build(items: List<SheetItem>, hadReading: Boolean, now: Instant = Instant.now(), servedBy: Served? = null): Session? {
+    fun build(
+        items: List<SheetItem>,
+        hadReading: Boolean,
+        now: Instant = Instant.now(),
+        servedBy: Served? = null,
+        /** The words about the workout, when something about the body was split off them; null to keep the words as typed. */
+        said: String? = null,
+    ): Session? {
         val stations = items.filterIsInstance<SheetItem.Lift>().map { it.shown }.filter { it.name.isNotEmpty() }
         val classes = items.filterIsInstance<SheetItem.Class>().map { it.shown }.filter { it.name.isNotEmpty() }
         if (stations.isEmpty() && classes.isEmpty()) return null
         // An activity saved while the app was still unsure of its line keeps the default; the flag is not stored.
         val line = sessionLine(stations, classes)
-        val typed = words.trim()
+        // The session keeps the words about the workout. What was said about the body is kept apart, in the
+        // private store, so nothing about the body is in a record that could ever be synced.
+        val typed = said ?: words.trim()
         return revise?.copy(
             words = listOf(revise.words, typed).filter { it.isNotEmpty() }.joinToString(", "),
             line = line, stations = stations, classes = classes,
@@ -162,8 +173,18 @@ class LogState(
         )
     }
 
-    fun clearAfterSave(session: Session) {
+    /** After a line that was only about the body was kept as a note. */
+    fun clearAfterNote() {
+        saved = null
+        savedNote = true
+        words = ""
+        edits.clear(); classEdits.clear(); added.clear(); model.clear()
+        editing = null
+    }
+
+    fun clearAfterSave(session: Session, noted: Boolean = false) {
         saved = session
+        savedNote = noted
         words = ""
         edits.clear(); classEdits.clear(); added.clear(); model.clear()
         editing = null

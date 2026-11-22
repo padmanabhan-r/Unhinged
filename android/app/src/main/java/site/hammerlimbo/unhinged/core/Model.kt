@@ -74,7 +74,7 @@ data class Session(
     val id: String,
     /** ISO timestamp of when it was saved. */
     val at: String,
-    /** The user's words, verbatim. */
+    /** The user's words about the workout, as typed. Anything said about the body is kept apart, in a BodyNote. */
     val words: String,
     val line: Line,
     val stations: List<Station> = emptyList(),
@@ -117,13 +117,20 @@ data class Suggestion(
     val why: String,
     /** A run, a game or a class suggested instead of, or as well as, lifts. */
     val activities: List<PlannedActivity> = emptyList(),
+    /** Changes made on this phone after it was written: a lift swapped or left out because of a note about the body. */
+    val adjusted: List<Adjusted> = emptyList(),
 )
+
+/** One change to a suggested session: [from] swapped for [to], or left out when [to] is null. */
+@Serializable
+data class Adjusted(val from: String, val to: String? = null)
 
 @Serializable
 data class PlannedActivity(val name: String, val minutes: Int, val line: Line)
 
+/** Something about one part of the body, in the person's own words. Logged and remembered, never judged. */
 @Serializable
-data class Niggle(val area: String, val note: String)
+data class Niggle(val area: String, val note: String, /** "left" or "right", when said. */ val side: String? = null)
 
 /**
  * Body weight, niggles and how it felt. Health-adjacent, so it is kept in private storage only:
@@ -133,11 +140,17 @@ data class Niggle(val area: String, val note: String)
 data class BodyNote(
     val id: String,
     val at: String,
+    /** The person's own words, kept as typed. */
     val words: String,
     val weightKg: Double? = null,
     val niggles: List<Niggle> = emptyList(),
     val feel: String? = null,
+    /** Who picked the parts out of the words: plain code, or the on-device model. Never the cloud. */
     val readBy: ReadBy = ReadBy.MANUAL,
+    /** The session it was typed with, if any. */
+    val sessionId: String? = null,
+    /** Set when the person says it no longer bothers them; lifts are no longer marked from it. */
+    val easedAt: String? = null,
 )
 
 /** A flag on something a model wrote: a reading or a suggested session. */

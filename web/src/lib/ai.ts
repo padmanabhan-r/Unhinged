@@ -12,6 +12,7 @@ import { noteCloudResult } from './readerStatus'
 import { recordModelCall } from './perf'
 import { DailyShareUsed, cacheReading, cachedReading, cloudCallsLeft, spendCloudCall } from './budget'
 import { fromModel, modelInput, parseModelText, READING_SCHEMA, readingPrompt } from './modelReader'
+import { NOTE_SCHEMA, notePrompt } from './bodyNotes'
 import type { Session, Suggestion } from './model'
 import { DEFAULTS, readingTag, settings } from './settings'
 import { digest, PLAN_SCHEMA, planPrompt, toSuggestion, tomorrowOf } from './tomorrow'
@@ -191,6 +192,31 @@ export async function readWithModel(
   const read = fromModel(json, source, learned)
   if (kv && read?.length) cacheReading(kv, cacheAs, { json, served })
   return { read, served, ms }
+}
+
+/**
+ * Reads a note about the body with the on-device model, and only with it. The check here is our own, made
+ * before anything is asked: with no built-in model in the browser, an "only on device" request can still be
+ * sent to the cloud by the SDK (firebase-js-sdk issue 10635), so without the model this refuses to run and
+ * returns null. The model is given no cloud settings, and an answer that did not come from the device is
+ * thrown away.
+ */
+export async function readNoteOnDevice(note: string): Promise<unknown | null> {
+  if (!firebaseApp() || !('LanguageModel' in self) || (await deviceStatus()) !== 'available') return null
+  const m = modelFor('note', () => ({
+    mode: InferenceMode.ONLY_ON_DEVICE,
+    onDeviceParams: { createOptions: EXPECT, promptOptions: { responseConstraint: NOTE_SCHEMA } },
+  }))
+  if (!m) return null
+  const started = Date.now()
+  try {
+    const result = await m.generateContent(notePrompt(note))
+    if (result.response.inferenceSource !== InferenceSource.ON_DEVICE) return null
+    recordModelCall('model_note', 'on-device', started, Date.now() - started)
+    return parseModelText(result.response.text())
+  } catch {
+    return null
+  }
 }
 
 let warmed = false

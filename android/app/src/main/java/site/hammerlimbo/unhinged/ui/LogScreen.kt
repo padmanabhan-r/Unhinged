@@ -99,6 +99,8 @@ fun LogScreen(
     reading: ReadingModel? = null,
     /** Stores a flag on something the model read: kind, reason, input, output, served. */
     onReport: ((Report) -> Unit)? = null,
+    /** Keeps what was said about the body, on this phone only. The session id is null for a note saved alone. */
+    onNote: ((String, String?) -> Unit)? = null,
 ) {
     val lastWeight = remember(sessions) { lastWeightFrom(sessions) }
     val parts = remember(state.words, lastWeight, learned) { state.parts(lastWeight, learned) }
@@ -138,7 +140,10 @@ fun LogScreen(
     fun isOpen(it: SheetItem) = (it is SheetItem.Lift && it.question != null) || (it is SheetItem.Class && it.asking)
     val open = items.count(::isOpen)
     val firstOpen = items.indexOfFirst(::isOpen)
-    val session = state.build(items, read.isNotEmpty(), servedBy = servedBy)
+    // What was said about the body: split off the line, shown apart, and kept on this phone only.
+    val notes = parts.map { it.note }.filter { it.isNotEmpty() }
+    val session = state.build(items, read.isNotEmpty(), servedBy = servedBy, said = if (notes.isEmpty()) null else parts.map { it.workout }.filter { it.isNotEmpty() }.joinToString(", "))
+    val noteOnly = session == null && notes.isNotEmpty()
     val starting = state.revise != null || state.plan != null
 
     Column(modifier) {
@@ -149,7 +154,10 @@ fun LogScreen(
                 RouteRow(ink, Stop.ORIGIN, minHeight = 150.dp) {
                     Column(Modifier.padding(start = 12.dp, top = 12.dp)) {
                         state.saved?.let { s ->
-                            SlideIn { BasicText("Saved. ${savedSummary(s)} on the ${s.line.label} line.", Modifier.padding(bottom = 10.dp), style = Type.bodyBright.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.W700)) }
+                            SlideIn { BasicText("Saved. ${savedSummary(s)} on the ${s.line.label} line." + if (state.savedNote) " Your note stays on this phone." else "", Modifier.padding(bottom = 10.dp), style = Type.bodyBright.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.W700)) }
+                        }
+                        if (state.saved == null && state.savedNote) {
+                            SlideIn { BasicText("Noted. It stays on this phone.", Modifier.padding(bottom = 10.dp), style = Type.bodyBright.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.W700)) }
                         }
                         BasicText("Type what you did, the way you would text it.", style = Type.body)
                         BasicText("bench 4x8 @60, ohp 3x10 @30", style = Type.words)
@@ -194,6 +202,20 @@ fun LogScreen(
                 }
             }
 
+            if (notes.isNotEmpty()) {
+                key("notes") {
+                    RouteRow(ink, if (items.isEmpty() && !starting) Stop.NONE else Stop.PASS) {
+                        SlideIn {
+                            Column(Modifier.padding(bottom = 12.dp).fillMaxWidth().dashedBorder(Ink.ruleLift, 14.dp, 1.dp).padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 12.dp)) {
+                                LockLabel(if (notes.size == 1) "Note about your body, kept on this phone" else "Notes about your body, kept on this phone")
+                                VSpace(3.dp)
+                                for (n in notes) BasicText(n, style = Type.words.copy(color = Ink.porcelain2))
+                            }
+                        }
+                    }
+                }
+            }
+
             for (p in pending) {
                 key("pending" + p.workout) {
                     RouteRow(ink, Stop.OPEN, dashed = true) {
@@ -234,15 +256,22 @@ fun LogScreen(
             WordsField(state.words, if (starting) "Add to this session" else "Say what you did") {
                 state.words = it
                 state.saved = null
+                state.savedNote = false
             }
             SavePlate(
-                (if (state.revise != null) "Save changes" else "Save session") + if (open > 0) ", $open to check" else "",
+                (if (state.revise != null) "Save changes" else if (noteOnly) "Save note" else "Save session") + if (open > 0) ", $open to check" else "",
                 Modifier.fillMaxWidth(),
-                enabled = session != null,
+                enabled = session != null || noteOnly,
             ) {
+                // A line that is only about the body is kept as a note with no session.
+                if (noteOnly) {
+                    onNote?.invoke(notes.joinToString(", "), null)
+                    state.clearAfterNote()
+                }
                 session?.let {
                     onSave(it)
-                    state.clearAfterSave(it)
+                    if (notes.isNotEmpty()) onNote?.invoke(notes.joinToString(", "), it.id)
+                    state.clearAfterSave(it, noted = notes.isNotEmpty())
                 }
             }
         }

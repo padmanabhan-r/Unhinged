@@ -12,6 +12,7 @@ import androidx.lifecycle.AndroidViewModel
 import site.hammerlimbo.unhinged.ai.ReadingModel
 import site.hammerlimbo.unhinged.core.FileTextStore
 import site.hammerlimbo.unhinged.core.localStorage
+import site.hammerlimbo.unhinged.core.privateStorage
 import site.hammerlimbo.unhinged.ui.App
 import site.hammerlimbo.unhinged.ui.AppState
 import java.io.File
@@ -25,6 +26,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         onWelcomed = { prefs.edit().putBoolean("welcomed", true).apply() },
         notes = FileTextStore(File(app.filesDir, "notes")),
         reading = ReadingModel(app, store = FileTextStore(File(app.filesDir, "cache"))),
+        // Notes about the body, in the app's own storage and nowhere else.
+        private = privateStorage(FileTextStore(File(app.filesDir, "private"))),
     )
 }
 

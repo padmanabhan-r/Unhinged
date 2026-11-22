@@ -10,6 +10,15 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import site.hammerlimbo.unhinged.core.Edit
+import site.hammerlimbo.unhinged.core.Group
+import site.hammerlimbo.unhinged.core.Line
+import site.hammerlimbo.unhinged.core.PlannedActivity
+import site.hammerlimbo.unhinged.core.PlannedLift
+import site.hammerlimbo.unhinged.core.ServedBy
+import site.hammerlimbo.unhinged.core.Suggestion
+import site.hammerlimbo.unhinged.core.day
+import site.hammerlimbo.unhinged.core.noteFromRules
+import site.hammerlimbo.unhinged.core.privateStorage
 import site.hammerlimbo.unhinged.core.MemoryTextStore
 import site.hammerlimbo.unhinged.core.Storage
 import site.hammerlimbo.unhinged.core.localStorage
@@ -68,6 +77,37 @@ class ScreenShots {
 
     @Test
     fun todaySample() = shoot("today", AppState(localStorage(MemoryTextStore()), welcomed = false).also { it.enter(true, today, zone) })
+
+    @Test
+    fun logWithNote() = shoot("log-note", AppState(seeded(), welcomed = true).also {
+        it.log.words = "squat 5x5 @80 left knee felt twingy on the way down, bench 4x8 @60 felt heavy, weighed 72.4"
+    })
+
+    /** A session written for tomorrow, with a note about a knee from yesterday: two lifts and the run are marked. */
+    private fun withKnee(tab: Tab): AppState {
+        val storage = seeded()
+        val private = privateStorage(MemoryTextStore())
+        val at = today.minusDays(1).atTime(19, 0).atZone(zone).toInstant()
+        val session = storage.sessions.items.value.maxBy { it.at }
+        private.bodyNotes.put(noteFromRules("left knee felt twingy on the way down, weighed 72.4", at, "n1", session.id))
+        storage.suggestions.put(
+            Suggestion(
+                id = "sg", forDay = today.toString(), at = at.toString(), servedBy = ServedBy.CLOUD, line = Line.STRENGTH,
+                lifts = listOf(PlannedLift("Squat", Group.LEGS, 4, 6, null, 80.0), PlannedLift("Overhead press", Group.PUSH, 3, 8, null, 30.0)),
+                why = "Legs and shoulders have rested longest.",
+                activities = listOf(PlannedActivity("Run", 20, Line.CARDIO)),
+            ),
+        )
+        // Nothing logged today, so Today shows the session written for today.
+        storage.sessions.items.value.filter { it.day(zone) == today }.forEach { storage.sessions.remove(it.id) }
+        return AppState(storage, welcomed = true, tab = tab, private = private)
+    }
+
+    @Test
+    fun todayMarked() = shoot("today-note", withKnee(Tab.TODAY))
+
+    @Test
+    fun historyWithNote() = shoot("history-note", withKnee(Tab.HISTORY))
 
     @Suppress("unused")
     private val keep = Edit()

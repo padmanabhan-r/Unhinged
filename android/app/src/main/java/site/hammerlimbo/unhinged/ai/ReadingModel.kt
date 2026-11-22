@@ -149,6 +149,39 @@ class ReadingModel(
     }
 
     /**
+     * Reads a note about the body with the on-device model, and only with it. Our own check comes first: with
+     * no model ready on the phone this refuses to run and returns null, so the words are never offered to the
+     * cloud. The mode is fixed here in code and no setting can change it. An answer that did not come from the
+     * phone is thrown away.
+     */
+    @OptIn(PublicPreviewAPI::class)
+    suspend fun readNote(note: String): kotlinx.serialization.json.JsonElement? {
+        if (!available || status() != DeviceStatus.AVAILABLE) return null
+        val m = modelFor("note") { cloudModel ->
+            Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
+                modelName = cloudModel,
+                generationConfig = generationConfig { maxOutputTokens = 256 },
+                onDeviceConfig = OnDeviceConfig(
+                    mode = InferenceMode.ONLY_ON_DEVICE,
+                    maxOutputTokens = 256,
+                    modelOption = if (preview) OnDeviceModelOption.PREVIEW else OnDeviceModelOption.STABLE,
+                ),
+            )
+        } ?: return null
+        val trace = startTrace("model_note")
+        return try {
+            val r = m.generateContent(site.hammerlimbo.unhinged.core.notePrompt(note))
+            if (r.inferenceSource != InferenceSource.ON_DEVICE) null
+            else {
+                stopTrace(trace, "on-device")
+                site.hammerlimbo.unhinged.core.parseModelText(r.text.orEmpty())
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /**
      * The model that writes tomorrow's session: the cloud first; on the phone only when offline. Remote Config
      * can change where it runs first.
      */

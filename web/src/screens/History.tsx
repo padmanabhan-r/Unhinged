@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { fmtKg, fmtMinutes, fmtWork, LINE_NAME } from '../lib/format'
-import type { Session } from '../lib/model'
+import type { BodyNote, Session } from '../lib/model'
 import { byDay, dayLabel } from '../lib/week'
+import { LockIcon } from './Log'
 
 const fmtTime = (d: Date) => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 
@@ -11,8 +12,13 @@ export function History({
   onEdit,
   onDelete,
   onRestore,
+  notes = [],
+  onDeleteNote,
 }: {
   sessions: Session[]
+  /** Notes about the body, kept on this device. */
+  notes?: BodyNote[]
+  onDeleteNote?: (n: BodyNote) => void
   /** A line to announce on arrival, such as "Changes saved". */
   status: string | null
   onEdit: (s: Session) => void
@@ -30,6 +36,8 @@ export function History({
   }, [deleted])
 
   const groups = byDay(sessions)
+  // Notes saved alone, with no session, are listed above the days.
+  const loose = notes.filter((n) => !n.sessionId || !sessions.some((s) => s.id === n.sessionId)).sort((a, b) => b.at.localeCompare(a.at))
 
   return (
     <>
@@ -39,7 +47,15 @@ export function History({
             {status}
           </p>
         )}
-        {groups.length === 0 && <p className="empty">Nothing saved yet. Your sessions will appear here as routes.</p>}
+        {groups.length === 0 && loose.length === 0 && <p className="empty">Nothing saved yet. Your sessions will appear here as routes.</p>}
+        {loose.length > 0 && (
+          <section>
+            <h2 className="day">Notes about your body</h2>
+            {loose.map((n) => (
+              <NoteLine key={n.id} note={n} now={now} dated onDelete={onDeleteNote} />
+            ))}
+          </section>
+        )}
         {groups.map((g) => (
           <section key={g.day}>
             <h2 className="day">{dayLabel(new Date(g.sessions[0].at), now)}</h2>
@@ -55,6 +71,11 @@ export function History({
                   </time>
                 </header>
                 {s.words && <p className="said">{s.words}</p>}
+                {notes
+                  .filter((n) => n.sessionId === s.id)
+                  .map((n) => (
+                    <NoteLine key={n.id} note={n} now={now} onDelete={onDeleteNote} />
+                  ))}
                 <ul>
                   {s.stations.map((st, i) => (
                     <li key={i}>
@@ -105,5 +126,25 @@ export function History({
         </div>
       )}
     </>
+  )
+}
+
+/** A note about the body as it was typed, with what was picked out of it. Shown only here, on this device. */
+function NoteLine({ note, now, dated, onDelete }: { note: BodyNote; now: Date; dated?: boolean; onDelete?: (n: BodyNote) => void }) {
+  const picked = [note.weightKg !== null ? `${note.weightKg} kg` : '', ...note.niggles.map((g) => (g.side ? `${g.side} ${g.area}` : g.area))].filter(Boolean)
+  return (
+    <div className="hnote">
+      <small>
+        <LockIcon /> Note, kept on this device{dated ? ` · ${dayLabel(new Date(note.at), now)}` : ''}
+        {note.easedAt ? ' · gone now' : ''}
+      </small>
+      <p>{note.words}</p>
+      {picked.length > 0 && <span className="picked">{picked.join(' · ')}</span>}
+      {onDelete && (
+        <button className="change" onClick={() => onDelete(note)}>
+          Delete note
+        </button>
+      )}
+    </div>
   )
 }

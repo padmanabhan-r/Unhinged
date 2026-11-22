@@ -67,6 +67,7 @@ export function Log({
   learned = {},
   onLearn,
   onReport,
+  onNote,
 }: {
   sessions: Session[]
   onSave: (s: Session) => void
@@ -81,6 +82,8 @@ export function Log({
   onLearn?: (name: string, line: Line) => void
   /** Stores a flag on something the model read. */
   onReport?: (r: Omit<Report, 'id' | 'at'>) => void
+  /** Keeps what was said about the body, on this device only. The session id is missing for a note saved alone. */
+  onNote?: (words: string, sessionId?: string) => void
 }) {
   const [words, setWords] = useState('')
   const [edits, setEdits] = useState<Record<string, Edit>>({})
@@ -88,6 +91,7 @@ export function Log({
   const [added, setAdded] = useState<Array<{ key: string; kind: Item['kind'] }>>([])
   const [editing, setEditing] = useState<{ key: string; field: Field } | null>(null)
   const [saved, setSaved] = useState<Session | null>(null)
+  const [savedNote, setSavedNote] = useState(false)
   const field = useRef<HTMLTextAreaElement>(null)
   const nextId = useRef(0)
 
@@ -125,6 +129,8 @@ export function Log({
   // Parts that cannot be read until there is a signal or a device model: kept, and said so.
   const waitingForModel = modelCanRead ? [] : parts.filter((p) => p.unread && !p.read.length && !model[p.workout])
   const servedBy = read.find((x) => x.served)?.served
+  // What was said about the body: split off the line, shown apart, and kept on this device only.
+  const notes = parts.map((p) => p.note).filter(Boolean)
 
   // The sheet: what was read from the words, then anything added by hand, minus anything removed.
   const items: Item[] = []
@@ -181,27 +187,44 @@ export function Log({
     setEditing(null)
   }
 
-  const save = () => {
-    if (!line || !count) return
-    const s: Session = revise
-      ? { ...revise, words: [revise.words, words.trim()].filter(Boolean).join(', '), line, stations, classes }
-      : {
-          id: crypto.randomUUID(),
-          at: new Date().toISOString(),
-          words: words.trim(),
-          line,
-          stations,
-          classes,
-          readBy: servedBy ?? (read.length ? 'rules' : 'manual'),
-        }
-    onSave(s)
-    setSaved(s)
+  const clear = () => {
     setWords('')
     setEdits({})
     setClassEdits({})
     setAdded([])
     setEditing(null)
     field.current?.focus()
+  }
+
+  const save = () => {
+    // A line that is only about the body is kept as a note with no session.
+    if (!count && notes.length) {
+      onNote?.(notes.join(', '))
+      setSaved(null)
+      setSavedNote(true)
+      clear()
+      return
+    }
+    if (!line || !count) return
+    // The session keeps the words about the workout. What was said about the body is kept apart, in the
+    // private store, so nothing about the body is in a record that could ever be synced.
+    const said = notes.length ? parts.map((p) => p.workout).filter(Boolean).join(', ') : words.trim()
+    const s: Session = revise
+      ? { ...revise, words: [revise.words, said].filter(Boolean).join(', '), line, stations, classes }
+      : {
+          id: crypto.randomUUID(),
+          at: new Date().toISOString(),
+          words: said,
+          line,
+          stations,
+          classes,
+          readBy: servedBy ?? (read.length ? 'rules' : 'manual'),
+        }
+    onSave(s)
+    if (notes.length) onNote?.(notes.join(', '), s.id)
+    setSaved(s)
+    setSavedNote(notes.length > 0)
+    clear()
   }
 
   return (
@@ -215,7 +238,11 @@ export function Log({
             <div className="hint">
               {saved ? (
                 <p className="savedmsg" role="status">
-                  Saved. {savedSummary(saved)} on the {LINE_NAME[saved.line]} line.
+                  Saved. {savedSummary(saved)} on the {LINE_NAME[saved.line]} line.{savedNote ? ' Your note stays on this device.' : ''}
+                </p>
+              ) : savedNote ? (
+                <p className="savedmsg" role="status">
+                  Noted. It stays on this device.
                 </p>
               ) : null}
               <p>
@@ -327,6 +354,20 @@ export function Log({
           )
         })}
 
+        {notes.length > 0 && (
+          <div className="row">
+            <Rail kind={items.length ? 'pass' : 'none'} />
+            <div className="words notecard">
+              <small>
+                <LockIcon /> {notes.length === 1 ? 'Note' : 'Notes'} about your body, kept on this device
+              </small>
+              {notes.map((n, i) => (
+                <p key={i}>{n}</p>
+              ))}
+            </div>
+          </div>
+        )}
+
         {pending.map((p) => (
           <div className="row stn dashed" key={'pending' + p.workout}>
             <Rail kind="open" />
@@ -383,6 +424,7 @@ export function Log({
             onChange={(e) => {
               setWords(e.target.value)
               setSaved(null)
+              setSavedNote(false)
             }}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) save()
@@ -392,10 +434,10 @@ export function Log({
             <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? 'Cmd' : 'Ctrl'}</kbd> <kbd>Enter</kbd> saves
           </p>
         </div>
-        <button className="save" disabled={!count} onClick={save}>
+        <button className="save" disabled={!count && !notes.length} onClick={save}>
           <span className="roundel" aria-hidden="true" />
           <span>
-            {revise ? 'Save changes' : 'Save session'}
+            {revise ? 'Save changes' : !count && notes.length ? 'Save note' : 'Save session'}
             {open > 0 ? `, ${open} to check` : ''}
           </span>
           <ArrowIcon />
@@ -912,6 +954,13 @@ const PhoneIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
     <rect x="6.5" y="2.5" width="11" height="19" rx="2.5" />
     <path d="M10.500 18h3" />
+  </svg>
+)
+
+export const LockIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="5" y="10.5" width="14" height="10" rx="2" />
+    <path d="M8 10.500V7.500a4 4 0 0 1 8 0v3" />
   </svg>
 )
 

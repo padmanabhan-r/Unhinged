@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { fmtDate } from './lib/format'
 import { learn, loadLearned } from './lib/learned'
-import { planTomorrow } from './lib/ai'
+import { planTomorrow, readNoteOnDevice } from './lib/ai'
+import { noteFromRules, withModelReading } from './lib/bodyNotes'
 import { firebaseConfigured } from './lib/firebase'
 import { shouldPlan } from './lib/tomorrow'
-import type { Report, Session, Suggestion } from './lib/model'
+import type { BodyNote, Report, Session, Suggestion } from './lib/model'
 import { isSampleSession, isSampleSuggestion, sampleSessions, sampleSuggestion } from './lib/sample'
-import { localStorageFor } from './lib/storage'
+import { localStorageFor, privateStorageFor } from './lib/storage'
 import { useCollection } from './lib/useCollection'
 import { useMedia } from './lib/useMedia'
 import { AiCheck } from './screens/AiCheck'
@@ -20,6 +21,8 @@ type Tab = 'log' | 'today' | 'history' | 'insights'
 
 // Where records live. Screens only see the interface, so a synced store can replace this.
 const storage = localStorageFor(localStorage)
+// Notes about the body. Their own store, on this device only: nothing here is synced or sent anywhere.
+const privateStore = privateStorageFor(localStorage)
 
 const WELCOMED = 'unhinged.welcomed.v1'
 
@@ -36,7 +39,31 @@ export default function App() {
   const [planError, setPlanError] = useState<string | null>(null)
   const sessions = useCollection(storage.sessions)
   const suggestions = useCollection(storage.suggestions)
+  const bodyNotes = useCollection(privateStore.bodyNotes)
   const wide = useMedia(WIDE)
+
+  // What was said about the body is saved at once as typed, read by plain code. When this device has the
+  // on-device model it reads the note too and adds what it finds; with no such model nothing is asked.
+  const keepNote = (words: string, sessionId?: string) => {
+    const note = noteFromRules(words, new Date(), crypto.randomUUID(), sessionId)
+    void privateStore.bodyNotes.put(note)
+    void readNoteOnDevice(note.words).then((json) => {
+      if (json !== null && privateStore.bodyNotes.current().some((n) => n.id === note.id)) void privateStore.bodyNotes.put(withModelReading(note, json))
+    })
+  }
+  const notesOf = (s: Session): BodyNote[] => privateStore.bodyNotes.current().filter((n) => n.sessionId === s.id)
+  // Deleting a session deletes its notes; undoing the delete brings them back.
+  const removed = useRef(new Map<string, BodyNote[]>())
+  const deleteSession = (s: Session) => {
+    removed.current.set(s.id, notesOf(s))
+    for (const n of notesOf(s)) void privateStore.bodyNotes.remove(n.id)
+    void storage.sessions.remove(s.id)
+  }
+  const restoreSession = (s: Session) => {
+    for (const n of removed.current.get(s.id) ?? []) void privateStore.bodyNotes.put(n)
+    removed.current.delete(s.id)
+    void storage.sessions.put(s)
+  }
 
   /** Keeps a flag on something a model wrote. */
   const report = (r: Omit<Report, 'id' | 'at'>) => void storage.reports.put({ ...r, id: crypto.randomUUID(), at: new Date().toISOString() })
@@ -81,6 +108,7 @@ export default function App() {
   }
 
   const removeSample = () => {
+    for (const n of bodyNotes.filter((x) => sessions.some((s) => isSampleSession(s) && s.id === x.sessionId))) void privateStore.bodyNotes.remove(n.id)
     for (const s of sessions.filter(isSampleSession)) void storage.sessions.remove(s.id)
     for (const s of suggestions.filter(isSampleSuggestion)) void storage.suggestions.remove(s.id)
     if (plan && isSampleSuggestion(plan)) setPlan(null)
@@ -135,6 +163,7 @@ export default function App() {
             learned={learned}
             onLearn={(name, line) => setLearned((cur) => learn(localStorage, cur, name, line))}
             onReport={report}
+            onNote={keepNote}
             onCancel={() => go(plan ? 'today' : 'history')}
             onSave={(s) => {
               void storage.sessions.put(s)
@@ -158,9 +187,11 @@ export default function App() {
             }}
             onDelete={(s) => {
               setStatus(null)
-              void storage.sessions.remove(s.id)
+              deleteSession(s)
             }}
-            onRestore={(s) => void storage.sessions.put(s)}
+            onRestore={restoreSession}
+            notes={bodyNotes}
+            onDeleteNote={(n) => void privateStore.bodyNotes.remove(n.id)}
           />
         )}
         {!aiOpen && tab === 'insights' && <Insights sessions={sessions} />}
@@ -173,6 +204,12 @@ export default function App() {
           planning={planning}
           planError={planError}
           onReport={report}
+            notes={bodyNotes}
+            onAdjust={(s) => void storage.suggestions.put(s)}
+            onEased={(id) => {
+              const n = privateStore.bodyNotes.current().find((x) => x.id === id)
+              if (n) void privateStore.bodyNotes.put({ ...n, easedAt: new Date().toISOString() })
+            }}
             onStart={(s) => {
               setRevise(null)
               setPlan(s)
@@ -191,8 +228,10 @@ export default function App() {
                 setRevise(s)
                 setTab('log')
               }}
-              onDelete={(s) => void storage.sessions.remove(s.id)}
-              onRestore={(s) => void storage.sessions.put(s)}
+              onDelete={deleteSession}
+              onRestore={restoreSession}
+              notes={bodyNotes}
+              onDeleteNote={(n) => void privateStore.bodyNotes.remove(n.id)}
             />
           ) : (
             <Insights sessions={sessions} />

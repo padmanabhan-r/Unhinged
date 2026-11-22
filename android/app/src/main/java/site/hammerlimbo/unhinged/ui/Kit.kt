@@ -106,6 +106,16 @@ fun TextAction(text: String, modifier: Modifier = Modifier, bright: Boolean = fa
     }
 }
 
+/** A label with a small lock: something kept on this phone only. */
+@Composable
+fun LockLabel(text: String, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.lock, Ink.porcelain2, 14.dp, stroke = 2.2f)
+        HSpace(6.dp)
+        Label(text)
+    }
+}
+
 /** The one destination on a screen: a porcelain plate with a scarlet roundel and an arrow. */
 @Composable
 fun SavePlate(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
@@ -141,6 +151,7 @@ object Icons {
     const val arrow = "M4 14h18M14 5.5l8.5 8.5-8.5 8.5"
     const val left = "M15 5 8 12l7 7"
     const val right = "M9 5l7 7-7 7"
+    const val lock = "M7 10.5h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2ZM8 10.5V7.5a4 4 0 0 1 8 0v3"
     const val chip = "M8.5 6h7A2.5 2.5 0 0 1 18 8.5v7a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 6 15.5v-7A2.5 2.5 0 0 1 8.5 6ZM9.5 3v3M14.5 3v3M9.5 18v3M14.5 18v3M3 9.5h3M3 14.5h3M18 9.5h3M18 14.5h3"
 }
 

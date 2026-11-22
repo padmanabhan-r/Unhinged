@@ -1,10 +1,12 @@
 import { fmtKg, fmtMinutes, fmtWork, LINE_NAME } from '../lib/format'
+import { activeNiggles, adjust, marksFor, niggleName, niggleTitle, swapFor, type ActiveNiggle } from '../lib/bodyNotes'
 import { isBodyweight } from '../lib/lifts'
-import type { Report, Session, Suggestion } from '../lib/model'
+import type { BodyNote, Report, Session, Suggestion } from '../lib/model'
 import { ReportButton } from './ReportButton'
 import { todayView } from '../lib/today'
+import { dayLabel } from '../lib/week'
 import { Dials } from './Dials'
-import { ArrowIcon, Rail } from './Log'
+import { ArrowIcon, LockIcon, Rail } from './Log'
 
 const fmtWhen = (d: Date) =>
   `${d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
@@ -25,6 +27,9 @@ export function Today({
   planning,
   planError,
   onReport,
+  notes = [],
+  onAdjust,
+  onEased,
 }: {
   suggestions: Suggestion[]
   sessions: Session[]
@@ -36,9 +41,16 @@ export function Today({
   planError?: string | null
   /** Stores a flag on a suggested session. */
   onReport?: (r: Omit<Report, 'id' | 'at'>) => void
+  /** Notes about the body, kept on this device. The session is marked from them here, never in the cloud. */
+  notes?: BodyNote[]
+  /** Stores a session changed on this device: a lift swapped or left out. */
+  onAdjust?: (s: Suggestion) => void
+  /** The person says a remembered note no longer bothers them. */
+  onEased?: (noteId: string) => void
 }) {
   const now = new Date()
   const view = todayView(suggestions, sessions, now)
+  const niggles = activeNiggles(notes, now)
 
   if (view.kind !== 'plan') {
     return (
@@ -59,6 +71,7 @@ export function Today({
               </ul>
               <p>Tomorrow&rsquo;s session is written in the evening, while you are online, and kept here for the gym.</p>
               <PlanButton onPlan={onPlan} planning={planning} error={planError} has={sessions.some((x) => !x.sample)} />
+              <Remembered niggles={niggles} now={now} onEased={onEased} />
             </div>
           ) : (
             <div className="quiet">
@@ -69,6 +82,7 @@ export function Today({
                   : 'Log what you do for a few days. Each evening a session for the next day is written from it and kept here, so it reads in the gym with no signal.'}
               </p>
               <PlanButton onPlan={onPlan} planning={planning} error={planError} has={sessions.some((x) => !x.sample)} />
+              <Remembered niggles={niggles} now={now} onEased={onEased} />
             </div>
           )}
         </main>
@@ -85,6 +99,7 @@ export function Today({
 
   const s = view.suggestion
   const sets = s.lifts.reduce((n, l) => n + l.sets, 0)
+  const marks = marksFor(s, niggles)
   return (
     <>
       <main className="page log today" style={{ ['--line' as string]: `var(--${s.line})` }}>
@@ -144,6 +159,12 @@ export function Today({
                 <span className="sr">{fmtWork(l)}</span>
                 <span className="unit">{l.seconds !== null ? 'sets × hold' : 'sets × reps'}</span>
               </div>
+              {(s.adjusted ?? []).some((a) => a.to === l.name) && (
+                <p className="noted swapped">
+                  <LockIcon /> In place of {(s.adjusted ?? []).find((a) => a.to === l.name)?.from}, changed on this device
+                </p>
+              )}
+              {marks.lifts[i] && <Marked niggle={marks.lifts[i]} now={now} swap={swapFor(l, s, sessions, niggles, now)} onSwap={onAdjust ? (to) => onAdjust(adjust(s, i, to)) : undefined} />}
             </div>
           </div>
         ))}
@@ -162,9 +183,25 @@ export function Today({
               <div className="r2">
                 <span className="unit">{LINE_NAME[a.line]} line</span>
               </div>
+              {marks.activities[i] && <Marked niggle={marks.activities[i]} now={now} />}
             </div>
           </div>
         ))}
+
+        {(s.adjusted ?? []).some((a) => a.to === null) && (
+          <div className="row tight">
+            <Rail kind="pass" />
+            <p className="noted swapped">
+              <LockIcon /> Left out on this device: {(s.adjusted ?? []).filter((a) => a.to === null).map((a) => a.from).join(', ')}
+            </p>
+          </div>
+        )}
+        {niggles.length > 0 && (
+          <div className="row tight">
+            <Rail kind="pass" />
+            <Remembered niggles={niggles} now={now} onEased={onEased} />
+          </div>
+        )}
 
         <div className="row tail">
           <Rail kind="pass" />
@@ -182,6 +219,60 @@ export function Today({
         </button>
       </div>
     </>
+  )
+}
+
+const when = (at: string, now: Date) => {
+  const label = dayLabel(new Date(at), now)
+  return label === 'Today' || label === 'Yesterday' ? label.toLowerCase() : `on ${label}`
+}
+
+/** A line under a lift or an activity that a remembered note touches. It states what was noted and offers a choice; it does not advise. */
+function Marked({ niggle, now, swap, onSwap }: { niggle: ActiveNiggle; now: Date; swap?: Suggestion['lifts'][number] | null; onSwap?: (to: Suggestion['lifts'][number] | null) => void }) {
+  return (
+    <div className="noted">
+      <p>
+        <LockIcon /> You noted your {niggleName(niggle)} {when(niggle.at, now)}.
+      </p>
+      {onSwap && (
+        <div className="notedacts">
+          {swap && (
+            <button className="change" onClick={() => onSwap(swap)}>
+              Swap for {swap.name}
+            </button>
+          )}
+          <button className="change" onClick={() => onSwap(null)}>
+            Leave it out
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** What the app is remembering about the body, with a way to say it has passed. Kept on this device. */
+function Remembered({ niggles, now, onEased }: { niggles: ActiveNiggle[]; now: Date; onEased?: (noteId: string) => void }) {
+  if (!niggles.length) return null
+  return (
+    <section className="remembered" aria-label="Remembered on this device">
+      <h3>
+        <LockIcon /> Remembered on this device
+      </h3>
+      <ul>
+        {niggles.map((n) => (
+          <li key={n.noteId + n.area + (n.side ?? '')}>
+            <span>
+              <b>{niggleTitle(n)}</b>, noted {when(n.at, now)}: <i>{n.note}</i>
+            </span>
+            {onEased && (
+              <button className="change" onClick={() => onEased(n.noteId)}>
+                Gone now
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

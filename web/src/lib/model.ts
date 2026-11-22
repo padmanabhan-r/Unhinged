@@ -36,7 +36,7 @@ export interface Session {
   id: string
   /** ISO timestamp of when it was saved. */
   at: string
-  /** The user's words, verbatim. */
+  /** The user's words about the workout, as typed. Anything said about the body is kept apart, in a BodyNote. */
   words: string
   line: Line
   stations: Station[]
@@ -79,6 +79,8 @@ export interface Suggestion {
   activities?: Array<{ name: string; minutes: number; line: Line }>
   /** One line on why this session, in plain words. */
   why: string
+  /** Changes made on this device after it was written: a lift swapped or left out because of a note about the body. */
+  adjusted?: Array<{ from: string; to: string | null }>
 }
 
 /**
@@ -88,11 +90,24 @@ export interface Suggestion {
 export interface BodyNote {
   id: string
   at: string
+  /** The session it was typed with, if any. */
+  sessionId?: string
+  /** The person's own words, kept as typed. */
   words: string
   weightKg: number | null
-  niggles: Array<{ area: string; note: string }>
+  niggles: Niggle[]
   feel: string | null
-  readBy: 'on-device' | 'manual'
+  /** Who picked the parts out of the words: plain code, or the on-device model. Never the cloud. */
+  readBy: 'on-device' | 'rules' | 'manual'
+  /** Set when the person says it no longer bothers them; lifts are no longer marked from it. */
+  easedAt?: string
+}
+
+/** Something about one part of the body, in the person's own words. Logged and remembered, never judged. */
+export interface Niggle {
+  area: string
+  side?: 'left' | 'right'
+  note: string
 }
 
 /** A flag on something a model wrote: a reading or a suggested session. */
