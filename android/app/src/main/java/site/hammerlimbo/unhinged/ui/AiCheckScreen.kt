@@ -81,7 +81,7 @@ private fun rememberSettingsVersion(): Int {
  * saying which path answered.
  */
 @Composable
-fun AiCheckScreen(model: ReadingModel, onClose: () -> Unit, modifier: Modifier = Modifier) {
+fun AiCheckScreen(model: ReadingModel, onClose: () -> Unit, modifier: Modifier = Modifier, backup: site.hammerlimbo.unhinged.sync.Backup? = null) {
     val scope = rememberCoroutineScope()
     var status by remember { mutableStateOf<DeviceStatus?>(null) }
     var deviceName by remember { mutableStateOf<String?>(null) }
@@ -166,6 +166,35 @@ fun AiCheckScreen(model: ReadingModel, onClose: () -> Unit, modifier: Modifier =
             }
         }
         error?.let { BasicText(it, Modifier.padding(top = 12.dp), style = Type.body.copy(color = Ink.strength)) }
+
+        BasicText("Where your log is kept", Modifier.padding(top = 30.dp).semantics { heading() }, style = Type.heading)
+        Column(Modifier.padding(top = 12.dp, bottom = 12.dp).fillMaxWidth().card()) {
+            InfoRow("On this phone", "Always")
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.rule))
+            InfoRow("Notes about your body", "This phone only")
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.rule))
+            val copy = backup?.state ?: site.hammerlimbo.unhinged.sync.CopyState.UNAVAILABLE
+            val n = backup?.sessions
+            InfoRow("Cloud copy", copy.text + if (n != null && copy != site.hammerlimbo.unhinged.sync.CopyState.OFF) ", $n ${if (n == 1) "session" else "sessions"}" else "")
+        }
+        if (backup != null) {
+            when (backup.state) {
+                site.hammerlimbo.unhinged.sync.CopyState.UNAVAILABLE -> Unit
+                site.hammerlimbo.unhinged.sync.CopyState.OFF -> {
+                    BasicText(
+                        "A cloud copy keeps your sessions and suggested sessions in your own private space in Firebase, under an anonymous ID with no name or email, so they are not lost with this phone. Notes about your body are never copied.",
+                        Modifier.padding(bottom = 12.dp),
+                        style = Type.body,
+                    )
+                    Btn("Keep a cloud copy", Modifier.fillMaxWidth().heightIn(min = 52.dp)) { backup.turnOn() }
+                }
+                else -> Btn(
+                    if (backup.state == site.hammerlimbo.unhinged.sync.CopyState.ERASING) "Erasing the cloud copy" else "Stop and erase the cloud copy",
+                    Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                    enabled = backup.state != site.hammerlimbo.unhinged.sync.CopyState.ERASING,
+                ) { backup.eraseAndTurnOff() }
+            }
+        }
         PrivacyLine(
             "For adults (18+). Unhinged keeps a log of what you tell it and does not give medical advice. Notes you type about your body never leave this phone; anything you say into the mic is sent to the cloud to be written down.",
             Modifier.padding(top = 28.dp),

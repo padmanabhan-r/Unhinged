@@ -83,7 +83,15 @@ class AppState(
     val reading: ReadingModel? = null,
     /** Notes about the body. Their own store, on this phone only: nothing here is synced or sent anywhere. */
     val private: PrivateStorage = privateStorage(MemoryTextStore()),
+    /** The cloud copy of sessions and suggested sessions, off until the person turns it on. Null in tests. */
+    val backup: site.hammerlimbo.unhinged.sync.Backup? = null,
 ) {
+    /** Keeps a flag on something a model wrote, and sends it to us so it can be looked at. */
+    fun report(r: site.hammerlimbo.unhinged.core.Report) {
+        storage.reports.put(r)
+        backup?.report(r)
+    }
+
     /**
      * Keeps what was said about the body: saved at once as typed, read by plain code. Call [refineNote] after
      * it to let the on-device model add what it finds.
@@ -282,16 +290,16 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
 
         val screen = Modifier.weight(1f).windowInsetsPadding(WindowInsets.ime)
         if (state.aiOpen && state.reading != null) {
-            AiCheckScreen(state.reading, onClose = { state.aiOpen = false }, modifier = screen)
+            AiCheckScreen(state.reading, onClose = { state.aiOpen = false }, modifier = screen, backup = state.backup)
             NavBar(state.tab, state::go)
             return@Column
         }
         when (state.tab) {
-            Tab.LOG -> key(state.log) { LogScreen(state.log, sessions, today, zone, onSave = state::save, onCancel = state::cancel, modifier = screen, learned = state.learned, onLearn = state::learn, reading = state.reading, onReport = state.storage.reports::put, onNote = { words, id -> val n = state.keepNote(words, id); scope.launch { state.refineNote(n) } }, micAgreed = state.micAgreed, onMicAgree = state::agreeToMic) }
+            Tab.LOG -> key(state.log) { LogScreen(state.log, sessions, today, zone, onSave = state::save, onCancel = state::cancel, modifier = screen, learned = state.learned, onLearn = state::learn, reading = state.reading, onReport = state::report, onNote = { words, id -> val n = state.keepNote(words, id); scope.launch { state.refineNote(n) } }, micAgreed = state.micAgreed, onMicAgree = state::agreeToMic) }
             Tab.TODAY -> TodayScreen(
                 suggestions, sessions, today, zone, onStart = state::start, onLog = { state.go(Tab.LOG) }, modifier = screen,
                 onPlan = if (state.reading?.available == true) ({ scope.launch { state.writeTomorrow(today, zone, auto = false) } }) else null,
-                planning = state.planning, planError = state.planError, onReport = state.storage.reports::put,
+                planning = state.planning, planError = state.planError, onReport = state::report,
                 notes = bodyNotes, onAdjust = state.storage.suggestions::put, onEased = state::eased,
             )
             Tab.HISTORY -> HistoryScreen(sessions, today, zone, state.status, onEdit = state::revise, onDelete = state::deleteSession, onRestore = state::restoreSession, modifier = screen, notes = bodyNotes, onDeleteNote = { state.private.bodyNotes.remove(it.id) })

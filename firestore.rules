@@ -1,0 +1,60 @@
+rules_version = '2';
+
+// Everything a person keeps in the cloud lives under their own id: users/{uid}/…
+// Nobody else can read or write it, and nothing at all is readable without signing in
+// (the app signs in anonymously, so there is no name, email or password).
+//
+// There is no path for a note about the body. Those stay on the device, and these rules
+// have nowhere to put one even if the app tried.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function own(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // A record carries its own id and the time it was made, and is small.
+    function sound(id) {
+      let d = request.resource.data;
+      return d.id == id && d.at is string && d.at.size() <= 40 && d.size() <= 16;
+    }
+
+    match /users/{uid}/sessions/{id} {
+      allow read, delete: if own(uid);
+      allow create, update: if own(uid) && sound(id)
+        && request.resource.data.words is string && request.resource.data.words.size() <= 2000
+        && request.resource.data.line in ['strength', 'cardio', 'sport', 'mobility']
+        && request.resource.data.stations is list && request.resource.data.stations.size() <= 60
+        && request.resource.data.classes is list && request.resource.data.classes.size() <= 20;
+    }
+
+    match /users/{uid}/suggestions/{id} {
+      allow read, delete: if own(uid);
+      allow create, update: if own(uid) && sound(id)
+        && request.resource.data.forDay is string
+        && request.resource.data.why is string && request.resource.data.why.size() <= 400
+        && request.resource.data.lifts is list && request.resource.data.lifts.size() <= 12;
+    }
+
+    match /users/{uid}/plans/{id} {
+      allow read, delete: if own(uid);
+      allow create, update: if own(uid) && sound(id)
+        && request.resource.data.title is string && request.resource.data.title.size() <= 200
+        && request.resource.data.days is list && request.resource.data.days.size() <= 14;
+    }
+
+    // A flag on something a model wrote. Sent once and never changed; its owner can still erase it.
+    match /users/{uid}/reports/{id} {
+      allow read, delete: if own(uid);
+      allow create: if own(uid) && sound(id)
+        && request.resource.data.kind in ['reading', 'suggestion', 'plan']
+        && request.resource.data.reason in ['wrong', 'inappropriate']
+        && request.resource.data.input is string && request.resource.data.input.size() <= 2000
+        && request.resource.data.output is string && request.resource.data.output.size() <= 4000;
+    }
+
+    // Nothing else exists.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

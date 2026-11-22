@@ -8,6 +8,7 @@ import { shouldPlan } from './lib/tomorrow'
 import type { BodyNote, Report, Session, Suggestion } from './lib/model'
 import { isSampleSession, isSampleSuggestion, sampleSessions, sampleSuggestion } from './lib/sample'
 import { localStorageFor, privateStorageFor } from './lib/storage'
+import { sendReport, startBackup, turnBackupOffAndErase, turnBackupOn } from './lib/sync'
 import { useCollection } from './lib/useCollection'
 import { useMedia } from './lib/useMedia'
 import { AiCheck } from './screens/AiCheck'
@@ -23,6 +24,8 @@ type Tab = 'log' | 'today' | 'history' | 'insights'
 const storage = localStorageFor(localStorage)
 // Notes about the body. Their own store, on this device only: nothing here is synced or sent anywhere.
 const privateStore = privateStorageFor(localStorage)
+// The cloud copy of sessions and suggested sessions, if the person has turned it on. Never the private store.
+startBackup(storage, localStorage)
 
 const WELCOMED = 'unhinged.welcomed.v1'
 
@@ -65,8 +68,12 @@ export default function App() {
     void storage.sessions.put(s)
   }
 
-  /** Keeps a flag on something a model wrote. */
-  const report = (r: Omit<Report, 'id' | 'at'>) => void storage.reports.put({ ...r, id: crypto.randomUUID(), at: new Date().toISOString() })
+  /** Keeps a flag on something a model wrote, and sends it to us so it can be looked at. */
+  const report = (r: Omit<Report, 'id' | 'at'>) => {
+    const full: Report = { ...r, id: crypto.randomUUID(), at: new Date().toISOString() }
+    void storage.reports.put(full)
+    sendReport(full)
+  }
 
   // Tomorrow's session is written in the cloud while online, and stored so Today reads it with no signal.
   const writeTomorrow = (auto: boolean) => {
@@ -153,7 +160,13 @@ export default function App() {
         </div>
       )}
       <div className="stage">
-        {aiOpen && <AiCheck onClose={() => setAiOpen(false)} />}
+        {aiOpen && (
+          <AiCheck
+            onClose={() => setAiOpen(false)}
+            onBackupOn={() => turnBackupOn(storage, localStorage)}
+            onBackupErase={() => void turnBackupOffAndErase(localStorage)}
+          />
+        )}
         {!aiOpen && tab === 'log' && (
           <Log
             key={revise?.id ?? plan?.id ?? 'new'}

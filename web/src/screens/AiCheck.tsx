@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ask, deviceStatus, prepareDevice, type Answer, type DeviceStatus } from '../lib/ai'
 import { firebaseConfigured } from '../lib/firebase'
 import { useSettingsInfo, type Mode } from '../lib/settings'
+import { useBackup, type BackupState } from '../lib/sync'
 
 const LINE = 'bench 4x8 @60'
 const PROMPT = `A gym-goer typed "${LINE}". In one short sentence, say what they did.`
@@ -21,6 +22,16 @@ const FIRST: Record<Mode, string> = {
   only_in_cloud: 'In the cloud only',
 }
 
+const COPY: Record<BackupState, string> = {
+  unavailable: 'Not set up in this build',
+  off: 'Off',
+  copying: 'On, copying',
+  copied: 'On, up to date',
+  waiting: 'On, waiting for a connection',
+  erasing: 'Erasing',
+  error: 'On, could not reach the cloud',
+}
+
 const clock = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
 /**
@@ -28,13 +39,14 @@ const clock = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: 'numer
  * starts the one-time model download when the person asks for it, and runs one prompt through
  * Firebase AI Logic with a badge saying which path answered.
  */
-export function AiCheck({ onClose }: { onClose: () => void }) {
+export function AiCheck({ onClose, onBackupOn, onBackupErase }: { onClose: () => void; onBackupOn?: () => void; onBackupErase?: () => void }) {
   const [status, setStatus] = useState<DeviceStatus | null>(null)
   const [progress, setProgress] = useState<number | null>(null)
   const [answer, setAnswer] = useState<Answer | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { settings, remote, fetchedAt } = useSettingsInfo()
+  const backup = useBackup()
 
   useEffect(() => {
     void deviceStatus().then(setStatus)
@@ -133,6 +145,41 @@ export function AiCheck({ onClose }: { onClose: () => void }) {
         <p className="acerror" role="alert">
           {error}
         </p>
+      )}
+
+      <h2 className="achead">Where your log is kept</h2>
+      <dl className="acrows">
+        <div>
+          <dt>On this device</dt>
+          <dd>Always</dd>
+        </div>
+        <div>
+          <dt>Notes about your body</dt>
+          <dd>This device only</dd>
+        </div>
+        <div>
+          <dt>Cloud copy</dt>
+          <dd>
+            {COPY[backup.state]}
+            {backup.sessions !== null && backup.state !== 'off' ? `, ${backup.sessions} ${backup.sessions === 1 ? 'session' : 'sessions'}` : ''}
+          </dd>
+        </div>
+      </dl>
+      {backup.state === 'off' && onBackupOn && (
+        <>
+          <p className="acnote">
+            A cloud copy keeps your sessions and suggested sessions in your own private space in Firebase, under an anonymous
+            ID with no name or email, so they are not lost with this browser. Notes about your body are never copied.
+          </p>
+          <button className="btn wide" onClick={onBackupOn}>
+            Keep a cloud copy
+          </button>
+        </>
+      )}
+      {backup.state !== 'off' && backup.state !== 'unavailable' && onBackupErase && (
+        <button className="btn wide" disabled={backup.state === 'erasing'} onClick={onBackupErase}>
+          {backup.state === 'erasing' ? 'Erasing the cloud copy' : 'Stop and erase the cloud copy'}
+        </button>
       )}
 
       <p className="acfoot">

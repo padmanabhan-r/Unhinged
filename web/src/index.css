@@ -2923,3 +2923,17 @@ button {
   display: flex;
   gap: 8px;
 }
+
+/* --------------------------------------------- where the log is kept */
+
+.achead {
+  margin: 30px 0 12px;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 26px;
+}
+
+.aicheck .acnote + .btn.wide,
+.aicheck .acrows + .btn.wide {
+  margin-top: 12px;
+}
