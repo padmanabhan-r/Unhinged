@@ -12,7 +12,7 @@
 ![Event](https://img.shields.io/badge/%23BuildHybridAI-2026-f2a900?style=flat-square&labelColor=0b0e14)
 ![Platforms](https://img.shields.io/badge/platforms-Web_%7C_Android-2f6bff?style=flat-square&labelColor=0b0e14)
 ![Status](https://img.shields.io/badge/status-in_development-f2a900?style=flat-square&labelColor=0b0e14)
-![Tests](https://img.shields.io/badge/tests-99_web_%7C_76_Android-1f9d55?style=flat-square&labelColor=0b0e14)
+![Tests](https://img.shields.io/badge/tests-103_web_%7C_80_Android-1f9d55?style=flat-square&labelColor=0b0e14)
 [![Live](https://img.shields.io/badge/live-unhinged--log.web.app-2f6bff?style=flat-square&labelColor=0b0e14)](https://unhinged-log.web.app)
 ![Licence](https://img.shields.io/badge/licence-Apache--2.0-f4f1e8?style=flat-square&labelColor=0b0e14)
 
@@ -123,14 +123,14 @@ The Android app is native Kotlin with every screen drawn in Jetpack Compose. The
 
 ## Real runs
 
-Measured on 20 November 2026.
+Measured on 20 and 21 November 2026.
 
 | What | Result | How it was measured |
 |---|---|---|
 | Lines read correctly, rules then the model | **52 of 53** with the model on the device (Chrome), **51 of 53** with the model in the cloud; the rules alone read **39** | `shared/shorthand-cases.json`; device path in Chrome, cloud path with `npm run eval:cloud` |
 | Time for the model to read a line the rules could not | Median **about 2.4 s** on both paths (14 of the 53 lines need it) | Same runs |
 | Same reading on both platforms | Web and Android rules read exactly the same 39 lines | `shared/rules-passing.json`, checked by both test suites |
-| Unit tests | 99 pass on the web, 76 pass on Android | `npm test`; `./gradlew :app:testDebugUnitTest` |
+| Unit tests | 103 pass on the web, 80 pass on Android | `npm test`; `./gradlew :app:testDebugUnitTest` |
 | Cold start on a phone | 499 ms | OnePlus 11R, Android 16, release-speed build, `adb shell am start -W` |
 | Frame time on a phone at 120 Hz | 50th percentile 8 ms, 90th 16 ms, 99th 26 ms; 3.1% of 581 frames slow | Same phone and build, every screen with scrolling and typing, `adb shell dumpsys gfxinfo` |
 | One prompt through Firebase AI Logic | Chrome on a Mac, on the device: **587 ms**. Same prompt in the cloud (`gemini-3.5-flash-lite`): 2,285 ms on the Mac, 3,395 ms on a phone with no on-device model | The app's "Where the reading happens" check, on unhinged-log.web.app and the Android debug build |
@@ -146,6 +146,8 @@ typos the rules cannot place, and anything else, and its answer is checked in co
 | Model reader | Firebase AI Logic, PREFER_ON_DEVICE: the device's built-in model, else `gemini-3.5-flash-lite`; `web/src/lib/modelReader.ts`, `web/src/lib/ai.ts`, `android/.../core/ModelReader.kt`, `android/.../ai/ReadingModel.kt` | Reads the parts the rules cannot, as JSON in a fixed shape that code checks before use. A note about the body is removed before anything is sent |
 | Tomorrow's session | Firebase AI Logic, PREFER_IN_CLOUD, `gemini-3.5-flash-lite`; `web/src/lib/tomorrow.ts`, `android/.../core/Tomorrow.kt` | Counts the last 28 days in code, asks the model for tomorrow from those counts alone, checks its answer and fills weights from history. Measured: 3.4 s in the cloud |
 | Reader state | `web/src/lib/readerStatus.ts`, `android/.../core/ReaderStatus.kt` | Works out where reading can happen now from the device model, the connection and the last cloud answer |
+| Usage guard | `web/src/lib/budget.ts`, `android/.../core/Budget.kt` | Gives each browser or phone 40 cloud calls a day, a share of the project's free tier (500 requests a day, 15 a minute), and keeps the last 300 lines read so the same line is never sent twice |
+| Latency traces | Firebase Performance Monitoring; `web/src/lib/perf.ts`, `android/.../ai/ReadingModel.kt` | Times every model call as `model_read` or `model_plan`, labelled on-device, cloud or cache. No workout text is sent |
 | Lift and activity tables | `web/src/lib/lifts.ts`, `classes.ts`; `core/Lifts.kt`, `Classes.kt` | Maps what people type to a lift, its part of the body and muscle, or an activity and its line |
 | Confirm sheet | `web/src/lib/sheet.ts`, `web/src/screens/Log.tsx`; `ui/LogState.kt`, `ui/LogScreen.kt` | Lays the user's changes over the reading, flags what still needs a glance, builds the session to save |
 | The week's numbers | `web/src/lib/insights.ts`; `core/Insights.kt` | Sets per muscle and part of the body, minutes and active days per line, days since, best lifts. Counted in code, never by a model |
@@ -159,7 +161,7 @@ typos the rules cannot place, and anything else, and its answer is checked in co
 | App Check | Firebase App Check: reCAPTCHA Enterprise on the web, Play Integrity on Android, debug tokens for development; `web/src/lib/firebase.ts`, `android/.../UnhingedApp.kt` | Proves requests come from these apps, so the Gemini API behind Firebase AI Logic cannot be called with our config by anyone else. Enforced |
 
 Every model call goes through Firebase AI Logic hybrid inference, on the device where a model is available and in the
-cloud otherwise, behind Firebase App Check.
+cloud otherwise, behind Firebase App Check, and each one is timed by where it was served.
 
 ## Run it yourself
 
@@ -222,6 +224,8 @@ data that is labelled and removed in one tap. The privacy policy is at
 - A weight said relative to last time ("up 2.5 from last time") is not read yet; it can be fixed with a tap.
 - The model reader needs Chrome's built-in model or a supported phone for the on-device path; elsewhere it reads in
   the cloud, which needs a connection.
+- Each browser or phone gets 40 cloud calls a day. After that the rules and the device model still read, and the
+  Log screen says the cloud allowance is used up.
 - Weights are in kilograms and the reader is English only.
 - A session is stored in the browser or on the phone it was logged on. Nothing syncs between devices yet.
 
@@ -230,7 +234,8 @@ data that is labelled and removed in one tap. The privacy policy is at
 - **Body notes.** Weight, niggles and how it felt, read on the device only and never sent anywhere.
 - **Voice and plan import.** Hold the mic and say it; import a plan from a photo or a PDF.
 - **Sync.** Sign in, and the same sessions on the web and the phone.
-- **Google Play.** The signed release, privacy policy and store images are ready; the listing is being set up.
+- **Google Play.** The app, its store listing, every declaration and the first signed bundle are in Play Console,
+  ready for review.
 - **Reports collected.** Reports are kept on the device for now; sync will collect them.
 
 ## Repository
