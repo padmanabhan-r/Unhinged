@@ -278,6 +278,8 @@ fun TodayScreen(
     /** The person says a remembered note no longer bothers them. */
     onEased: ((String) -> Unit)? = null,
     now: Instant = Instant.now(),
+    /** Shown under the session: the imported plan and the way to import one. Null when there is no cloud model to read a plan. */
+    planBox: (@Composable (Modifier) -> Unit)? = null,
 ) {
     val view = remember(suggestions, sessions, today) { todayView(suggestions, sessions, today, zone) }
     val niggles = remember(notes, today) { activeNiggles(notes, now) }
@@ -365,6 +367,7 @@ fun TodayScreen(
                             if (left.isNotEmpty()) LockLabel("Left out on this phone: ${left.joinToString(", ") { it.from }}", Modifier.padding(bottom = 10.dp))
                             Remembered(niggles, today, zone, onEased, Modifier.padding(bottom = 10.dp))
                             Label(parts.joinToString(" and "), Modifier.padding(top = 8.dp))
+                            planBox?.invoke(Modifier.padding(top = 18.dp))
                         }
                     }
                 }
@@ -382,6 +385,7 @@ fun TodayScreen(
                     }
                     if (canPlan) PlanButton(onPlan!!, planning, planError)
                     Remembered(niggles, today, zone, onEased, Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp))
+                    planBox?.invoke(Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 24.dp))
                 }
                 is TodayView.Empty -> {
                     Dials(sessions, null, today, zone, drop = false)
@@ -392,6 +396,7 @@ fun TodayScreen(
                     ) {}
                     if (canPlan) PlanButton(onPlan!!, planning, planError)
                     Remembered(niggles, today, zone, onEased, Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp))
+                    planBox?.invoke(Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 24.dp))
                 }
             }
         }

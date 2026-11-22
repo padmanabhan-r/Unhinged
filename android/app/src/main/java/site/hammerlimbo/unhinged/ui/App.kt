@@ -131,6 +131,9 @@ class AppState(
     /** Whether the where-the-reading-happens check is open over the current screen. */
     var aiOpen by mutableStateOf(false)
 
+    /** Shows the plan import with no cloud model, for rendering it in a test. */
+    var showPlanImport = false
+
     var learned by mutableStateOf(loadLearned(notes))
         private set
 
@@ -155,7 +158,7 @@ class AppState(
         planning = true
         planError = null
         try {
-            val s = model.planTomorrow(storage.sessions.items.value, today, zone)
+            val s = model.planTomorrow(storage.sessions.items.value, today, zone, site.hammerlimbo.unhinged.core.currentPlan(storage.plans.items.value))
             if (s != null) storage.suggestions.put(s)
             else if (!auto) planError = "That did not come back in a usable shape. Try again in a moment."
         } catch (e: Exception) {
@@ -241,6 +244,7 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
     val sessions by state.storage.sessions.items.collectAsState()
     val suggestions by state.storage.suggestions.items.collectAsState()
     val bodyNotes by state.private.bodyNotes.items.collectAsState()
+    val plans by state.storage.plans.items.collectAsState()
     val hasSample = sessions.any { it.sample } || suggestions.any { it.servedBy == ServedBy.SAMPLE }
     val scope = rememberCoroutineScope()
 
@@ -301,6 +305,15 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
                 onPlan = if (state.reading?.available == true) ({ scope.launch { state.writeTomorrow(today, zone, auto = false) } }) else null,
                 planning = state.planning, planError = state.planError, onReport = state::report,
                 notes = bodyNotes, onAdjust = state.storage.suggestions::put, onEased = state::eased,
+                planBox = if (state.reading?.available == true || state.showPlanImport) ({ m ->
+                    PlanBox(
+                        site.hammerlimbo.unhinged.core.currentPlan(plans), state.reading, online = true,
+                        // One plan is in use at a time: a new one takes the place of the old.
+                        onSave = { p -> plans.forEach { state.storage.plans.remove(it.id) }; state.storage.plans.put(p) },
+                        onRemove = { state.storage.plans.remove(it.id) },
+                        onReport = state::report, modifier = m,
+                    )
+                }) else null,
             )
             Tab.HISTORY -> HistoryScreen(sessions, today, zone, state.status, onEdit = state::revise, onDelete = state::deleteSession, onRestore = state::restoreSession, modifier = screen, notes = bodyNotes, onDeleteNote = { state.private.bodyNotes.remove(it.id) })
             Tab.INSIGHTS -> InsightsScreen(sessions, today, zone, screen)

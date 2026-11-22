@@ -115,7 +115,7 @@ export interface Report {
   id: string
   at: string
   /** What was reported. */
-  kind: 'reading' | 'suggestion'
+  kind: 'reading' | 'suggestion' | 'plan'
   reason: 'wrong' | 'inappropriate'
   /** What the model was given, with any body note already removed. */
   input: string

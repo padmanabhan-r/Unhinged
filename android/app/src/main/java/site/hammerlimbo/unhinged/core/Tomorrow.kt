@@ -86,13 +86,15 @@ private val Group.key get() = name.lowercase()
  * The facts the planner sees, in plain lines, after its instructions (the same words as the web; they can be
  * changed from Remote Config). No names, no body notes, no dates: only counts.
  */
-fun planPrompt(d: Digest, instructions: String = DEFAULT_SETTINGS.planInstructions): String = listOf(
+fun planPrompt(d: Digest, instructions: String = DEFAULT_SETTINGS.planInstructions, plan: Plan? = null): String = listOfNotNull(
     instructions,
     "Active ${d.activeDays} of the last 28 days; last session ${d.daysSinceAny?.let { "$it days ago" } ?: "never"}.",
     "Lines: " + Line.entries.joinToString("; ") { "${it.key}: ${d.lines.getValue(it).days} days in 4 weeks, last ${ago(d.lines.getValue(it).since)}" },
     "Strength by part of the body: " + Group.entries.joinToString("; ") { val g = d.groups.getValue(it); "${it.key}: ${g.sets7} sets this week, ${g.sets28} in 4 weeks, last ${ago(g.since)}" },
     "Lifts done: " + (d.lifts.take(20).joinToString("; ") { "${it.name} (${it.group?.key ?: "other"}) ${it.lastReps ?: ""} reps, ${it.since} days ago" }.ifEmpty { "none" }),
     "Activities done: " + (d.activities.joinToString("; ") { "${it.name} (${it.line.key}) ${it.times} times, ${it.minutes} min" }.ifEmpty { "none" }),
+    // A plan the person imported: the planner picks the day of it that suits tomorrow.
+    plan?.let { "Their plan, \"${it.title}\". Follow it: pick the day that suits tomorrow, keep to its lifts, sets and reps, and name the day in \"why\". ${planLines(it).joinToString(" | ").take(1500)}" },
     "Answer with JSON only: {\"line\":\"strength|cardio|sport|mobility\",\"why\":\"\",\"lifts\":[{\"name\":\"\",\"sets\":0,\"reps\":0,\"seconds\":null}],\"activities\":[{\"name\":\"\",\"minutes\":0}]}",
 ).joinToString("\n")
 

@@ -42,6 +42,13 @@
       "description": "The instruction sent to the cloud model with a voice recording to be written down. 20 to 2000 characters.",
       "valueType": "STRING"
     },
+    "import_instructions": {
+      "defaultValue": {
+        "value": "This is a photo or a PDF of a training plan. Copy it into JSON. title: the plan's name, or a short description of it. days: each training day in order, with its name as written and its lifts. For each lift give its usual name, sets and reps (or seconds for a timed hold, with reps null). Leave out rest days, warm-ups, notes, weights and anything that is not a lift. Use only what is on the page; if it is not a training plan, answer with no days."
+      },
+      "description": "The instruction sent to the cloud model with a photo or a PDF of a training plan. 20 to 2000 characters.",
+      "valueType": "STRING"
+    },
     "cloud_calls_per_day": {
       "defaultValue": {
         "value": "40"

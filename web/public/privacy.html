@@ -26,7 +26,7 @@
 <body>
 <main>
   <h1>Unhinged: privacy</h1>
-  <p class="date">Last updated 22 November 2026 (settings fetched from Firebase, notes about your body, the microphone, the optional cloud copy and reports added)</p>
+  <p class="date">Last updated 22 November 2026 (settings fetched from Firebase, notes about your body, the microphone, plan import, the optional cloud copy and reports added)</p>
 
   <p>Unhinged is a workout tracker made by HammerLimbo. This page says what the app keeps, where it goes, and who
   can see it. It applies to the Android app and to the web app at unhinged-log.web.app.</p>
@@ -84,10 +84,13 @@
       including anything you say about your body, so type those notes instead: typed notes stay on your device. The
       app asks before the first recording, and does not keep the recording after it has been written down. On
       Android the microphone permission is requested the first time you use the mic; typing needs no permission.</li>
+    <li><strong>Importing a plan, if you do.</strong> When you import a training plan, the photo or PDF you pick is sent
+      to the Gemini API to be read, and the plan that comes back is shown for you to check before it is saved. The
+      photo or PDF is not kept by the app. Pick one with nothing personal on it.</li>
     <li><strong>Writing tomorrow's session.</strong> Once a day in the evening, while you are online, the app sends
       counts from the last four weeks (for example, how many sets of pulling and how many days since a run) to the
-      Gemini API and asks for a suggested session. It does not send the words you typed, dates, or anything about your
-      body. The weights in the suggestion come from your own history, on your device.</li>
+      Gemini API and asks for a suggested session, along with your imported plan if you have one. It does not send
+      the words you typed, dates, or anything about your body. The weights in the suggestion come from your own history, on your device.</li>
     <li><strong>App Check.</strong> To stop other people using the app's access to the model, each cloud request carries a
       short-lived token from Firebase App Check, which uses Google Play Integrity on Android and reCAPTCHA on the web.
       These services check the app and device are genuine; they do not receive your workouts.</li>

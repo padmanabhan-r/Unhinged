@@ -2937,3 +2937,65 @@ button {
 .aicheck .acrows + .btn.wide {
   margin-top: 12px;
 }
+
+/* ------------------------------------------------------ plan import */
+
+.planbox {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--card);
+  text-align: left;
+  font-size: 15px;
+  line-height: 21px;
+}
+
+.row .planbox {
+  flex: 1;
+  margin: 4px 0 12px 16px;
+}
+
+.planbox.review {
+  animation: rise 0.28s var(--out) both;
+}
+
+.planbox h3 {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 24px;
+}
+
+.plandays {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.plandays li {
+  display: grid;
+  gap: 1px;
+}
+
+.plandays b {
+  font-family: var(--cond);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--porcelain-2);
+}
+
+.planacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.plansmall {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--porcelain-2);
+}

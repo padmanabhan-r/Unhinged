@@ -95,6 +95,13 @@ data class PlannedLift(
     val kg: Double? = null,
 )
 
+/** A training plan imported from a photo or a PDF. [from] is "photo" or "pdf". */
+@Serializable
+data class Plan(val id: String, val at: String, val title: String, val from: String, val days: List<PlanDay>)
+
+@Serializable
+data class PlanDay(val name: String, val lifts: List<PlannedLift>)
+
 @Serializable
 enum class ServedBy {
     @SerialName("on-device") ON_DEVICE,
@@ -158,7 +165,7 @@ data class BodyNote(
 data class Report(
     val id: String,
     val at: String,
-    /** "reading" or "suggestion". */
+    /** "reading", "suggestion" or "plan". */
     val kind: String,
     /** "wrong" or "inappropriate". */
     val reason: String,

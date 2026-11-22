@@ -85,8 +85,8 @@ describe('working out what changed since the last copy', () => {
 
   it('keeps the fingerprints between visits', () => {
     const store = kv()
-    expect(loadSent(store)).toEqual({ sessions: {}, suggestions: {} })
-    saveSent(store, { sessions: { a: fingerprint(session('a')) }, suggestions: {} })
+    expect(loadSent(store)).toEqual({ sessions: {}, suggestions: {}, plans: {} })
+    saveSent(store, { sessions: { a: fingerprint(session('a')) }, suggestions: {}, plans: {} })
     expect(loadSent(store).sessions.a).toBe(fingerprint(session('a')))
   })
 })

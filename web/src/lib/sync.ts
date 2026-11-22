@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { afterSending, backupOn, changes, forgetSent, loadSent, ownSessions, ownSuggestions, reportForCloud, saveSent, sessionForCloud, setBackupOn, suggestionForCloud, type Kind, type KV } from './backup'
+import { afterSending, backupOn, changes, forgetSent, loadSent, ownSessions, ownSuggestions, planForCloud, reportForCloud, saveSent, sessionForCloud, setBackupOn, suggestionForCloud, type Kind, type KV } from './backup'
 import { firebaseConfigured } from './firebase'
 import type { Report } from './model'
 import type { Storage } from './storage'
@@ -32,8 +32,9 @@ function copyNow(storage: Storage, kv: KV): void {
   const now: Record<Kind, Array<{ id: string }>> = {
     sessions: ownSessions(storage.sessions.current()).map(sessionForCloud),
     suggestions: ownSuggestions(storage.suggestions.current()).map(suggestionForCloud),
+    plans: storage.plans.current().map(planForCloud),
   }
-  const todo = (['sessions', 'suggestions'] as Kind[]).map((kind) => ({ kind, change: changes(sent[kind], now[kind]) })).filter((t) => t.change.put.length || t.change.remove.length)
+  const todo = (['sessions', 'suggestions', 'plans'] as Kind[]).map((kind) => ({ kind, change: changes(sent[kind], now[kind]) })).filter((t) => t.change.put.length || t.change.remove.length)
   const count = now.sessions.length
   if (!todo.length) return set({ state: navigator.onLine ? 'copied' : 'waiting', sessions: count })
   set({ state: navigator.onLine ? 'copying' : 'waiting', sessions: count })
@@ -57,7 +58,7 @@ export function startBackup(storage: Storage, kv: KV): void {
   stop?.()
   if (!backupOn(kv)) return set({ state: 'off' })
   const run = () => copyNow(storage, kv)
-  const offs = [storage.sessions.subscribe(run), storage.suggestions.subscribe(run)]
+  const offs = [storage.sessions.subscribe(run), storage.suggestions.subscribe(run), storage.plans.subscribe(run)]
   window.addEventListener('online', run)
   stop = () => {
     offs.forEach((off) => off())

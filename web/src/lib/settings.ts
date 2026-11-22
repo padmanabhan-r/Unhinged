@@ -24,6 +24,8 @@ export interface Settings {
   planInstructions: string
   /** The instruction sent with a voice recording to be written down. */
   voiceInstructions: string
+  /** The instruction sent with a photo or a PDF of a training plan. */
+  importInstructions: string
   /** Cloud calls one device may make in a day. */
   cloudCallsPerDay: number
 }
@@ -47,6 +49,8 @@ export const DEFAULTS: Settings = {
   ].join('\n'),
   voiceInstructions:
     'Write down what this person says about their workout, word for word, as one line of plain text. Keep their numbers and the names of exercises as said. Add nothing, explain nothing, and use no quotation marks. If no speech can be heard, answer with the single word: inaudible.',
+  importInstructions:
+    "This is a photo or a PDF of a training plan. Copy it into JSON. title: the plan's name, or a short description of it. days: each training day in order, with its name as written and its lifts. For each lift give its usual name, sets and reps (or seconds for a timed hold, with reps null). Leave out rest days, warm-ups, notes, weights and anything that is not a lift. Use only what is on the page; if it is not a training plan, answer with no days.",
   cloudCallsPerDay: 40,
 }
 
@@ -58,6 +62,7 @@ export const KEYS: Record<keyof Settings, string> = {
   readingInstructions: 'reading_instructions',
   planInstructions: 'plan_instructions',
   voiceInstructions: 'voice_instructions',
+  importInstructions: 'import_instructions',
   cloudCallsPerDay: 'cloud_calls_per_day',
 }
 
@@ -84,6 +89,7 @@ export function settingsFrom(raw: Record<string, string | undefined>): Settings 
     readingInstructions: words(raw[KEYS.readingInstructions], DEFAULTS.readingInstructions),
     planInstructions: words(raw[KEYS.planInstructions], DEFAULTS.planInstructions),
     voiceInstructions: words(raw[KEYS.voiceInstructions], DEFAULTS.voiceInstructions),
+    importInstructions: words(raw[KEYS.importInstructions], DEFAULTS.importInstructions),
     cloudCallsPerDay: raw[KEYS.cloudCallsPerDay]?.trim() && Number.isInteger(calls) && calls >= 0 && calls <= 500 ? calls : DEFAULTS.cloudCallsPerDay,
   }
 }

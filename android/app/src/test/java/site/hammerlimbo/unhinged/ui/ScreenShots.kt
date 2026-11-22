@@ -137,6 +137,20 @@ class ScreenShots {
         it.spoken = true
     }
 
+    @Test
+    fun todayWithPlan() = shoot("today-plan", AppState(localStorage(MemoryTextStore()), welcomed = true, tab = Tab.TODAY).also {
+        it.showPlanImport = true
+        it.storage.plans.put(
+            site.hammerlimbo.unhinged.core.Plan(
+                "p1", "2026-11-20T10:00:00Z", "Upper / Lower, 4 days", "photo",
+                listOf(
+                    site.hammerlimbo.unhinged.core.PlanDay("Day 1: Upper A", listOf(PlannedLift("Bench press", Group.PUSH, 4, 8), PlannedLift("Barbell row", Group.PULL, 4, 8), PlannedLift("Overhead press", Group.PUSH, 3, 10))),
+                    site.hammerlimbo.unhinged.core.PlanDay("Day 2: Lower A", listOf(PlannedLift("Squat", Group.LEGS, 5, 5), PlannedLift("Plank", Group.CORE, 3, null, 60))),
+                ),
+            ),
+        )
+    })
+
     @Suppress("unused")
     private val keep = Edit()
 }

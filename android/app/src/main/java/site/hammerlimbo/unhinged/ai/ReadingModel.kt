@@ -197,6 +197,50 @@ class ReadingModel(
     }
 
     /**
+     * Reads a training plan from a photo (a JPEG) or a PDF. Cloud only: the on-device model cannot take a PDF
+     * through Firebase AI Logic, and a page of small type needs the larger model. Null when no plan could be
+     * found in it. It counts against this phone's daily share like any other cloud call.
+     */
+    suspend fun importPlan(bytes: ByteArray, mimeType: String): site.hammerlimbo.unhinged.core.Plan? {
+        val now = AppSettings.current
+        if (budget.callsLeft(perDay = now.cloudCallsPerDay) == 0) {
+            val e = site.hammerlimbo.unhinged.core.DailyShareUsed()
+            site.hammerlimbo.unhinged.ui.CloudHealth.note(site.hammerlimbo.unhinged.core.cloudProblemOf(e))
+            throw e
+        }
+        val m = modelFor("import") { cloudModel ->
+            Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
+                modelName = cloudModel,
+                generationConfig = generationConfig {
+                    maxOutputTokens = 1500
+                    responseMimeType = "application/json"
+                },
+            )
+        } ?: error("Firebase is not configured in this build")
+        val trace = startTrace("model_import")
+        val r = try {
+            kotlinx.coroutines.withTimeoutOrNull(45_000) {
+                m.generateContent(com.google.firebase.ai.type.content {
+                    inlineData(bytes, mimeType)
+                    text(now.importInstructions + "\nAnswer with JSON only, in this shape: {\"title\":\"\",\"days\":[{\"name\":\"\",\"lifts\":[{\"name\":\"\",\"sets\":0,\"reps\":0,\"seconds\":null}]}]}")
+                })
+            } ?: throw java.io.IOException("network: the cloud took too long")
+        } catch (e: Exception) {
+            site.hammerlimbo.unhinged.ui.CloudHealth.note(site.hammerlimbo.unhinged.core.cloudProblemOf(e))
+            throw e
+        }
+        stopTrace(trace, "cloud")
+        site.hammerlimbo.unhinged.ui.CloudHealth.note(null)
+        budget.spend()
+        return site.hammerlimbo.unhinged.core.toPlan(
+            site.hammerlimbo.unhinged.core.parseModelText(r.text.orEmpty()),
+            if (mimeType == "application/pdf") "pdf" else "photo",
+            java.time.Instant.now(),
+            java.util.UUID.randomUUID().toString(),
+        )
+    }
+
+    /**
      * Writes down a voice recording (a WAV file). Cloud only: the on-device model cannot take audio through
      * Firebase AI Logic. It counts against this phone's daily share like any other cloud call, and a recording
      * that is not written down in 20 seconds is given up on, so the mic never hangs.
@@ -249,7 +293,13 @@ class ReadingModel(
 
     /** Writes tomorrow's session from the last four weeks, or null when the answer does not fit. */
     @OptIn(PublicPreviewAPI::class)
-    suspend fun planTomorrow(sessions: List<site.hammerlimbo.unhinged.core.Session>, today: java.time.LocalDate, zone: java.time.ZoneId): site.hammerlimbo.unhinged.core.Suggestion? {
+    suspend fun planTomorrow(
+        sessions: List<site.hammerlimbo.unhinged.core.Session>,
+        today: java.time.LocalDate,
+        zone: java.time.ZoneId,
+        /** The training plan the person imported, for the planner to follow, if there is one. */
+        plan: site.hammerlimbo.unhinged.core.Plan? = null,
+    ): site.hammerlimbo.unhinged.core.Suggestion? {
         val now = AppSettings.current
         val m = planner(now.planMode) ?: error("Firebase is not configured in this build")
         val own = sessions.filter { !it.sample }
@@ -262,7 +312,7 @@ class ReadingModel(
         val r = try {
             turn.withLock {
                 trace = startTrace("model_plan")
-                m.generateContent(site.hammerlimbo.unhinged.core.planPrompt(site.hammerlimbo.unhinged.core.digest(own.ifEmpty { sessions }, today, zone), now.planInstructions))
+                m.generateContent(site.hammerlimbo.unhinged.core.planPrompt(site.hammerlimbo.unhinged.core.digest(own.ifEmpty { sessions }, today, zone), now.planInstructions, plan))
             }
         } catch (e: Exception) {
             site.hammerlimbo.unhinged.ui.CloudHealth.note(site.hammerlimbo.unhinged.core.cloudProblemOf(e))

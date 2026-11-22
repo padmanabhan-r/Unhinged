@@ -1,0 +1,79 @@
+package site.hammerlimbo.unhinged.core
+
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonPrimitive
+import java.time.Instant
+
+// Plan import: a photo or a PDF of a training plan, read by the cloud model through Firebase AI Logic (the
+// on-device model cannot take a PDF through it, and a page of small type needs the larger model). What it
+// reads is checked here, shown to the person, and only stored once they say so. The picture or file itself is
+// not kept. Kept in step with web/src/lib/planImport.ts.
+
+/** The longest side a photo is shrunk to before it is sent. Enough to read a printed plan. */
+const val MAX_SIDE = 1600
+
+/** The largest PDF that is sent. */
+const val MAX_PDF_BYTES = 4 * 1024 * 1024
+
+private val SPACE = Regex("\\s+")
+private fun JsonObject.words(key: String, max: Int): String =
+    (this[key] as? JsonElement)?.takeIf { it !is JsonNull }?.let { runCatching { it.jsonPrimitive.contentOrNull }.getOrNull() }?.replace(SPACE, " ")?.trim()?.take(max).orEmpty()
+private fun JsonObject.whole(key: String, lo: Int, hi: Int): Int? =
+    (this[key] as? JsonElement)?.takeIf { it !is JsonNull }?.let { runCatching { it.jsonPrimitive.intOrNull }.getOrNull() }?.takeIf { it in lo..hi }
+
+/**
+ * Turns the model's answer into a plan, or null when there is no plan in it. Lift names are matched to the
+ * app's own where they are known; sets and reps must be sensible; a day with nothing readable in it is dropped.
+ * No weights are taken from the page: the app fills those from the person's own history when a day is used.
+ */
+fun toPlan(json: JsonElement?, from: String, now: Instant, id: String): Plan? {
+    val p = json as? JsonObject ?: return null
+    val days = mutableListOf<PlanDay>()
+    for (raw in (p["days"] as? JsonArray).orEmpty().take(14)) {
+        val d = raw as? JsonObject ?: continue
+        val lifts = mutableListOf<PlannedLift>()
+        for (rawLift in (d["lifts"] as? JsonArray).orEmpty().take(12)) {
+            val l = rawLift as? JsonObject ?: continue
+            val said = l.words("name", 40)
+            val sets = l.whole("sets", 1, 10)
+            val seconds = l.whole("seconds", 5, 600)
+            val reps = if (seconds == null) l.whole("reps", 1, 50) else null
+            if (said.isEmpty() || sets == null || (reps == null && seconds == null)) continue
+            val found = findLift(said)
+            val name = if (found.known) found.info.name else said
+            if (lifts.any { it.name == name }) continue
+            lifts += PlannedLift(name, if (found.known) found.info.group else null, sets, reps, seconds, null)
+        }
+        if (lifts.isNotEmpty()) days += PlanDay(d.words("name", 40).ifEmpty { "Day ${days.size + 1}" }, lifts)
+    }
+    if (days.isEmpty()) return null
+    return Plan(id = id, at = now.toString(), title = p.words("title", 80).ifEmpty { "Imported plan" }, from = from, days = days)
+}
+
+/** The plan as one line per day, for the planner and for a report: "Push: Bench press 4x8, Dips 3x10". */
+fun planLines(plan: Plan): List<String> =
+    plan.days.map { d -> "${d.name}: " + d.lifts.joinToString(", ") { "${it.name} ${it.sets}x${it.seconds?.let { s -> "${s}s" } ?: it.reps}" } }
+
+/** The plan in use: the newest one stored. */
+fun currentPlan(plans: List<Plan>): Plan? = plans.maxByOrNull { it.at }
+
+/** What a picked file is imported as ("photo" or "pdf"), or why it cannot be. */
+sealed interface Picked {
+    data class As(val from: String) : Picked
+    data class No(val why: String) : Picked
+}
+
+fun kindOf(mime: String?, name: String?, size: Long): Picked {
+    val pdf = mime == "application/pdf" || name?.endsWith(".pdf", ignoreCase = true) == true
+    return when {
+        pdf && size > MAX_PDF_BYTES -> Picked.No("That PDF is too large. Try one under 4 MB, or a photo of the page.")
+        pdf -> Picked.As("pdf")
+        mime?.startsWith("image/") == true -> Picked.As("photo")
+        else -> Picked.No("Pick a photo or a PDF.")
+    }
+}

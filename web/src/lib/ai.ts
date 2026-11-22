@@ -13,7 +13,8 @@ import { recordModelCall } from './perf'
 import { DailyShareUsed, cacheReading, cachedReading, cloudCallsLeft, spendCloudCall } from './budget'
 import { fromModel, modelInput, parseModelText, READING_SCHEMA, readingPrompt } from './modelReader'
 import { NOTE_SCHEMA, notePrompt } from './bodyNotes'
-import type { Session, Suggestion } from './model'
+import type { Plan, Session, Suggestion } from './model'
+import { IMPORT_SCHEMA, toPlan } from './planImport'
 import { DEFAULTS, readingTag, settings } from './settings'
 import { digest, PLAN_SCHEMA, planPrompt, toSuggestion, tomorrowOf } from './tomorrow'
 import type { Read } from './parse'
@@ -242,6 +243,48 @@ export async function readNoteOnDevice(note: string): Promise<unknown | null> {
   }
 }
 
+/**
+ * Reads a training plan from a photo (a JPEG) or a PDF, both as base64. Cloud only: the on-device models
+ * cannot take a PDF through Firebase AI Logic, and a page of small type needs the larger model. Returns null
+ * when no plan could be found in it. It counts against this device's daily share like any other cloud call.
+ */
+export async function importPlan(base64: string, mimeType: 'image/jpeg' | 'application/pdf'): Promise<{ plan: Plan | null; ms: number }> {
+  const now = settings()
+  const kv = typeof localStorage === 'undefined' ? null : localStorage
+  if (kv && cloudCallsLeft(kv, new Date(), now.cloudCallsPerDay) === 0) {
+    const e = new DailyShareUsed()
+    noteCloudResult(e)
+    throw e
+  }
+  const m = modelFor('import', (model) => ({
+    mode: InferenceMode.ONLY_IN_CLOUD,
+    inCloudParams: {
+      model,
+      generationConfig: { maxOutputTokens: 1500, responseMimeType: 'application/json', responseJsonSchema: IMPORT_SCHEMA as unknown as Record<string, unknown> },
+    },
+  }))
+  if (!m) throw new Error('Firebase is not configured')
+  const started = Date.now()
+  let result
+  try {
+    result = await Promise.race([
+      m.generateContent([
+        { type: 'inlineData', inlineData: { mimeType, data: base64 } },
+        { type: 'text', text: now.importInstructions },
+      ]),
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error('network: the cloud took too long')), 45_000)),
+    ])
+  } catch (e) {
+    noteCloudResult(e)
+    throw e
+  }
+  const ms = Date.now() - started
+  noteCloudResult(null)
+  recordModelCall('model_import', 'cloud', started, ms)
+  if (kv) spendCloudCall(kv)
+  return { plan: toPlan(parseModelText(result.response.text()), mimeType === 'application/pdf' ? 'pdf' : 'photo', new Date(), crypto.randomUUID()), ms }
+}
+
 export interface Heard {
   /** What was said, written down, or an empty string when nothing could be made out. */
   text: string
@@ -319,7 +362,7 @@ function plannerModel(): GenerativeModel | undefined {
 }
 
 /** Writes tomorrow's session from the last four weeks. Returns null when the answer does not fit. */
-export async function planTomorrow(sessions: Session[], now = new Date()): Promise<Suggestion | null> {
+export async function planTomorrow(sessions: Session[], now = new Date(), plan: Plan | null = null): Promise<Suggestion | null> {
   const m = plannerModel()
   if (!m) throw new Error('Firebase is not configured')
   const own = sessions.filter((s) => !s.sample)
@@ -334,7 +377,7 @@ export async function planTomorrow(sessions: Session[], now = new Date()): Promi
   try {
     result = await inTurn(() => {
       started = Date.now()
-      return m.generateContent(planPrompt(digest(own.length ? own : sessions, now), settings().planInstructions))
+      return m.generateContent(planPrompt(digest(own.length ? own : sessions, now), settings().planInstructions, plan))
     })
   } catch (e) {
     noteCloudResult(e)

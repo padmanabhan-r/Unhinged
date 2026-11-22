@@ -1,4 +1,4 @@
-import type { Report, Session, Suggestion } from './model'
+import type { Plan, Report, Session, Suggestion } from './model'
 import { scrubForCloud, splitNote } from './notes'
 
 // The cloud copy. The log lives on the device; a person can also keep a copy in their own private space in
@@ -37,6 +37,7 @@ export function sessionForCloud(s: Session): Session {
 }
 
 export const suggestionForCloud = (s: Suggestion): Suggestion => plain(s)
+export const planForCloud = (p: Plan): Plan => plain(p)
 
 /** A report as it is sent: what the model was given goes through the same cleaning once more. */
 export const reportForCloud = (r: Report): Report => plain({ ...r, input: scrubForCloud(r.input) })
@@ -77,15 +78,15 @@ export function afterSending<T extends { id: string }>(sent: Record<string, stri
   return next
 }
 
-export type Kind = 'sessions' | 'suggestions'
+export type Kind = 'sessions' | 'suggestions' | 'plans'
 
 /** The fingerprints of what has been copied so far, per kind of record. */
 export function loadSent(kv: KV): Record<Kind, Record<string, string>> {
   try {
     const raw = JSON.parse(kv.getItem(SENT) ?? '{}') as Partial<Record<Kind, Record<string, string>>>
-    return { sessions: raw.sessions ?? {}, suggestions: raw.suggestions ?? {} }
+    return { sessions: raw.sessions ?? {}, suggestions: raw.suggestions ?? {}, plans: raw.plans ?? {} }
   } catch {
-    return { sessions: {}, suggestions: {} }
+    return { sessions: {}, suggestions: {}, plans: {} }
   }
 }
 

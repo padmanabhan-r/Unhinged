@@ -30,6 +30,7 @@ fun sessionForCloud(s: Session): Session = s.copy(
 
 fun Session.cloudRecord() = CloudRecord(id, JSON.encodeToJsonElement(Session.serializer(), sessionForCloud(this)).jsonObject)
 fun Suggestion.cloudRecord() = CloudRecord(id, JSON.encodeToJsonElement(Suggestion.serializer(), this).jsonObject)
+fun Plan.cloudRecord() = CloudRecord(id, JSON.encodeToJsonElement(Plan.serializer(), this).jsonObject)
 
 /** A report as it is sent: what the model was given goes through the same cleaning once more. */
 fun Report.cloudRecord() = CloudRecord(id, JSON.encodeToJsonElement(Report.serializer(), copy(input = scrubForCloud(input))).jsonObject)

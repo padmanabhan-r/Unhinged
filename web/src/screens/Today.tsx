@@ -1,7 +1,8 @@
 import { fmtKg, fmtMinutes, fmtWork, LINE_NAME } from '../lib/format'
 import { activeNiggles, adjust, marksFor, niggleName, niggleTitle, swapFor, type ActiveNiggle } from '../lib/bodyNotes'
 import { isBodyweight } from '../lib/lifts'
-import type { BodyNote, Report, Session, Suggestion } from '../lib/model'
+import type { BodyNote, Plan, Report, Session, Suggestion } from '../lib/model'
+import { PlanImport } from './PlanImport'
 import { ReportButton } from './ReportButton'
 import { todayView } from '../lib/today'
 import { dayLabel } from '../lib/week'
@@ -30,6 +31,9 @@ export function Today({
   notes = [],
   onAdjust,
   onEased,
+  plan = null,
+  onPlanSave,
+  onPlanRemove,
 }: {
   suggestions: Suggestion[]
   sessions: Session[]
@@ -47,10 +51,15 @@ export function Today({
   onAdjust?: (s: Suggestion) => void
   /** The person says a remembered note no longer bothers them. */
   onEased?: (noteId: string) => void
+  /** The imported plan in use, and how to store or remove one. Missing when there is no cloud model to read a plan. */
+  plan?: Plan | null
+  onPlanSave?: (p: Plan) => void
+  onPlanRemove?: (p: Plan) => void
 }) {
   const now = new Date()
   const view = todayView(suggestions, sessions, now)
   const niggles = activeNiggles(notes, now)
+  const importer = onPlanSave && onPlanRemove ? <PlanImport plan={plan} onSave={onPlanSave} onRemove={onPlanRemove} onReport={onReport} /> : null
 
   if (view.kind !== 'plan') {
     return (
@@ -72,6 +81,7 @@ export function Today({
               <p>Tomorrow&rsquo;s session is written in the evening, while you are online, and kept here for the gym.</p>
               <PlanButton onPlan={onPlan} planning={planning} error={planError} has={sessions.some((x) => !x.sample)} />
               <Remembered niggles={niggles} now={now} onEased={onEased} />
+              {importer}
             </div>
           ) : (
             <div className="quiet">
@@ -83,6 +93,7 @@ export function Today({
               </p>
               <PlanButton onPlan={onPlan} planning={planning} error={planError} has={sessions.some((x) => !x.sample)} />
               <Remembered niggles={niggles} now={now} onEased={onEased} />
+              {importer}
             </div>
           )}
         </main>
@@ -200,6 +211,12 @@ export function Today({
           <div className="row tight">
             <Rail kind="pass" />
             <Remembered niggles={niggles} now={now} onEased={onEased} />
+          </div>
+        )}
+        {importer && (
+          <div className="row tight">
+            <Rail kind="pass" />
+            {importer}
           </div>
         )}
 

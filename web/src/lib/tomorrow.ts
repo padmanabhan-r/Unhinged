@@ -1,6 +1,7 @@
 import { findClass } from './classes'
 import { findLift, MUSCLES, type Group, type Line } from './lifts'
-import type { PlannedLift, Session, Suggestion } from './model'
+import type { Plan, PlannedLift, Session, Suggestion } from './model'
+import { planLines } from './planImport'
 import { DEFAULTS } from './settings'
 import { lastWeightFrom, dayKey } from './week'
 
@@ -100,7 +101,7 @@ export const PLAN_SCHEMA = {
  * The facts the planner sees, in plain lines, after its instructions (which can be changed from Remote
  * Config). No names, no body notes, no dates: only counts.
  */
-export function planPrompt(d: Digest, instructions: string = DEFAULTS.planInstructions): string {
+export function planPrompt(d: Digest, instructions: string = DEFAULTS.planInstructions, plan: Plan | null = null): string {
   const group = (g: Group) => `${g}: ${d.groups[g].sets7} sets this week, ${d.groups[g].sets28} in 4 weeks, last ${d.groups[g].since === null ? 'never' : d.groups[g].since + ' days ago'}`
   const line = (l: Line) => `${l}: ${d.lines[l].days} days in 4 weeks, last ${d.lines[l].since === null ? 'never' : d.lines[l].since + ' days ago'}`
   const lifts = d.lifts.slice(0, 20).map((l) => `${l.name} (${l.group ?? 'other'}) ${l.lastReps ?? ''} reps, ${l.since} days ago`)
@@ -112,6 +113,10 @@ export function planPrompt(d: Digest, instructions: string = DEFAULTS.planInstru
     'Strength by part of the body: ' + GROUPS.map(group).join('; '),
     'Lifts done: ' + (lifts.join('; ') || 'none'),
     'Activities done: ' + (acts.join('; ') || 'none'),
+    // A plan the person imported: the planner picks the day of it that suits tomorrow.
+    ...(plan
+      ? [`Their plan, "${plan.title}". Follow it: pick the day that suits tomorrow, keep to its lifts, sets and reps, and name the day in "why". ${planLines(plan).join(' | ').slice(0, 1500)}`]
+      : []),
   ].join('\n')
 }
 

@@ -3,6 +3,7 @@ import { fmtDate } from './lib/format'
 import { learn, loadLearned } from './lib/learned'
 import { planTomorrow, readNoteOnDevice } from './lib/ai'
 import { noteFromRules, withModelReading } from './lib/bodyNotes'
+import { currentPlan } from './lib/planImport'
 import { firebaseConfigured } from './lib/firebase'
 import { shouldPlan } from './lib/tomorrow'
 import type { BodyNote, Report, Session, Suggestion } from './lib/model'
@@ -43,6 +44,8 @@ export default function App() {
   const sessions = useCollection(storage.sessions)
   const suggestions = useCollection(storage.suggestions)
   const bodyNotes = useCollection(privateStore.bodyNotes)
+  // The training plan the person imported, if any. (`plan` below is a suggested session being started.)
+  const ownPlan = currentPlan(useCollection(storage.plans))
   const wide = useMedia(WIDE)
 
   // What was said about the body is saved at once as typed, read by plain code. When this device has the
@@ -80,7 +83,7 @@ export default function App() {
     if (!firebaseConfigured || planning || (auto && !navigator.onLine)) return
     setPlanning(true)
     setPlanError(null)
-    planTomorrow(storage.sessions.current())
+    planTomorrow(storage.sessions.current(), new Date(), currentPlan(storage.plans.current()))
       .then((s) => {
         if (s) void storage.suggestions.put(s)
         else if (!auto) setPlanError('That did not come back in a usable shape. Try again in a moment.')
@@ -218,6 +221,17 @@ export default function App() {
           planError={planError}
           onReport={report}
             notes={bodyNotes}
+            plan={ownPlan}
+            onPlanSave={
+              firebaseConfigured
+                ? (p) => {
+                    // One plan is in use at a time: a new one takes the place of the old.
+                    for (const old of storage.plans.current()) void storage.plans.remove(old.id)
+                    void storage.plans.put(p)
+                  }
+                : undefined
+            }
+            onPlanRemove={(p) => void storage.plans.remove(p.id)}
             onAdjust={(s) => void storage.suggestions.put(s)}
             onEased={(id) => {
               const n = privateStore.bodyNotes.current().find((x) => x.id === id)

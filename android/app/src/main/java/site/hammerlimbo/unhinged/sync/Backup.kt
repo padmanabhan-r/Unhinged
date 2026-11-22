@@ -72,10 +72,11 @@ class Backup(
             return
         }
         watching = scope.launch {
-            combine(storage.sessions.items, storage.suggestions.items) { a, b -> a to b }.collect { (all, suggested) ->
+            combine(storage.sessions.items, storage.suggestions.items, storage.plans.items) { a, b, p -> Triple(a, b, p) }.collect { (all, suggested, plans) ->
                 val now = mapOf(
                     "sessions" to ownSessions(all).map { it.cloudRecord() },
                     "suggestions" to ownSuggestions(suggested).map { it.cloudRecord() },
+                    "plans" to plans.map { it.cloudRecord() },
                 )
                 var sent = loadSent(store)
                 val todo = now.mapValues { (kind, records) -> changes(sent[kind].orEmpty(), records) }.filterValues { !it.isEmpty }
