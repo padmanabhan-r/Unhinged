@@ -5,7 +5,7 @@
 - **Team:** padmanabhan-r and Sharmila
 - **What it does:** A workout tracker for those with no structured workout: type or say what you did in your own words and get it back as structured sets on four lines, with tomorrow's session written each evening. Notes about your body stay on the device.
 - **Problem:** People with no structured workout routine do not fit trackers that assume a programme and a form.
-- **Status:** working on the web (hosted) and built for Android (0.2.0 as a signed APK on a release; the Play listing is prepared, not yet sent for review)
+- **Status:** working on the web (hosted) and built for Android (0.2.2 as a signed APK on a release, and as the bundle in the Play release; the Play listing is prepared, not yet sent for review)
 - **Live app:** https://unhinged-log.web.app (web)
 - **Demo:** not recorded
 - **Repo:** private
@@ -16,9 +16,9 @@
 - **AI models (product):** `gemini-3.5-flash-lite` in the cloud through Firebase AI Logic; the device's built-in model where available (Chrome's built-in model on the web, the phone's AICore model on Android)
 - **Platforms:** Web (Chrome) and Android
 - **Firebase AI Logic features used:** hybrid inference in three modes (PREFER_ON_DEVICE for reading shorthand, ONLY_ON_DEVICE for notes about the body, PREFER_IN_CLOUD for tomorrow's session), cloud-only calls with audio, image and PDF input, JSON schema output, App Check enforcement
-- **On-device and cloud models:** Chrome's built-in model on the web and the phone's AICore model on Android; `gemini-3.5-flash-lite` in the cloud (free tier)
+- **On-device and cloud models:** Chrome's built-in model on the web (on our Mac, with the built-in AI flag the event's FAQ names turned on, Chrome's files name it `gemma4-2b-it`; `v3Nano` is also present) and the phone's AICore model on Android; `gemini-3.5-flash-lite` in the cloud (free tier)
 - **Started:** 2026-11-18T09:49:15+05:30
-- **Last updated:** 2026-11-22T12:15:00+05:30
+- **Last updated:** 2026-11-22T17:02:00+05:30
 
 ## Log
 
@@ -516,3 +516,29 @@ The name and tagline, and each station drawn on its own line.
 - **Tests:** `npm test` ran, 148 passed. `./gradlew :app:testDebugUnitTest` ran, 125 passed.
 - **Android build:** 0.2.2.
 
+### 2026-11-22 - notes (23)
+The Play release, the latency traces, the device check in Chrome, and the project page.
+
+- **Google Play:** the production release in Play Console now holds 0.2.2 (version code 4) in place of 0.1.0. The
+  listing carries the new name, the tagline in the short and full descriptions, a new feature graphic and store
+  screenshots re-rendered from 0.2.2 for phone, 7-inch and 10-inch. The Data safety form now also declares the
+  microphone, a plan's photo or PDF, performance timings and device IDs. Not yet sent for review.
+- **Android build:** 0.2.2 as a signed APK on the `v0.2.2` release. Still not run on a phone.
+- **Measured (Firebase Performance console, web app, 10 samples):** the custom trace `model_read` broken down by
+  where it was served: on-device 8, cache 1 (1 ms), cloud 1 (2.18 s). `model_plan` 2.56 s, `model_say` 3.52 s,
+  `model_import` 13.8 s, `model_note` 2.15 s. Field-notes row of 22 Nov.
+- **Device check, Chrome on the Mac:** Chrome 157.0.8103.79, `LanguageModel.availability()` returns `available`.
+  One flag is on, "Gemma 4 for Built-in AI", the one the event's FAQ names. Chrome holds two on-device models,
+  `v3Nano` (2025.06.30.1229) and `gemma4-2b-it` (2026.06.10.0000), and its own usage record shows the second one
+  serving the Prompt API since both were downloaded on 20 Nov. So the on-device results logged so far on the web
+  came from that model. Field-notes row of 22 Nov.
+- **Failure found:** free disk on the Mac has fallen to 8.4 GB, below the 22 GB Chrome asks for to download a
+  model. Both models are still present; space is to be freed later.
+- **Project page:** the Devpost draft now carries the name and the tagline. A 3:2 cover and twelve captioned
+  gallery images are drawn from the real screenshots, each saying what it shows and where the reading happened
+  (`assets/gallery/`, `assets/src/cover.html`, `gallery.html`, `render-gallery.sh`). A stray mouse cursor was
+  painted out of `assets/screens/web-desktop.jpg`.
+- **Decision:** the cover leaves a place for the Play QR code and is rendered without it until the listing is live
+  (`render-gallery.sh live` adds it).
+- **Tests:** none run for this entry; no app code changed.
+- **Hosted URL:** https://unhinged-log.web.app, unchanged.

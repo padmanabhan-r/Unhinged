@@ -283,8 +283,8 @@ copy, and first launch with sample data that is labelled and removed in one tap.
 
 - **Phone runs.** Every feature on the OnePlus 11R and the Galaxy S25, with the on-device model on the S25, logged
   with path, latency and quality.
-- **Google Play.** The app, its store listing, every declaration and the first signed bundle are in Play Console,
-  ready for review; 0.2.0 follows as an update.
+- **Google Play.** The app, its store listing, every declaration and the 0.2.2 bundle are in Play Console, ready
+  to send for review.
 - **One log on two devices.** Sign in with Google, and the cloud copy becomes sync between the web and the phone.
 - **Tomorrow's session read aloud.** Cloud text to speech through Firebase AI Logic.
 
@@ -295,7 +295,7 @@ copy, and first launch with sample data that is labelled and removed in one tap.
 | `web/` | The web app: React, TypeScript, Vite |
 | `android/` | The Android app: Kotlin, Jetpack Compose |
 | `shared/` | The test lines both platforms read, and the list each must pass |
-| `assets/` | Banner, screenshots and logos used in this README; `assets/src/banner.html` is the banner's source; `assets/store/` holds the Play icon and feature graphic and their HTML |
+| `assets/` | Banner, screenshots and logos used in this README; `assets/src/banner.html` is the banner's source; `assets/store/` holds the Play icon and feature graphic and their HTML; `assets/gallery/` holds the cover and the captioned 3:2 images for the project page, drawn by `assets/src/render-gallery.sh` |
 | `PRODUCT.md` | Who it is for, what it does, and the principles it is built on |
 | `devlog.md` | What was built each day, with decisions and measurements |
 | `firebase.json`, `.firebaserc` | Hosting, Firestore, Remote Config and sign-in as the CLI deploys them, and the project it deploys to |

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- The 3:2 cover for the project page. Rendered at 1500 x 1000 by render-gallery.sh.
+     Add ?qr=1 once the app is live on Google Play: the code opens its listing. -->
+<link rel="stylesheet" href="../../web/node_modules/@fontsource-variable/sofia-sans/index.css">
+<link rel="stylesheet" href="../../web/node_modules/@fontsource/sofia-sans-condensed/700.css">
+<link rel="stylesheet" href="../../web/node_modules/@fontsource/sofia-sans-condensed/800.css">
+<style>
+  :root { --ground:#0b0e14; --card:#151920; --rule:#262b36; --ink:#f4f1e8; --ink2:rgba(244,241,232,.68);
+          --strength:#e23b2e; --cardio:#2f6bff; --sport:#f2a900; --mobility:#1f9d55; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { width:1500px; height:1000px; overflow:hidden; position:relative; background:
+           radial-gradient(90% 110% at 14% 0%, #171e2e 0%, rgba(23,30,46,0) 62%), var(--ground);
+         color:var(--ink); font-family:'Sofia Sans Variable', system-ui, sans-serif; -webkit-font-smoothing:antialiased; }
+  .left { position:absolute; left:84px; top:78px; width:640px; }
+  .wm { font-size:64px; font-weight:800; letter-spacing:-.014em; line-height:1; }
+  .sub { margin-top:12px; font-family:'Sofia Sans Condensed'; font-weight:700; font-size:25px; letter-spacing:.2em; text-transform:uppercase; color:var(--ink2); }
+  h1 { margin-top:54px; font-size:116px; font-weight:800; letter-spacing:-.026em; line-height:1; }
+  p { margin-top:36px; max-width:600px; font-size:31px; line-height:1.38; color:var(--ink2); }
+  .pills { margin-top:40px; display:grid; grid-template-columns:repeat(2, max-content); gap:14px; }
+  .pill { height:54px; padding:0 24px; border-radius:27px; border:2px solid var(--rule); background:var(--card);
+          display:flex; align-items:center; gap:12px; font-family:'Sofia Sans Condensed'; font-weight:700; font-size:22px; letter-spacing:.14em; text-transform:uppercase; }
+  .pill i { width:30px; height:8px; border-radius:4px; }
+  .foot { position:absolute; left:84px; bottom:62px; width:600px; padding-top:20px; border-top:2px solid var(--rule);
+          font-family:'Sofia Sans Condensed'; font-weight:700; font-size:21px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink2); line-height:1.5; }
+  .foot b { color:var(--ink); font-weight:800; }
+  .qr { position:absolute; left:84px; bottom:56px; display:none; align-items:center; gap:22px; }
+  .qr img { width:150px; height:150px; border-radius:14px; background:var(--ink); padding:10px; display:block; }
+  .qr span { font-family:'Sofia Sans Condensed'; font-weight:800; font-size:24px; letter-spacing:.14em; text-transform:uppercase; line-height:1.4; }
+  .qr small { display:block; font-weight:700; font-size:19px; color:var(--ink2); }
+  body.live .qr { display:flex; }
+  body.live .foot { display:none; }
+  body.live .pills { display:none; }
+  svg.lines { position:absolute; left:0; top:0; }
+  .phone { position:absolute; right:92px; top:92px; width:400px; height:889px; border-radius:40px; overflow:hidden;
+           transform:rotate(4deg); border:3px solid #2b313d; box-shadow:22px 26px 0 rgba(0,0,0,.55); background:var(--ground); }
+  .phone img { display:block; width:100%; }
+  .phone2 { right:450px; top:270px; width:330px; height:733px; transform:rotate(-5deg); opacity:.96; }
+</style>
+</head>
+<body>
+  <svg class="lines" width="1500" height="1000" fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M1500 868 H1010 L900 978 V1000" stroke="var(--strength)" stroke-width="13"/>
+    <path d="M1500 898 H1056 L954 1000" stroke="var(--cardio)" stroke-width="13"/>
+    <path d="M1500 928 H1102 L1030 1000" stroke="var(--sport)" stroke-width="13"/>
+    <path d="M1500 958 H1148 L1106 1000" stroke="var(--mobility)" stroke-width="13"/>
+  </svg>
+  <div class="left">
+    <div class="wm">Unhinged</div>
+    <div class="sub">The Workout Tracker</div>
+    <h1>No plan.<br>Still counts.</h1>
+    <p>Lifting, a run, a game of badminton, a class: say what you did in your own words. It comes back sorted onto four lines and counted.</p>
+    <div class="pills">
+      <span class="pill"><i style="background:var(--strength)"></i>Strength</span>
+      <span class="pill"><i style="background:var(--cardio)"></i>Cardio</span>
+      <span class="pill"><i style="background:var(--sport)"></i>Sport</span>
+      <span class="pill"><i style="background:var(--mobility)"></i>Mobility</span>
+    </div>
+  </div>
+  <div class="foot"><b>Web and Android.</b> Read on your device first,<br>in the cloud when it cannot. It says which.</div>
+  <div class="qr"><img src="../store/play-qr.png" alt=""><span>Scan to install<small>Android, on Google Play</small></span></div>
+  <div class="phone phone2"><img src="../screens/android-insights.jpg" alt=""></div>
+  <div class="phone"><img src="../screens/android-log.jpg" alt=""></div>
+  <script>if (new URLSearchParams(location.search).get('qr')) document.body.classList.add('live')</script>
+</body>
+</html>

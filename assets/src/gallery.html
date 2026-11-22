@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- The 3:2 gallery images for the project page: one real screenshot each, with what it shows and where the
+     reading happened. gallery.html?i=1 to 12, rendered at 1500 x 1000 by render-gallery.sh. -->
+<link rel="stylesheet" href="../../web/node_modules/@fontsource-variable/sofia-sans/index.css">
+<link rel="stylesheet" href="../../web/node_modules/@fontsource/sofia-sans-condensed/700.css">
+<link rel="stylesheet" href="../../web/node_modules/@fontsource/sofia-sans-condensed/800.css">
+<style>
+  :root { --ground:#0b0e14; --card:#151920; --rule:#262b36; --ink:#f4f1e8; --ink2:rgba(244,241,232,.68);
+          --strength:#e23b2e; --cardio:#2f6bff; --sport:#f2a900; --mobility:#1f9d55; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { width:1500px; height:1000px; overflow:hidden; position:relative; background:
+           radial-gradient(90% 110% at 10% 0%, #171e2e 0%, rgba(23,30,46,0) 60%), var(--ground);
+         color:var(--ink); font-family:'Sofia Sans Variable', system-ui, sans-serif; -webkit-font-smoothing:antialiased; }
+  .frame { display:flex; gap:64px; height:1000px; padding:84px 74px 0 84px; }
+  .txt { flex:1; min-width:0; display:flex; flex-direction:column; height:832px; }
+  .brand { display:flex; align-items:baseline; gap:14px; }
+  .brand b { font-size:30px; font-weight:800; letter-spacing:-.01em; }
+  .brand span { font-family:'Sofia Sans Condensed'; font-weight:700; font-size:15px; letter-spacing:.2em; text-transform:uppercase; color:var(--ink2); }
+  .badges { margin-top:70px; display:flex; flex-wrap:wrap; gap:10px; }
+  .badge { height:42px; padding:0 18px; border-radius:21px; border:2px solid var(--rule); background:var(--card); display:flex; align-items:center; gap:10px;
+           font-family:'Sofia Sans Condensed'; font-weight:800; font-size:18px; letter-spacing:.14em; text-transform:uppercase; white-space:nowrap; }
+  .badge i { width:11px; height:11px; border-radius:50%; background:var(--ink); }
+  .badge.device i { background:var(--mobility); }
+  .badge.cloud i { background:none; border:2.5px solid var(--ink); }
+  .badge.plain i { background:var(--ink2); }
+  h2 { margin-top:26px; font-size:56px; font-weight:800; letter-spacing:-.022em; line-height:1.04; text-wrap:balance; }
+  p { margin-top:26px; font-size:26px; line-height:1.42; color:var(--ink2); text-wrap:pretty; }
+  .mode { margin-top:auto; padding-top:18px; border-top:2px solid var(--rule); font-family:'Sofia Sans Condensed'; font-weight:700;
+          font-size:18px; letter-spacing:.13em; text-transform:uppercase; color:var(--ink2); line-height:1.5; }
+  .shot { flex:none; height:832px; display:flex; gap:36px; align-items:flex-start; }
+  .shot img { display:block; height:832px; width:auto; border-radius:28px; border:2px solid #2b313d; box-shadow:18px 22px 0 rgba(0,0,0,.5); background:var(--ground); }
+  .stripes { position:absolute; left:84px; bottom:44px; display:flex; gap:8px; }
+  .stripes i { width:46px; height:8px; border-radius:4px; }
+  /* A wide desktop screenshot goes across the top, with the words under it. */
+  .frame.wide { flex-direction:column; gap:40px; padding:60px 80px 0; }
+  .frame.wide .shot { height:auto; }
+  .frame.wide .shot img { height:auto; width:1340px; border-radius:22px; box-shadow:14px 16px 0 rgba(0,0,0,.5); }
+  .frame.wide .txt { height:auto; flex:none; display:grid; grid-template-columns:600px 1fr; column-gap:60px; align-items:start; }
+  .frame.wide .brand, .frame.wide .mode { display:none; }
+  .frame.wide .badges { margin-top:0; grid-column:1; }
+  .frame.wide h2 { grid-column:1; margin-top:18px; font-size:50px; }
+  .frame.wide p { grid-column:2; grid-row:1 / span 2; margin-top:2px; font-size:25px; }
+</style>
+</head>
+<body>
+<script>
+const FRAMES = [
+  { kind: 'wide', img: ['web-desktop.jpg'], badges: [['', 'Web, in Chrome on a Mac']],
+    title: 'Say what you did. It comes back counted.',
+    text: 'One typed line becomes a route: a station for each lift on the Strength line, and a long station for a game or a run on its own line. On the right, the week so far, updating as you save.' },
+  { img: ['web-log.jpg'], badges: [['plain', 'Plain code, no model']],
+    title: 'Clean shorthand is read as you type',
+    text: '“bench 4x8 @60, laterals 3x15, badminton 1 hr” is read instantly, with no signal. A weight you did not type is filled from last time and drawn dashed until you confirm it.',
+    mode: 'Rules first. A model only for what they cannot read' },
+  { img: ['web-notes.jpg'], badges: [['device', 'Read on the device']],
+    title: 'Messy words are read on the device',
+    text: '“Four sets of eight on bench at sixty” goes to the device’s built-in model, and the station says so. What you say about your body is split off, locked, and never sent to the cloud.',
+    mode: 'Firebase AI Logic: PREFER_ON_DEVICE for the line, ONLY_ON_DEVICE for the note' },
+  { img: ['web-editor.jpg'], badges: [['plain', 'Always fixable']],
+    title: 'Fix anything with a tap',
+    text: 'A station opens into an editor in place: the lift, the sets, the reps and the weight. Nothing depends on a model getting it right.',
+    mode: 'Guesses are shown, never hidden' },
+  { img: ['web-today-noted.jpg'], badges: [['cloud', 'Written in the cloud'], ['device', 'Marked on the device']],
+    title: 'Tomorrow’s session, with your knee remembered',
+    text: 'Written from counts of your last four weeks and stored for the gym. The device then marks the lift your note touches and offers a swap. It never diagnoses.',
+    mode: 'Firebase AI Logic: PREFER_IN_CLOUD. The note itself stays on the device' },
+  { img: ['web-plan.jpg'], badges: [['cloud', 'Read in the cloud']],
+    title: 'Bring your own plan',
+    text: 'A photo or a PDF of a training plan is read into days and lifts, shown for you to check, and saved only when you say so. Each evening’s session then follows it.',
+    mode: 'Firebase AI Logic: ONLY_IN_CLOUD, with an image or a PDF' },
+  { img: ['web-today.jpg'], badges: [['plain', 'Stored for the gym']],
+    title: 'One tap starts the session',
+    text: 'A suggested session is drawn as a planned route, with the reason it was chosen. Start it and it lands on the same sheet, to check and save as done.',
+    mode: 'Shown here with the app’s sample data' },
+  { img: ['web-insights.jpg'], badges: [['plain', 'Counted in code']],
+    title: 'The week as four lines',
+    text: 'Strength, Cardio, Sport and Mobility. Each dial fills by how many of the seven days that line was active. Strength opens into push, pull, legs and core, with sets for each muscle and days since.',
+    mode: 'Every number is counted by code, never by a model' },
+  { img: ['web-history.jpg'], badges: [['plain', 'Kept on your device']],
+    title: 'Every session, by day',
+    text: 'Each session keeps the words you typed and the lines it touched, each in its colour, with Change, Delete and undo.',
+    mode: 'Your log lives on your device. A cloud copy is there if you want one' },
+  { img: ['web-kept.jpg'], badges: [['', 'Firebase Remote Config']],
+    title: 'It says where everything happens',
+    text: 'Where your words are read, where tomorrow is written, and where your log is kept. The model, the prompts and where each feature runs first come from Firebase Remote Config, and a change reaches an open app in seconds.',
+    mode: 'Notes about your body: this device only. No setting can change that' },
+  { img: ['web-welcome.jpg'], badges: [['plain', 'First launch']],
+    title: 'No account. No setup. No plan.',
+    text: 'Start logging straight away, or try it with sample data that is labelled as a sample and removed in one tap.',
+    mode: 'Free. For adults. It keeps a log and does not give medical advice' },
+  { img: ['android-log.jpg', 'android-phone-insights.jpg'], badges: [['', 'Android, native Kotlin']],
+    title: 'The same four lines on Android',
+    text: 'Kotlin and Jetpack Compose, with every screen drawn in the app’s own style. The same reader and the same test lines as the web.',
+    mode: 'Firebase AI Logic for Android: on the phone where it has a model, in the cloud where it does not' },
+]
+const f = FRAMES[(+new URLSearchParams(location.search).get('i') || 1) - 1]
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+document.body.insertAdjacentHTML('beforeend', `
+  <div class="frame ${f.kind || ''}">
+    ${f.kind === 'wide' ? `<div class="shot">${f.img.map((s) => `<img src="../screens/${s}" alt="">`).join('')}</div>` : ''}
+    <div class="txt">
+      <div class="brand"><b>Unhinged</b><span>The Workout Tracker</span></div>
+      <div class="badges">${f.badges.map(([c, t]) => `<span class="badge ${c}"><i></i>${esc(t)}</span>`).join('')}</div>
+      <h2>${esc(f.title)}</h2>
+      <p>${esc(f.text)}</p>
+      ${f.mode ? `<div class="mode">${esc(f.mode)}</div>` : ''}
+    </div>
+    ${f.kind === 'wide' ? '' : `<div class="shot">${f.img.map((s) => `<img src="../screens/${s}" alt="">`).join('')}</div>`}
+  </div>
+  <div class="stripes"><i style="background:var(--strength)"></i><i style="background:var(--cardio)"></i><i style="background:var(--sport)"></i><i style="background:var(--mobility)"></i></div>`)
+</script>
+</body>
+</html>
