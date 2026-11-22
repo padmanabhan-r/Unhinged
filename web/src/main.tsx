@@ -9,6 +9,9 @@ import App from './App'
 import { startAppCheck } from './lib/firebase'
 import { startSettings } from './lib/remoteSettings'
 
+/** How long after the page starts loading the opening mark is kept, in milliseconds. */
+const OPENING_MS = 750
+
 // Before anything can reach Firebase AI Logic. Does nothing when no Firebase config was provided.
 startAppCheck()
 // The model name, the instructions and where each feature runs first, from Firebase Remote Config.
@@ -31,3 +34,14 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 )
+
+// The opening mark in index.html stays until the first screen is drawn, and long enough to be seen. Then it
+// lifts away and is removed.
+const opening = document.getElementById('opening')
+if (opening) {
+  const lift = () => {
+    opening.classList.add('done')
+    window.setTimeout(() => opening.remove(), 320)
+  }
+  requestAnimationFrame(() => window.setTimeout(lift, Math.max(0, OPENING_MS - performance.now())))
+}

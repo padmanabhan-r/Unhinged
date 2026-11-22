@@ -5,7 +5,7 @@
 - **Team:** padmanabhan-r and Sharmila
 - **What it does:** A workout tracker for those with no structured workout: type or say what you did in your own words and get it back as structured sets on four lines, with tomorrow's session written each evening. Notes about your body stay on the device.
 - **Problem:** People with no structured workout routine do not fit trackers that assume a programme and a form.
-- **Status:** working on the web (hosted) and built for Android (0.2.2 as a signed APK on a release, and as the bundle in the Play release; the Play listing is prepared, not yet sent for review)
+- **Status:** working on the web (hosted) and built for Android (0.2.3 as a signed APK on a release and on the Play internal testing track, not yet published to testers; the production release is prepared, not yet sent for review)
 - **Live app:** https://unhinged-log.web.app (web)
 - **Demo:** not recorded
 - **Repo:** private
@@ -18,7 +18,7 @@
 - **Firebase AI Logic features used:** hybrid inference in three modes (PREFER_ON_DEVICE for reading shorthand, ONLY_ON_DEVICE for notes about the body, PREFER_IN_CLOUD for tomorrow's session), cloud-only calls with audio, image and PDF input, JSON schema output, App Check enforcement
 - **On-device and cloud models:** Chrome's built-in model on the web (on our Mac, with the built-in AI flag the event's FAQ names turned on, Chrome's files name it `gemma4-2b-it`; `v3Nano` is also present) and the phone's AICore model on Android; `gemini-3.5-flash-lite` in the cloud (free tier)
 - **Started:** 2026-11-18T09:49:15+05:30
-- **Last updated:** 2026-11-22T17:02:00+05:30
+- **Last updated:** 2026-11-22T17:42:00+05:30
 
 ## Log
 
@@ -542,3 +542,28 @@ The Play release, the latency traces, the device check in Chrome, and the projec
   (`render-gallery.sh live` adds it).
 - **Tests:** none run for this entry; no app code changed.
 - **Hosted URL:** https://unhinged-log.web.app, unchanged.
+
+### 2026-11-22 - notes (24)
+An opening screen with the mark, and a one-command install for the phones.
+
+- **Opening screen:** a cold start now shows the mark on the app's own ground before the first screen. On Android
+  it is the system's opening screen through `androidx.core:core-splashscreen` 1.2.0: the launcher mark, held 550 ms
+  after the activity starts, then lifted off the first screen (fade and a slight scale, 240 ms), which is already
+  drawn underneath; with animations turned off on the phone it is simply removed (`MainActivity.kt`,
+  `res/values/themes.xml`, the manifest's theme). On the web the mark is inline in `web/index.html`, so it shows
+  while the bundle loads; its two routes draw in, and `web/src/main.tsx` lifts it once the first screen is drawn
+  and 750 ms have passed. Reduced motion shows it still.
+- **Decision:** the mark only, no name under it. The system's opening screen takes an icon, and text set in the
+  web's own font would not be loaded yet.
+- **Measured (web, local preview, Chrome):** the mark was on screen at 750 ms and gone by 2.3 s, with the first
+  screen drawn under it. Not yet seen on a phone.
+- **Phones:** `android/phone.sh` installs the release-speed test build on every phone attached by USB, starts it,
+  and says whether App Check accepted the phone; when it did not, the phone's debug secret goes to the clipboard
+  (never printed) with where to paste it.
+- **Google Play:** the internal testing track's draft holds the new build with the team's tester list chosen.
+  Linking the Cloud project for Play Integrity is still refused by the console until the App Check registration
+  is saved in Firebase.
+- **Tests:** `npm test` ran, 148 passed. `./gradlew :app:testDebugUnitTest` ran, 125 passed (19 store-image
+  renders skipped, as always). `./gradlew :app:assemblePerf :app:bundleRelease :app:assembleRelease` ran.
+- **Android build:** 0.2.3 (version code 5), a signed APK on the `v0.2.3` release.
+- **Hosted URL:** https://unhinged-log.web.app, redeployed with the opening mark.

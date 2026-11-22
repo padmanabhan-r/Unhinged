@@ -7,8 +7,41 @@
     <meta name="description" content="Unhinged - The Workout Tracker. No plan. Still counts. Type or say what you did, the way you would text it, and get it back as sets." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Unhinged - The Workout Tracker</title>
+    <style>
+      /* The opening: the mark on the app's own ground, from the first paint until the first screen is drawn.
+         It is here, not in the bundle, so it shows while the bundle loads. main.tsx lifts it away. */
+      #opening { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: #0b0e14;
+        transition: opacity 0.24s ease-in, transform 0.24s ease-in, visibility 0s 0.24s;
+        animation: opening-gone 0s 6s forwards; }
+      #opening.done { opacity: 0; transform: scale(1.06); visibility: hidden; pointer-events: none; }
+      #opening svg { width: min(34vw, 132px); height: auto; overflow: visible; }
+      #opening path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: opening-draw 0.38s cubic-bezier(0.3, 0, 0.2, 1) forwards; }
+      #opening .red { animation-delay: 0.08s; }
+      #opening .blue { animation-delay: 0.18s; }
+      #opening circle { transform-box: fill-box; transform-origin: center; transform: scale(0);
+        animation: opening-pop 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.3) forwards; }
+      #opening .end { animation-delay: 0.4s; }
+      @keyframes opening-draw { to { stroke-dashoffset: 0; } }
+      @keyframes opening-pop { to { transform: scale(1); } }
+      /* If the app never starts, the mark does not sit over the page for ever. */
+      @keyframes opening-gone { to { visibility: hidden; } }
+      @media (prefers-reduced-motion: reduce) {
+        #opening { transition: none; }
+        #opening.done { transform: none; }
+        #opening path { animation: none; stroke-dashoffset: 0; }
+        #opening circle { animation: none; transform: none; }
+      }
+    </style>
   </head>
   <body>
+    <div id="opening" aria-hidden="true">
+      <svg viewBox="0 0 64 64" fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+        <path class="blue" pathLength="1" d="M22 54 H40 L52 42" stroke="#2f6bff" />
+        <path class="red" pathLength="1" d="M13 38 H25 L39 24 V13" stroke="#e23b2e" />
+        <circle class="end" cx="39" cy="13" r="6" fill="#f4f1e8" stroke="#0b0e14" stroke-width="2.5" />
+        <circle cx="13" cy="38" r="6" fill="#f4f1e8" stroke="#0b0e14" stroke-width="2.5" />
+      </svg>
+    </div>
     <!--
       Line Map with an instrument-panel finish. Your training is a network: a session is a route, each lift a
       station, each set a tick. Four line inks (push scarlet, pull cobalt, legs amber, core green) on a

@@ -10,13 +10,13 @@
 [![Devlog](https://img.shields.io/badge/Devlog-build_history-f4f1e8?style=for-the-badge&labelColor=0b0e14)](devlog.md)
 [![Product brief](https://img.shields.io/badge/Product_brief-what_it_is-e23b2e?style=for-the-badge&labelColor=0b0e14)](PRODUCT.md)
 [![Privacy](https://img.shields.io/badge/Privacy-what_leaves_the_device-1f9d55?style=for-the-badge&labelColor=0b0e14)](https://unhinged-log.web.app/privacy)
-[![Android APK](https://img.shields.io/badge/Android_APK-v0.2.2-f2a900?style=for-the-badge&labelColor=0b0e14)](https://github.com/padmanabhan-r/Unhinged/releases/tag/v0.2.2)
+[![Android APK](https://img.shields.io/badge/Android_APK-v0.2.3-f2a900?style=for-the-badge&labelColor=0b0e14)](https://github.com/padmanabhan-r/Unhinged/releases/tag/v0.2.3)
 
 ![Event](https://img.shields.io/badge/%23BuildHybridAI-2026-f2a900?style=flat-square&labelColor=0b0e14)
 ![Platforms](https://img.shields.io/badge/platforms-Web_%7C_Android-2f6bff?style=flat-square&labelColor=0b0e14)
 ![Status](https://img.shields.io/badge/status-in_development-f2a900?style=flat-square&labelColor=0b0e14)
 ![Tests](https://img.shields.io/badge/tests-148_web_%7C_125_Android_%7C_11_rules-1f9d55?style=flat-square&labelColor=0b0e14)
-[![Release](https://img.shields.io/badge/release-v0.2.2-f4f1e8?style=flat-square&labelColor=0b0e14)](https://github.com/padmanabhan-r/Unhinged/releases/tag/v0.2.2)
+[![Release](https://img.shields.io/badge/release-v0.2.3-f4f1e8?style=flat-square&labelColor=0b0e14)](https://github.com/padmanabhan-r/Unhinged/releases/tag/v0.2.3)
 [![Live](https://img.shields.io/badge/live-unhinged--log.web.app-2f6bff?style=flat-square&labelColor=0b0e14)](https://unhinged-log.web.app)
 ![Licence](https://img.shields.io/badge/licence-Apache--2.0-f4f1e8?style=flat-square&labelColor=0b0e14)
 
@@ -191,6 +191,7 @@ typos the rules cannot place, and anything else, and its answer is checked in co
 | Usage guard | `web/src/lib/budget.ts`, `android/.../core/Budget.kt` | Gives each browser or phone 40 cloud calls a day, a share of the project's free tier (500 requests a day, 15 a minute), and keeps the last 300 lines read so the same line is never sent twice. Remote Config can change the share |
 | Latency traces | Firebase Performance Monitoring; `web/src/lib/perf.ts`, `android/.../ai/ReadingModel.kt` | Times every model call (`model_read`, `model_plan`, `model_note`, `model_say`, `model_import`), labelled on-device, cloud or cache. No workout text is sent |
 | Lift and activity tables | `web/src/lib/lifts.ts`, `classes.ts`; `core/Lifts.kt`, `Classes.kt` | Maps what people type to a lift, its part of the body and muscle, or an activity and its line |
+| Opening screen | `androidx.core:core-splashscreen` in `android/.../MainActivity.kt` and `res/values/themes.xml`; inline in `web/index.html`, lifted by `web/src/main.tsx` | The mark on the app's own ground from the first frame of a cold start, held about half a second, then lifted off the first screen, which is already drawn underneath |
 | Confirm sheet | `web/src/lib/sheet.ts`, `web/src/screens/Log.tsx`; `ui/LogState.kt`, `ui/LogScreen.kt` | Lays the user's changes over the reading, flags what still needs a glance, builds the session to save |
 | The week's numbers | `web/src/lib/insights.ts`; `core/Insights.kt` | Sets per muscle and part of the body, minutes and active days per line, days since, best lifts. Counted in code, never by a model |
 | Storage | `web/src/lib/storage.ts`; `core/Storage.kt` | Records behind an interface: the browser's storage on the web, files in the app's own storage on Android. Body notes have a separate private store |
@@ -284,8 +285,8 @@ copy, and first launch with sample data that is labelled and removed in one tap.
 
 - **Phone runs.** Every feature on the OnePlus 11R and the Galaxy S25, with the on-device model on the S25, logged
   with path, latency and quality.
-- **Google Play.** The app, its store listing, every declaration and the 0.2.2 bundle are in Play Console, ready
-  to send for review.
+- **Google Play.** The app, its store listing and every declaration are in Play Console, with a build on the
+  internal testing track and a production release ready to send for review.
 - **One log on two devices.** Sign in with Google, and the cloud copy becomes sync between the web and the phone.
 - **Tomorrow's session read aloud.** Cloud text to speech through Firebase AI Logic.
 
