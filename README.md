@@ -1,8 +1,10 @@
 <div align="center">
 
-<img src="assets/banner.jpg" width="100%" alt="Unhinged: a workout tracker for those with no structured workout. Two phone screens show a typed session drawn as a route under four dials for Strength, Cardio, Sport and Mobility, and the week drawn as four lines." />
+<img src="assets/banner.jpg" width="100%" alt="Unhinged, The Workout Tracker. No plan. Still counts. Two phone screens show a typed session drawn as a route under four dials for Strength, Cardio, Sport and Mobility, and the week drawn as four lines." />
 
-# Unhinged
+# Unhinged - The Workout Tracker
+
+### No plan. Still counts.
 
 [![Open the web app](https://img.shields.io/badge/Open_the_web_app-unhinged--log.web.app-e23b2e?style=for-the-badge&labelColor=0b0e14)](https://unhinged-log.web.app)
 [![Devlog](https://img.shields.io/badge/Devlog-build_history-f4f1e8?style=for-the-badge&labelColor=0b0e14)](devlog.md)
@@ -47,7 +49,7 @@
 
 </div>
 
-Unhinged is a workout tracker for those who do not have a structured workout. Some days you lift, some days it is
+Unhinged is a workout tracker for people who train however the day allows. Some days you lift, some days it is
 a run, a game of badminton or a Pilates class, and no week looks like the last. Other trackers assume a programme
 and hand you a form. Here you say what you did in your own words, and it comes back sorted onto four lines and
 counted, for you to check before anything is saved.

@@ -7,8 +7,9 @@ export function Welcome({ onStart, onSample }: { onStart: () => void; onSample: 
     <>
       <main className="page log welcome" style={{ ['--line' as string]: 'var(--strength)' }}>
         <div className="pitch">
-          <h2>A workout tracker for those who do not have a structured workout.</h2>
-          <p>Lifting, a run, a game of badminton, a class: type what you did, the way you would text it. It comes back sorted for you to check, and nothing is saved until you have looked.</p>
+          <small className="kicker">The Workout Tracker</small>
+          <h2>No plan. Still counts.</h2>
+          <p>A workout tracker for people who train however the day allows. Lifting, a run, a game of badminton, a class: type or say what you did, the way you would text it. It comes back sorted for you to check, and nothing is saved until you have looked.</p>
         </div>
 
         <Dials sessions={[]} active="strength" />

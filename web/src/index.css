@@ -1790,11 +1790,24 @@ button {
   animation: slide 0.5s var(--out) both;
 }
 
+/* The name's second half, under the wordmark in the header: "Unhinged", then "The Workout Tracker". */
+.pitch .kicker {
+  display: block;
+  margin-bottom: 14px;
+  font-family: var(--cond);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--porcelain-2);
+}
+
+/* The tagline. */
 .pitch h2 {
-  font-size: 25px;
+  font-size: 34px;
   font-weight: 800;
-  letter-spacing: -0.012em;
-  line-height: 30px;
+  letter-spacing: -0.018em;
+  line-height: 38px;
   text-wrap: balance;
 }
 

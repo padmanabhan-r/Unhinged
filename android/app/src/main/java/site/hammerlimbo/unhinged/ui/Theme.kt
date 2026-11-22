@@ -70,7 +70,7 @@ object Type {
 
     val name = TextStyle(fontFamily = Sans, fontWeight = FontWeight.W800, fontSize = 23.sp, lineHeight = 30.sp, letterSpacing = (-0.005).em, color = Ink.porcelain)
     val heading = TextStyle(fontFamily = Sans, fontWeight = FontWeight.W800, fontSize = 23.sp, lineHeight = 30.sp, letterSpacing = (-0.005).em, color = Ink.porcelain)
-    val pitch = TextStyle(fontFamily = Sans, fontWeight = FontWeight.W800, fontSize = 25.sp, lineHeight = 30.sp, letterSpacing = (-0.012).em, color = Ink.porcelain)
+    val pitch = TextStyle(fontFamily = Sans, fontWeight = FontWeight.W800, fontSize = 34.sp, lineHeight = 38.sp, letterSpacing = (-0.018).em, color = Ink.porcelain)
     val day = TextStyle(fontFamily = Sans, fontWeight = FontWeight.W800, fontSize = 19.sp, lineHeight = 26.sp, color = Ink.porcelain)
     val body = TextStyle(fontFamily = Sans, fontWeight = FontWeight.W400, fontSize = 17.sp, lineHeight = 24.sp, color = Ink.porcelain2)
     val bodyBright = body.copy(fontWeight = FontWeight.W500, color = Ink.porcelain)

@@ -1,6 +1,6 @@
 # Devlog
 
-- **Project:** Unhinged
+- **Project:** Unhinged - The Workout Tracker ("No plan. Still counts.")
 - **Event:** #BuildHybridAI 2026 (Google / Firebase, on Devpost)
 - **Team:** padmanabhan-r and Sharmila
 - **What it does:** A workout tracker for those with no structured workout: type or say what you did in your own words and get it back as structured sets on four lines, with tomorrow's session written each evening. Notes about your body stay on the device.

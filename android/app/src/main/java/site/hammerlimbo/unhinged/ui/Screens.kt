@@ -438,8 +438,10 @@ fun WelcomeScreen(today: LocalDate, zone: ZoneId, onStart: () -> Unit, onSample:
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             SlideIn {
                 Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 18.dp)) {
-                    BasicText("A workout tracker for those who do not have a structured workout.", Modifier.semantics { heading() }, style = Type.pitch)
-                    BasicText("Lifting, a run, a game of badminton, a class: type what you did, the way you would text it. It comes back sorted for you to check, and nothing is saved until you have looked.", Modifier.padding(top = 8.dp), style = Type.body)
+                    // The name's second half, under the wordmark in the header; then the tagline; then what it is.
+                    Label("The Workout Tracker", Modifier.padding(bottom = 14.dp))
+                    BasicText("No plan. Still counts.", Modifier.semantics { heading() }, style = Type.pitch)
+                    BasicText("A workout tracker for people who train however the day allows. Lifting, a run, a game of badminton, a class: type or say what you did, the way you would text it. It comes back sorted for you to check, and nothing is saved until you have looked.", Modifier.padding(top = 8.dp), style = Type.body)
                 }
             }
             Dials(emptyList(), Line.STRENGTH, today, zone)

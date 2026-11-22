@@ -21,7 +21,9 @@ tomorrow could be. The first two users are the builder and his wife.
 
 ## Product Purpose
 
-Unhinged is a workout tracker for those who do not have a structured workout. You type or say what you did in
+**Unhinged - The Workout Tracker. No plan. Still counts.**
+
+Unhinged is a workout tracker for people who train however the day allows. You type or say what you did in
 your own words; it turns that into structured sets while you are still typing; you glance at a confirm sheet and
 save with one tap. Each evening it writes a suggested session for tomorrow from what you have logged.
 
