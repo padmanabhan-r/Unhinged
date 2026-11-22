@@ -69,6 +69,8 @@ class LogState(
     var saved by mutableStateOf<Session?>(null)
     /** True after a note about the body was kept with the last save, or by itself. */
     var savedNote by mutableStateOf(false)
+    /** True when some of the words were spoken and written down in the cloud. */
+    var spoken by mutableStateOf(false)
     private val edits = mutableStateMapOf<String, Edit>()
     private val classEdits = mutableStateMapOf<String, ClassEdit>()
     private val added = mutableStateListOf<Pair<String, Boolean>>() // key, isClass
@@ -177,6 +179,7 @@ class LogState(
     fun clearAfterNote() {
         saved = null
         savedNote = true
+        spoken = false
         words = ""
         edits.clear(); classEdits.clear(); added.clear(); model.clear()
         editing = null
@@ -185,6 +188,7 @@ class LogState(
     fun clearAfterSave(session: Session, noted: Boolean = false) {
         saved = session
         savedNote = noted
+        spoken = false
         words = ""
         edits.clear(); classEdits.clear(); added.clear(); model.clear()
         editing = null

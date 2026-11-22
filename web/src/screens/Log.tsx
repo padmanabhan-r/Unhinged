@@ -5,7 +5,8 @@ import type { Line } from '../lib/lifts'
 import type { ClassBlock, Report, Session, Station, Suggestion } from '../lib/model'
 import { modelInput } from '../lib/modelReader'
 import { ReportButton } from './ReportButton'
-import { readWithModel, warmReader, type Served } from '../lib/ai'
+import { readWithModel, transcribe, warmReader, type Served } from '../lib/ai'
+import { agreeToMic, MAX_SECONDS, micAgreed, Recorder, toBase64, wavFrom } from '../lib/voice'
 import { firebaseConfigured } from '../lib/firebase'
 import { STATE_TEXT, useReaderStatus } from '../lib/readerStatus'
 import { readParts, sessionLine, type Read } from '../lib/parse'
@@ -92,6 +93,14 @@ export function Log({
   const [editing, setEditing] = useState<{ key: string; field: Field } | null>(null)
   const [saved, setSaved] = useState<Session | null>(null)
   const [savedNote, setSavedNote] = useState(false)
+  // The mic: idle, asking once whether recordings may go to the cloud, listening, or waiting for the words.
+  const [mic, setMic] = useState<'idle' | 'ask' | 'recording' | 'writing'>('idle')
+  const [micNote, setMicNote] = useState<string | null>(null)
+  const [spoken, setSpoken] = useState(false)
+  const [level, setLevel] = useState(0)
+  const [secs, setSecs] = useState(0)
+  const recorder = useRef<Recorder | null>(null)
+  const held = useRef(false)
   const field = useRef<HTMLTextAreaElement>(null)
   const nextId = useRef(0)
 
@@ -187,7 +196,69 @@ export function Log({
     setEditing(null)
   }
 
+  const stopMic = async () => {
+    held.current = false
+    const r = recorder.current
+    if (!r) return
+    recorder.current = null
+    setMic('writing')
+    try {
+      const samples = await r.stop()
+      const heard = samples ? await transcribe(toBase64(wavFrom(samples))) : null
+      if (!heard?.text) setMicNote('Did not catch that. Hold the mic and say what you did.')
+      else {
+        setWords((w) => [w.trim(), heard.text].filter(Boolean).join(', '))
+        setSpoken(true)
+        setSaved(null)
+        setSavedNote(false)
+      }
+    } catch (e) {
+      setMicNote(/quota|429|exhausted/i.test(String(e)) ? 'The free cloud allowance is used up for now. Typing still works.' : 'Could not reach the cloud. Typing still works.')
+    } finally {
+      setMic('idle')
+    }
+  }
+
+  const startMic = async () => {
+    if (mic !== 'idle' || recorder.current) return
+    setMicNote(null)
+    if (!status.online) return setMicNote('The mic needs a connection. Typing still works.')
+    // Asked once: speaking sends a recording off this device.
+    if (!micAgreed(localStorage)) return setMic('ask')
+    held.current = true
+    const r = new Recorder()
+    try {
+      await r.start()
+    } catch {
+      held.current = false
+      return setMicNote('The microphone is not available here. Typing still works.')
+    }
+    recorder.current = r
+    setSecs(0)
+    setMic('recording')
+    // Let go before the microphone was ready: nothing was said.
+    if (!held.current) void stopMic()
+  }
+
+  // While listening: the ring follows the voice, and a long recording ends by itself.
+  useEffect(() => {
+    if (mic !== 'recording') return
+    const began = Date.now()
+    const t = setInterval(() => {
+      setLevel(recorder.current?.level() ?? 0)
+      const s = (Date.now() - began) / 1000
+      setSecs(Math.floor(s))
+      if (s >= MAX_SECONDS) void stopMic()
+    }, 90)
+    return () => clearInterval(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mic])
+
+  // Leaving the screen lets go of the microphone.
+  useEffect(() => () => recorder.current?.release(), [])
+
   const clear = () => {
+    setSpoken(false)
     setWords('')
     setEdits({})
     setClassEdits({})
@@ -232,7 +303,7 @@ export function Log({
       <main className="page log" style={{ ['--line' as string]: line ? `var(--${line})` : 'var(--porcelain-3)' }}>
         <Dials sessions={sessions} active={line} />
 
-        {items.length === 0 && !revise && !plan && (
+        {items.length === 0 && parts.length === 0 && !revise && !plan && (
           <div className="row start">
             <Rail kind="origin" />
             <div className="hint">
@@ -261,7 +332,7 @@ export function Log({
             <div className="row">
               <Rail kind={revise || plan ? 'pass' : 'origin'} />
               <div className="words">
-                <small>{revise || plan ? 'You added' : 'You typed'}</small>
+                <small>{spoken ? 'You said, written down in the cloud' : revise || plan ? 'You added' : 'You typed'}</small>
                 <p>{words.trim()}</p>
               </div>
             </div>
@@ -410,7 +481,31 @@ export function Log({
       </main>
 
       <div className="dock">
+        {mic === 'ask' && (
+          <div className="micask" role="group" aria-label="Using the microphone">
+            <p>
+              Speaking sends a recording to the cloud to be written down. Type anything about your body instead: typed
+              notes stay on this device.
+            </p>
+            <div>
+              <button
+                className="btn yes"
+                onClick={() => {
+                  agreeToMic(localStorage)
+                  setMic('idle')
+                  setMicNote('Now hold the mic and say what you did.')
+                }}
+              >
+                Use the mic
+              </button>
+              <button className="btn" onClick={() => setMic('idle')}>
+                Not now
+              </button>
+            </div>
+          </div>
+        )}
         <div className="entry">
+          <div className="entryrow">
           <textarea
             ref={field}
             className="field"
@@ -425,14 +520,60 @@ export function Log({
               setWords(e.target.value)
               setSaved(null)
               setSavedNote(false)
+              if (!e.target.value.trim()) setSpoken(false)
             }}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) save()
             }}
           />
-          <p className="keys" aria-hidden="true">
-            <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? 'Cmd' : 'Ctrl'}</kbd> <kbd>Enter</kbd> saves
-          </p>
+          {firebaseConfigured && (
+            <button
+              type="button"
+              className={`mic ${mic}`}
+              aria-label={mic === 'recording' ? 'Listening. Let go to finish' : 'Hold to say what you did'}
+              aria-pressed={mic === 'recording'}
+              disabled={mic === 'writing'}
+              style={{ ['--level' as string]: level }}
+              onPointerDown={(e) => {
+                // Keep hearing about this press even if the finger slides off the button.
+                try {
+                  e.currentTarget.setPointerCapture(e.pointerId)
+                } catch {
+                  // Not every pointer can be captured; letting go over the button still ends it.
+                }
+                void startMic()
+              }}
+              onPointerUp={() => void stopMic()}
+              onPointerCancel={() => void stopMic()}
+              onContextMenu={(e) => e.preventDefault()}
+              onKeyDown={(e) => {
+                if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) void startMic()
+              }}
+              onKeyUp={(e) => {
+                if (e.key === ' ' || e.key === 'Enter') void stopMic()
+              }}
+            >
+              <MicIcon />
+            </button>
+          )}
+          </div>
+          {mic === 'recording' ? (
+            <p className="micline on" role="status">
+              Listening, 0:{String(secs).padStart(2, '0')}. Let go to finish.
+            </p>
+          ) : mic === 'writing' ? (
+            <p className="micline on" role="status">
+              Writing it down in the cloud
+            </p>
+          ) : micNote ? (
+            <p className="micline" role="status">
+              {micNote}
+            </p>
+          ) : (
+            <p className="keys" aria-hidden="true">
+              <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? 'Cmd' : 'Ctrl'}</kbd> <kbd>Enter</kbd> saves
+            </p>
+          )}
         </div>
         <button className="save" disabled={!count && !notes.length} onClick={save}>
           <span className="roundel" aria-hidden="true" />
@@ -954,6 +1095,13 @@ const PhoneIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
     <rect x="6.5" y="2.5" width="11" height="19" rx="2.5" />
     <path d="M10.500 18h3" />
+  </svg>
+)
+
+const MicIcon = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="9" y="3" width="6" height="11" rx="3" />
+    <path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3" />
   </svg>
 )
 

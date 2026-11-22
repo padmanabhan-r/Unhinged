@@ -25,6 +25,8 @@ data class Settings(
     val readingInstructions: String,
     /** The instruction sent before the counts for tomorrow's session. */
     val planInstructions: String,
+    /** The instruction sent with a voice recording to be written down. */
+    val voiceInstructions: String,
     /** Cloud calls one phone may make in a day. */
     val cloudCallsPerDay: Int,
 )
@@ -46,6 +48,7 @@ val DEFAULT_SETTINGS = Settings(
         "Choose from what they already do. Favour what has rested longest; do not repeat what they did yesterday. Keep it to 3 to 6 lifts, or one activity, or both if short.",
         "For each lift give sets and reps (or seconds for a hold), not weights. \"why\" is one plain sentence about the reason, under 25 words, with no medical or injury advice.",
     ).joinToString("\n"),
+    voiceInstructions = "Write down what this person says about their workout, word for word, as one line of plain text. Keep their numbers and the names of exercises as said. Add nothing, explain nothing, and use no quotation marks. If no speech can be heard, answer with the single word: inaudible.",
     cloudCallsPerDay = 40,
 )
 
@@ -56,8 +59,9 @@ object SettingKeys {
     const val PLAN_MODE = "plan_mode"
     const val READING_INSTRUCTIONS = "reading_instructions"
     const val PLAN_INSTRUCTIONS = "plan_instructions"
+    const val VOICE_INSTRUCTIONS = "voice_instructions"
     const val CLOUD_CALLS_PER_DAY = "cloud_calls_per_day"
-    val all = listOf(CLOUD_MODEL, READING_MODE, PLAN_MODE, READING_INSTRUCTIONS, PLAN_INSTRUCTIONS, CLOUD_CALLS_PER_DAY)
+    val all = listOf(CLOUD_MODEL, READING_MODE, PLAN_MODE, READING_INSTRUCTIONS, PLAN_INSTRUCTIONS, VOICE_INSTRUCTIONS, CLOUD_CALLS_PER_DAY)
 }
 
 /** The settings as Remote Config holds them: every value a string. */
@@ -67,6 +71,7 @@ fun Settings.toRaw(): Map<String, String> = mapOf(
     SettingKeys.PLAN_MODE to planMode.key,
     SettingKeys.READING_INSTRUCTIONS to readingInstructions,
     SettingKeys.PLAN_INSTRUCTIONS to planInstructions,
+    SettingKeys.VOICE_INSTRUCTIONS to voiceInstructions,
     SettingKeys.CLOUD_CALLS_PER_DAY to cloudCallsPerDay.toString(),
 )
 
@@ -86,6 +91,7 @@ fun settingsFrom(raw: Map<String, String?>): Settings {
         planMode = mode(raw[SettingKeys.PLAN_MODE], DEFAULT_SETTINGS.planMode),
         readingInstructions = words(raw[SettingKeys.READING_INSTRUCTIONS], DEFAULT_SETTINGS.readingInstructions),
         planInstructions = words(raw[SettingKeys.PLAN_INSTRUCTIONS], DEFAULT_SETTINGS.planInstructions),
+        voiceInstructions = words(raw[SettingKeys.VOICE_INSTRUCTIONS], DEFAULT_SETTINGS.voiceInstructions),
         cloudCallsPerDay = calls?.takeIf { it in 0..500 } ?: DEFAULT_SETTINGS.cloudCallsPerDay,
     )
 }

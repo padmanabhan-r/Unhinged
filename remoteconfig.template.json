@@ -35,6 +35,13 @@
       "description": "The instruction sent to the model before the counts for tomorrow's session. 20 to 2000 characters.",
       "valueType": "STRING"
     },
+    "voice_instructions": {
+      "defaultValue": {
+        "value": "Write down what this person says about their workout, word for word, as one line of plain text. Keep their numbers and the names of exercises as said. Add nothing, explain nothing, and use no quotation marks. If no speech can be heard, answer with the single word: inaudible."
+      },
+      "description": "The instruction sent to the cloud model with a voice recording to be written down. 20 to 2000 characters.",
+      "valueType": "STRING"
+    },
     "cloud_calls_per_day": {
       "defaultValue": {
         "value": "40"

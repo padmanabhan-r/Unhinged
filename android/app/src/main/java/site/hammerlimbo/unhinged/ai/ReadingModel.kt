@@ -14,6 +14,7 @@ import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.type.PublicPreviewAPI
 import com.google.firebase.ai.type.generationConfig
+import kotlinx.coroutines.sync.withLock
 import site.hammerlimbo.unhinged.core.AppSettings
 import site.hammerlimbo.unhinged.core.DEFAULT_SETTINGS
 import site.hammerlimbo.unhinged.core.Mode
@@ -40,6 +41,9 @@ enum class DeviceStatus { AVAILABLE, DOWNLOADABLE, DOWNLOADING, UNAVAILABLE, NO_
 
 data class Answer(val text: String, val served: Served, val ms: Long)
 
+/** What was said, written down in the cloud, or an empty string when nothing could be made out. */
+data class Heard(val text: String, val ms: Long)
+
 /** What the model read from one part of a line, which path answered, and how long it took. */
 data class ModelReading(val read: List<site.hammerlimbo.unhinged.core.Read>?, val served: Served, val ms: Long)
 
@@ -55,6 +59,10 @@ class ReadingModel(
     store: site.hammerlimbo.unhinged.core.TextStore = site.hammerlimbo.unhinged.core.MemoryTextStore(),
 ) {
     private val budget = site.hammerlimbo.unhinged.core.CloudBudget(store)
+
+    // The on-device model answers one question at a time; a burst is refused as busy. So every call that may
+    // run on the phone waits its turn.
+    private val turn = kotlinx.coroutines.sync.Mutex()
 
     // Performance Monitoring traces around each model call, labelled with where it was served. Only the path,
     // the feature and the time are recorded, never the workout. A failure here never breaks the reading.
@@ -127,10 +135,14 @@ class ReadingModel(
             mode = Mode.ONLY_ON_DEVICE
         }
         val m = reader(mode) ?: error("Firebase is not configured in this build")
-        val t0 = SystemClock.elapsedRealtime()
-        val trace = startTrace("model_read")
+        var t0 = 0L
+        var trace: com.google.firebase.perf.metrics.Trace? = null
         val r = try {
-            m.generateContent(site.hammerlimbo.unhinged.core.readingPrompt(input, now.readingInstructions))
+            turn.withLock {
+                t0 = SystemClock.elapsedRealtime()
+                trace = startTrace("model_read")
+                m.generateContent(site.hammerlimbo.unhinged.core.readingPrompt(input, now.readingInstructions))
+            }
         } catch (e: Exception) {
             site.hammerlimbo.unhinged.ui.CloudHealth.note(site.hammerlimbo.unhinged.core.cloudProblemOf(e))
             throw e
@@ -168,9 +180,12 @@ class ReadingModel(
                 ),
             )
         } ?: return null
-        val trace = startTrace("model_note")
+        var trace: com.google.firebase.perf.metrics.Trace? = null
         return try {
-            val r = m.generateContent(site.hammerlimbo.unhinged.core.notePrompt(note))
+            val r = turn.withLock {
+                trace = startTrace("model_note")
+                m.generateContent(site.hammerlimbo.unhinged.core.notePrompt(note))
+            }
             if (r.inferenceSource != InferenceSource.ON_DEVICE) null
             else {
                 stopTrace(trace, "on-device")
@@ -179,6 +194,41 @@ class ReadingModel(
         } catch (_: Exception) {
             null
         }
+    }
+
+    /**
+     * Writes down a voice recording (a WAV file). Cloud only: the on-device model cannot take audio through
+     * Firebase AI Logic. It counts against this phone's daily share like any other cloud call, and a recording
+     * that is not written down in 20 seconds is given up on, so the mic never hangs.
+     */
+    suspend fun transcribe(wav: ByteArray): Heard {
+        val now = AppSettings.current
+        if (budget.callsLeft(perDay = now.cloudCallsPerDay) == 0) {
+            val e = site.hammerlimbo.unhinged.core.DailyShareUsed()
+            site.hammerlimbo.unhinged.ui.CloudHealth.note(site.hammerlimbo.unhinged.core.cloudProblemOf(e))
+            throw e
+        }
+        val m = modelFor("say") { cloudModel ->
+            Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(modelName = cloudModel, generationConfig = generationConfig { maxOutputTokens = 200 })
+        } ?: error("Firebase is not configured in this build")
+        val t0 = SystemClock.elapsedRealtime()
+        val trace = startTrace("model_say")
+        val r = try {
+            kotlinx.coroutines.withTimeoutOrNull(20_000) {
+                m.generateContent(com.google.firebase.ai.type.content {
+                    inlineData(wav, "audio/wav")
+                    text(now.voiceInstructions)
+                })
+            } ?: throw java.io.IOException("network: the cloud took too long")
+        } catch (e: Exception) {
+            site.hammerlimbo.unhinged.ui.CloudHealth.note(site.hammerlimbo.unhinged.core.cloudProblemOf(e))
+            throw e
+        }
+        val ms = SystemClock.elapsedRealtime() - t0
+        stopTrace(trace, "cloud")
+        site.hammerlimbo.unhinged.ui.CloudHealth.note(null)
+        budget.spend()
+        return Heard(site.hammerlimbo.unhinged.core.tidyTranscript(r.text.orEmpty()), ms)
     }
 
     /**
@@ -208,9 +258,12 @@ class ReadingModel(
             site.hammerlimbo.unhinged.ui.CloudHealth.note(site.hammerlimbo.unhinged.core.cloudProblemOf(e))
             throw e
         }
-        val trace = startTrace("model_plan")
+        var trace: com.google.firebase.perf.metrics.Trace? = null
         val r = try {
-            m.generateContent(site.hammerlimbo.unhinged.core.planPrompt(site.hammerlimbo.unhinged.core.digest(own.ifEmpty { sessions }, today, zone), now.planInstructions))
+            turn.withLock {
+                trace = startTrace("model_plan")
+                m.generateContent(site.hammerlimbo.unhinged.core.planPrompt(site.hammerlimbo.unhinged.core.digest(own.ifEmpty { sessions }, today, zone), now.planInstructions))
+            }
         } catch (e: Exception) {
             site.hammerlimbo.unhinged.ui.CloudHealth.note(site.hammerlimbo.unhinged.core.cloudProblemOf(e))
             throw e
@@ -282,8 +335,11 @@ class ReadingModel(
     @OptIn(PublicPreviewAPI::class)
     suspend fun ask(prompt: String): Answer {
         val m = model ?: error("Firebase is not configured in this build")
-        val t0 = SystemClock.elapsedRealtime()
-        val r = m.generateContent(prompt)
+        var t0 = 0L
+        val r = turn.withLock {
+            t0 = SystemClock.elapsedRealtime()
+            m.generateContent(prompt)
+        }
         val ms = SystemClock.elapsedRealtime() - t0
         return Answer(
             text = r.text?.trim().orEmpty(),

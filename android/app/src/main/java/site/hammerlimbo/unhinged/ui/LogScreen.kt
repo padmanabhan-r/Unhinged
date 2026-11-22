@@ -101,6 +101,13 @@ fun LogScreen(
     onReport: ((Report) -> Unit)? = null,
     /** Keeps what was said about the body, on this phone only. The session id is null for a note saved alone. */
     onNote: ((String, String?) -> Unit)? = null,
+    /** Whether the mic is offered: there is a cloud model to write the recording down. */
+    voice: Boolean = reading?.available == true,
+    /** Whether the person has agreed to recordings being sent to the cloud. Asked once. */
+    micAgreed: Boolean = false,
+    onMicAgree: () -> Unit = {},
+    /** For rendering a state of the mic in a test. */
+    micInitial: Mic = Mic.IDLE,
 ) {
     val lastWeight = remember(sessions) { lastWeightFrom(sessions) }
     val parts = remember(state.words, lastWeight, learned) { state.parts(lastWeight, learned) }
@@ -175,7 +182,7 @@ fun LogScreen(
             if (parts.isNotEmpty()) {
                 RouteRow(ink, if (starting) Stop.PASS else Stop.ORIGIN) {
                     Column(Modifier.padding(bottom = 12.dp).fillMaxWidth().card().padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 12.dp)) {
-                        Label(if (starting) "You added" else "You typed")
+                        Label(if (state.spoken) "You said, written down in the cloud" else if (starting) "You added" else "You typed")
                         VSpace(3.dp)
                         BasicText(state.words.trim(), style = Type.words)
                     }
@@ -253,11 +260,12 @@ fun LogScreen(
         }
 
         Column(Modifier.fillMaxWidth().background(Ink.dock).topRule().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            WordsField(state.words, if (starting) "Add to this session" else "Say what you did") {
-                state.words = it
-                state.saved = null
-                state.savedNote = false
-            }
+            VoiceEntry(
+                state, if (starting) "Add to this session" else "Say what you did",
+                reading = if (voice) reading else null,
+                online = !status.name.startsWith("OFFLINE"),
+                agreed = micAgreed, onAgree = onMicAgree, initial = micInitial,
+            )
             SavePlate(
                 (if (state.revise != null) "Save changes" else if (noteOnly) "Save note" else "Save session") + if (open > 0) ", $open to check" else "",
                 Modifier.fillMaxWidth(),

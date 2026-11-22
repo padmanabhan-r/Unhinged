@@ -126,6 +126,15 @@ class AppState(
     var learned by mutableStateOf(loadLearned(notes))
         private set
 
+    /** Whether the person has agreed to voice recordings being sent to the cloud to be written down. Asked once. */
+    var micAgreed by mutableStateOf(notes.read("mic.v1") == "yes")
+        private set
+
+    fun agreeToMic() {
+        notes.write("mic.v1", "yes")
+        micAgreed = true
+    }
+
     var planning by mutableStateOf(false)
         private set
     var planError by mutableStateOf<String?>(null)
@@ -278,7 +287,7 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
             return@Column
         }
         when (state.tab) {
-            Tab.LOG -> key(state.log) { LogScreen(state.log, sessions, today, zone, onSave = state::save, onCancel = state::cancel, modifier = screen, learned = state.learned, onLearn = state::learn, reading = state.reading, onReport = state.storage.reports::put, onNote = { words, id -> val n = state.keepNote(words, id); scope.launch { state.refineNote(n) } }) }
+            Tab.LOG -> key(state.log) { LogScreen(state.log, sessions, today, zone, onSave = state::save, onCancel = state::cancel, modifier = screen, learned = state.learned, onLearn = state::learn, reading = state.reading, onReport = state.storage.reports::put, onNote = { words, id -> val n = state.keepNote(words, id); scope.launch { state.refineNote(n) } }, micAgreed = state.micAgreed, onMicAgree = state::agreeToMic) }
             Tab.TODAY -> TodayScreen(
                 suggestions, sessions, today, zone, onStart = state::start, onLog = { state.go(Tab.LOG) }, modifier = screen,
                 onPlan = if (state.reading?.available == true) ({ scope.launch { state.writeTomorrow(today, zone, auto = false) } }) else null,

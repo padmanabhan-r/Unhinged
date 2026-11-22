@@ -167,7 +167,7 @@ fun AiCheckScreen(model: ReadingModel, onClose: () -> Unit, modifier: Modifier =
         }
         error?.let { BasicText(it, Modifier.padding(top = 12.dp), style = Type.body.copy(color = Ink.strength)) }
         PrivacyLine(
-            "For adults (18+). Unhinged keeps a log of what you tell it and does not give medical advice. Notes about your body never leave this phone.",
+            "For adults (18+). Unhinged keeps a log of what you tell it and does not give medical advice. Notes you type about your body never leave this phone; anything you say into the mic is sent to the cloud to be written down.",
             Modifier.padding(top = 28.dp),
         )
     }

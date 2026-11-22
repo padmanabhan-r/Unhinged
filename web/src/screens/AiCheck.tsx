@@ -136,8 +136,8 @@ export function AiCheck({ onClose }: { onClose: () => void }) {
       )}
 
       <p className="acfoot">
-        For adults (18+). Unhinged keeps a log of what you tell it and does not give medical advice. Notes about your body never
-        leave this device. <a href="/privacy">How your data is handled</a>
+        For adults (18+). Unhinged keeps a log of what you tell it and does not give medical advice. Notes you type about your
+        body never leave this device; anything you say into the mic is sent to the cloud to be written down. <a href="/privacy">How your data is handled</a>
       </p>
     </main>
   )

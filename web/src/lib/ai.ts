@@ -17,6 +17,7 @@ import type { Session, Suggestion } from './model'
 import { DEFAULTS, readingTag, settings } from './settings'
 import { digest, PLAN_SCHEMA, planPrompt, toSuggestion, tomorrowOf } from './tomorrow'
 import type { Read } from './parse'
+import { tidyTranscript } from './voice'
 
 // Every model call in the app goes through Firebase AI Logic. Nothing calls a model API directly.
 
@@ -73,6 +74,16 @@ function modelFor(key: string, build: (cloudModel: string) => Parameters<typeof 
   return m
 }
 
+// The on-device model answers one question at a time: a second one asked while it is busy destroys the first
+// ("the model execution session has been destroyed"). So every call that may run on the device waits its turn.
+let turn: Promise<unknown> = Promise.resolve()
+
+function inTurn<T>(job: () => Promise<T>): Promise<T> {
+  const next = turn.then(job, job)
+  turn = next.catch(() => undefined)
+  return next
+}
+
 /** One model for short reading jobs: on the device when it can, in the cloud when it cannot. */
 export function readingModel(): GenerativeModel | undefined {
   return modelFor('ask', (model) => ({
@@ -103,8 +114,11 @@ export interface Answer {
 export async function ask(prompt: string): Promise<Answer> {
   const m = readingModel()
   if (!m) throw new Error('Firebase is not configured')
-  const t0 = performance.now()
-  const result = await m.generateContent(prompt)
+  let t0 = 0
+  const result = await inTurn(() => {
+    t0 = performance.now()
+    return m.generateContent(prompt)
+  })
   const ms = Math.round(performance.now() - t0)
   return {
     text: result.response.text().trim(),
@@ -172,11 +186,17 @@ export async function readWithModel(
   }
   const m = workoutReader(mode)
   if (!m) throw new Error('Firebase is not configured')
-  const t0 = performance.now()
-  const started = Date.now()
+  let t0 = 0
+  let started = 0
   let result
   try {
-    result = await m.generateContent(readingPrompt(input, now.readingInstructions))
+    const ask = () => {
+      t0 = performance.now()
+      started = Date.now()
+      return m.generateContent(readingPrompt(input, now.readingInstructions))
+    }
+    // A call that can only go to the cloud does not wait for the device.
+    result = await (mode === InferenceMode.ONLY_IN_CLOUD ? ask() : inTurn(ask))
   } catch (e) {
     noteCloudResult(e)
     throw e
@@ -208,15 +228,64 @@ export async function readNoteOnDevice(note: string): Promise<unknown | null> {
     onDeviceParams: { createOptions: EXPECT, promptOptions: { responseConstraint: NOTE_SCHEMA } },
   }))
   if (!m) return null
-  const started = Date.now()
+  let started = 0
   try {
-    const result = await m.generateContent(notePrompt(note))
+    const result = await inTurn(() => {
+      started = Date.now()
+      return m.generateContent(notePrompt(note))
+    })
     if (result.response.inferenceSource !== InferenceSource.ON_DEVICE) return null
     recordModelCall('model_note', 'on-device', started, Date.now() - started)
     return parseModelText(result.response.text())
   } catch {
     return null
   }
+}
+
+export interface Heard {
+  /** What was said, written down, or an empty string when nothing could be made out. */
+  text: string
+  served: 'cloud'
+  ms: number
+}
+
+/**
+ * Writes down a voice recording (a WAV file, as base64). Cloud only: the on-device models cannot take audio
+ * through Firebase AI Logic. It counts against this device's daily share like any other cloud call.
+ */
+export async function transcribe(wavBase64: string): Promise<Heard> {
+  const now = settings()
+  const kv = typeof localStorage === 'undefined' ? null : localStorage
+  if (kv && cloudCallsLeft(kv, new Date(), now.cloudCallsPerDay) === 0) {
+    const e = new DailyShareUsed()
+    noteCloudResult(e)
+    throw e
+  }
+  const m = modelFor('say', (model) => ({
+    mode: InferenceMode.ONLY_IN_CLOUD,
+    inCloudParams: { model, generationConfig: { maxOutputTokens: 200 } },
+  }))
+  if (!m) throw new Error('Firebase is not configured')
+  const started = Date.now()
+  let result
+  try {
+    // A recording that is not written down in 20 seconds is given up on, so the mic never hangs.
+    result = await Promise.race([
+      m.generateContent([
+        { type: 'inlineData', inlineData: { mimeType: 'audio/wav', data: wavBase64 } },
+        { type: 'text', text: now.voiceInstructions },
+      ]),
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error('network: the cloud took too long')), 20_000)),
+    ])
+  } catch (e) {
+    noteCloudResult(e)
+    throw e
+  }
+  const ms = Date.now() - started
+  noteCloudResult(null)
+  recordModelCall('model_say', 'cloud', started, ms)
+  if (kv) spendCloudCall(kv)
+  return { text: tidyTranscript(result.response.text()), served: 'cloud', ms }
 }
 
 let warmed = false
@@ -261,9 +330,12 @@ export async function planTomorrow(sessions: Session[], now = new Date()): Promi
     throw e
   }
   let result
-  const started = Date.now()
+  let started = Date.now()
   try {
-    result = await m.generateContent(planPrompt(digest(own.length ? own : sessions, now), settings().planInstructions))
+    result = await inTurn(() => {
+      started = Date.now()
+      return m.generateContent(planPrompt(digest(own.length ? own : sessions, now), settings().planInstructions))
+    })
   } catch (e) {
     noteCloudResult(e)
     throw e

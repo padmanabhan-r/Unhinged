@@ -22,6 +22,8 @@ export interface Settings {
   readingInstructions: string
   /** The instruction sent before the counts for tomorrow's session. */
   planInstructions: string
+  /** The instruction sent with a voice recording to be written down. */
+  voiceInstructions: string
   /** Cloud calls one device may make in a day. */
   cloudCallsPerDay: number
 }
@@ -43,6 +45,8 @@ export const DEFAULTS: Settings = {
     'Choose from what they already do. Favour what has rested longest; do not repeat what they did yesterday. Keep it to 3 to 6 lifts, or one activity, or both if short.',
     'For each lift give sets and reps (or seconds for a hold), not weights. "why" is one plain sentence about the reason, under 25 words, with no medical or injury advice.',
   ].join('\n'),
+  voiceInstructions:
+    'Write down what this person says about their workout, word for word, as one line of plain text. Keep their numbers and the names of exercises as said. Add nothing, explain nothing, and use no quotation marks. If no speech can be heard, answer with the single word: inaudible.',
   cloudCallsPerDay: 40,
 }
 
@@ -53,6 +57,7 @@ export const KEYS: Record<keyof Settings, string> = {
   planMode: 'plan_mode',
   readingInstructions: 'reading_instructions',
   planInstructions: 'plan_instructions',
+  voiceInstructions: 'voice_instructions',
   cloudCallsPerDay: 'cloud_calls_per_day',
 }
 
@@ -78,6 +83,7 @@ export function settingsFrom(raw: Record<string, string | undefined>): Settings 
     planMode: mode(raw[KEYS.planMode], DEFAULTS.planMode),
     readingInstructions: words(raw[KEYS.readingInstructions], DEFAULTS.readingInstructions),
     planInstructions: words(raw[KEYS.planInstructions], DEFAULTS.planInstructions),
+    voiceInstructions: words(raw[KEYS.voiceInstructions], DEFAULTS.voiceInstructions),
     cloudCallsPerDay: raw[KEYS.cloudCallsPerDay]?.trim() && Number.isInteger(calls) && calls >= 0 && calls <= 500 ? calls : DEFAULTS.cloudCallsPerDay,
   }
 }

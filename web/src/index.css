@@ -2821,3 +2821,105 @@ button {
 .hnote .change {
   margin-left: -8px;
 }
+
+/* ------------------------------------------------------------- voice */
+
+.entryrow {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.entryrow .field {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Hold to speak. The ring follows the voice while it listens. */
+.mic {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(244, 241, 232, 0.5);
+  background: var(--enamel-well);
+  color: var(--porcelain);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    transform 0.15s var(--out),
+    border-color 0.2s,
+    background-color 0.2s,
+    color 0.2s;
+}
+
+.mic:hover {
+  border-color: var(--porcelain);
+}
+
+.mic:active,
+.mic.recording {
+  transform: scale(0.96);
+}
+
+.mic.recording {
+  border-color: var(--strength);
+  background: var(--strength);
+  color: var(--porcelain);
+}
+
+.mic.recording::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 18px;
+  border: 2px solid var(--strength);
+  opacity: calc(0.25 + var(--level, 0) * 0.75);
+  transform: scale(calc(1 + var(--level, 0) * 0.14));
+  transition:
+    transform 0.09s linear,
+    opacity 0.09s linear;
+}
+
+.mic.writing {
+  animation: breathe 1.2s ease-in-out infinite;
+}
+
+.mic:disabled {
+  cursor: default;
+}
+
+.micline {
+  margin-top: 6px;
+  font-family: var(--cond);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 19px;
+  color: var(--porcelain-2);
+}
+
+.micline.on {
+  color: var(--porcelain);
+}
+
+.micask {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--card);
+  font-size: 15px;
+  line-height: 21px;
+  animation: rise 0.28s var(--out) both;
+}
+
+.micask div {
+  display: flex;
+  gap: 8px;
+}

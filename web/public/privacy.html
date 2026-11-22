@@ -26,7 +26,7 @@
 <body>
 <main>
   <h1>Unhinged: privacy</h1>
-  <p class="date">Last updated 22 November 2026 (settings fetched from Firebase, and notes about your body, added)</p>
+  <p class="date">Last updated 22 November 2026 (settings fetched from Firebase, notes about your body, and the microphone added)</p>
 
   <p>Unhinged is a workout tracker made by HammerLimbo. This page says what the app keeps, where it goes, and who
   can see it. It applies to the Android app and to the web app at unhinged-log.web.app.</p>
@@ -34,7 +34,8 @@
   <div class="box">
     <p><strong>In short.</strong> Your workouts are stored on your own device. There is no account and no advertising.
     The only usage data sent is how long each reading took and where it ran, so we can keep it fast. Words are read on your device whenever it can; only when it cannot, or to write tomorrow's
-    session, is something sent to Google's Gemini model in the cloud. Anything you say about your body is never sent.</p>
+    session, is something sent to Google's Gemini model in the cloud. Anything you type about your body is never sent.
+    If you choose to use the microphone, the recording is sent to the cloud to be written down.</p>
   </div>
 
   <h2>What the app stores, and where</h2>
@@ -57,6 +58,11 @@
       not, that part of the line, with any note about your body removed, is sent to Google's Gemini API through
       Firebase AI Logic, and the answer comes back to your device. Every reading in the app says whether it was read on
       the device or in the cloud.</li>
+    <li><strong>The microphone, if you use it.</strong> Holding the mic records what you say, for at most 20 seconds,
+      and sends the recording to the Gemini API to be written down as text. Everything in the recording is sent,
+      including anything you say about your body, so type those notes instead: typed notes stay on your device. The
+      app asks before the first recording, and does not keep the recording after it has been written down. On
+      Android the microphone permission is requested the first time you use the mic; typing needs no permission.</li>
     <li><strong>Writing tomorrow's session.</strong> Once a day in the evening, while you are online, the app sends
       counts from the last four weeks (for example, how many sets of pulling and how many days since a run) to the
       Gemini API and asks for a suggested session. It does not send the words you typed, dates, or anything about your

@@ -1,5 +1,6 @@
 package site.hammerlimbo.unhinged.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -108,6 +109,33 @@ class ScreenShots {
 
     @Test
     fun historyWithNote() = shoot("history-note", withKnee(Tab.HISTORY))
+
+    /** The Log screen by itself with the mic offered, which the app only does when there is a cloud model. */
+    private fun shootLog(name: String, mic: Mic, prepare: (LogState) -> Unit = {}) {
+        val storage = seeded()
+        val state = LogState().also(prepare)
+        compose.mainClock.autoAdvance = true
+        compose.setContent {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.background(Ink.ground)) {
+                LogScreen(
+                    state, storage.sessions.items.value, today, zone, onSave = {}, onCancel = {},
+                    reading = site.hammerlimbo.unhinged.ai.ReadingModel(androidx.compose.ui.platform.LocalContext.current),
+                    voice = true, micAgreed = mic != Mic.ASK, micInitial = mic,
+                )
+            }
+        }
+        compose.mainClock.advanceTimeBy(2000)
+        compose.onRoot().captureRoboImage("build/shots/$name.png")
+    }
+
+    @Test
+    fun micAsksOnce() = shootLog("log-mic-ask", Mic.ASK)
+
+    @Test
+    fun micSpoken() = shootLog("log-mic-said", Mic.IDLE) {
+        it.words = "bench 4x8 @60, then squats 5x5 @80"
+        it.spoken = true
+    }
 
     @Suppress("unused")
     private val keep = Edit()
