@@ -87,3 +87,17 @@ class ParseTest {
         assertEquals(Line.SPORT, sessionLine(emptyList(), blocks("badminton 1 hr")))
     }
 }
+
+/** The line each thing is drawn on: the same case as the web's. */
+class LinesTest {
+    @org.junit.Test fun `a lift is on Strength and an activity on its own line, whatever else is in the session`() {
+        val r = readLine("bench 4x8 @60, badminton 1 hr, pilates 50 min", { null })
+        val stations = r.filterIsInstance<Read.Lift>().map { it.station }
+        val classes = r.filterIsInstance<Read.Class>().map { it.block }
+        org.junit.Assert.assertEquals(listOf(Line.STRENGTH, Line.SPORT, Line.MOBILITY), linesOf(stations, classes))
+        // The session as a whole is filed under one line; that never recolours a station.
+        org.junit.Assert.assertEquals(Line.SPORT, sessionLine(stations, classes))
+        org.junit.Assert.assertEquals(listOf(Line.SPORT, Line.MOBILITY), linesOf(emptyList(), classes))
+        org.junit.Assert.assertEquals(listOf(Line.STRENGTH), linesOf(stations))
+    }
+}

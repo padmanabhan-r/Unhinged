@@ -141,8 +141,13 @@ fun LogScreen(
     // Parts that cannot be read until there is a signal or a phone model: kept, and said so.
     val waitingForModel = if (status.modelCanRead) emptyList() else parts.filter { it.unread && it.read.isEmpty() && state.model[it.workout] == null }
     val items = state.itemsServed(readWithServed, learned)
-    val line = activeLine(items)
+    // Each station is drawn on its own line: a lift on Strength, an activity on the line it rides. The route
+    // starts in the colour of its first station, under that line's dial, and changes colour where the line does.
+    fun lineOf(it: SheetItem): Line = if (it is SheetItem.Class) it.shown.line else Line.STRENGTH
+    val line = items.firstOrNull()?.let(::lineOf)
     val ink = line?.ink ?: Ink.porcelain3
+    // What follows the last station carries on in that station's colour.
+    val tailInk = items.lastOrNull()?.let(::lineOf)?.ink ?: Ink.porcelain3
     // What still needs a glance: a weight on a lift, or the line of an activity the app does not know.
     fun isOpen(it: SheetItem) = (it is SheetItem.Lift && it.question != null) || (it is SheetItem.Class && it.asking)
     val open = items.count(::isOpen)
@@ -203,15 +208,15 @@ fun LogScreen(
                 val isEditing = state.editing?.first == item.key
                 key(item.key) {
                     when (item) {
-                        is SheetItem.Lift -> LiftRow(item, ink, dashed, if (isEditing) state.editing?.second else null, state, onReport)
-                        is SheetItem.Class -> ClassRow(item, ink, dashed, isEditing, state, onLearn)
+                        is SheetItem.Lift -> LiftRow(item, Line.STRENGTH.ink, dashed, if (isEditing) state.editing?.second else null, state, onReport)
+                        is SheetItem.Class -> ClassRow(item, item.shown.line.ink, dashed, isEditing, state, onLearn)
                     }
                 }
             }
 
             if (notes.isNotEmpty()) {
                 key("notes") {
-                    RouteRow(ink, if (items.isEmpty() && !starting) Stop.NONE else Stop.PASS) {
+                    RouteRow(tailInk, if (items.isEmpty() && !starting) Stop.NONE else Stop.PASS) {
                         SlideIn {
                             Column(Modifier.padding(bottom = 12.dp).fillMaxWidth().dashedBorder(Ink.ruleLift, 14.dp, 1.dp).padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 12.dp)) {
                                 LockLabel(if (notes.size == 1) "Note about your body, kept on this phone" else "Notes about your body, kept on this phone")
@@ -225,7 +230,7 @@ fun LogScreen(
 
             for (p in pending) {
                 key("pending" + p.workout) {
-                    RouteRow(ink, Stop.OPEN, dashed = true) {
+                    RouteRow(tailInk, Stop.OPEN, dashed = true) {
                         Column(Modifier.padding(bottom = 18.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
                             BasicText(p.source, style = Type.words.copy(color = Ink.porcelain2))
                             Breathing { Label("Reading", bright = true) }
@@ -235,7 +240,7 @@ fun LogScreen(
             }
             for (p in waitingForModel) {
                 key("waiting" + p.workout) {
-                    RouteRow(ink, Stop.OPEN, dashed = true) {
+                    RouteRow(tailInk, Stop.OPEN, dashed = true) {
                         Column(Modifier.padding(bottom = 18.dp)) {
                             BasicText(p.source, style = Type.words.copy(color = Ink.porcelain2))
                             Label(if (status.name.startsWith("OFFLINE")) "Read when there is a signal, or add it by hand below." else "Can not be read right now. Add it by hand below.")
@@ -245,7 +250,7 @@ fun LogScreen(
             }
             for (p in failed) {
                 key("failed" + p.workout) {
-                    RouteRow(ink, Stop.OPEN, dashed = true) {
+                    RouteRow(tailInk, Stop.OPEN, dashed = true) {
                         Column(Modifier.padding(bottom = 18.dp)) {
                             BasicText(p.source, style = Type.words.copy(color = Ink.porcelain2))
                             Label("Could not read this. Add it by hand below.")
@@ -254,7 +259,7 @@ fun LogScreen(
                 }
             }
 
-            RouteRow(ink, if (items.isEmpty() && !starting) Stop.NONE else Stop.PASS, dashed = firstOpen != -1) {
+            RouteRow(tailInk, if (items.isEmpty() && !starting) Stop.NONE else Stop.PASS, dashed = firstOpen != -1) {
                 AddButtons(Modifier.padding(top = 4.dp, bottom = 18.dp), onLift = { state.addByHand(false) }, onClass = { state.addByHand(true) })
             }
         }

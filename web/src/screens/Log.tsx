@@ -177,6 +177,12 @@ export function Log({
   const count = stations.length + classes.length
 
   const line = count ? sessionLine(stations, classes) : null
+  // Each station is drawn on its own line: a lift on Strength, an activity on the line it rides. The route
+  // starts in the colour of its first station, under that line's dial, and changes colour where the line does.
+  const lineOf = (it: Item): Line => (it.kind === 'lift' ? 'strength' : it.shown.line)
+  const first = items.length ? lineOf(items[0]) : null
+  const last = items.length ? lineOf(items[items.length - 1]) : null
+  const ink = (l: Line | null) => ({ ['--line' as string]: l ? `var(--${l})` : 'var(--porcelain-3)' })
 
   const patch = (key: string, e: Edit) => setEdits((all) => ({ ...all, [key]: { ...all[key], ...e } }))
   const patchClass = (key: string, e: ClassEdit) =>
@@ -300,8 +306,8 @@ export function Log({
 
   return (
     <>
-      <main className="page log" style={{ ['--line' as string]: line ? `var(--${line})` : 'var(--porcelain-3)' }}>
-        <Dials sessions={sessions} active={line} />
+      <main className="page log" style={ink(first)}>
+        <Dials sessions={sessions} active={first} />
 
         {items.length === 0 && parts.length === 0 && !revise && !plan && (
           <div className="row start">
@@ -386,6 +392,7 @@ export function Log({
             return (
               <ClassRow
                 key={it.key}
+                style={ink(lineOf(it))}
                 item={it}
                 asking={!isEditing && q === 'line'}
                 dashed={dashed}
@@ -409,6 +416,7 @@ export function Log({
           return (
             <StationRow
               key={it.key}
+              style={ink('strength')}
               item={it}
               question={isEditing || q === 'line' ? null : q}
               dashed={dashed}
@@ -425,6 +433,8 @@ export function Log({
           )
         })}
 
+        {/* What follows the last station carries on in that station's colour. */}
+        <div style={{ display: 'contents', ...ink(last) }}>
         {notes.length > 0 && (
           <div className="row">
             <Rail kind={items.length ? 'pass' : 'none'} />
@@ -477,6 +487,7 @@ export function Log({
               <PlusIcon /> Add an activity
             </button>
           </div>
+        </div>
         </div>
       </main>
 
@@ -599,6 +610,7 @@ function savedSummary(s: Session): string {
 
 function StationRow({
   item,
+  style,
   question,
   dashed,
   editing,
@@ -609,6 +621,8 @@ function StationRow({
   onReport,
 }: {
   item: LiftItem
+  /** The colour of the line this station is on. */
+  style?: React.CSSProperties
   question: ReturnType<typeof openQuestion>
   dashed: boolean
   editing: Field | null
@@ -621,7 +635,7 @@ function StationRow({
   const s = item.shown
   const kgOpen = question === 'kg-guess' || question === 'kg-missing'
   return (
-    <div className={`row stn${dashed ? ' dashed' : ''}`}>
+    <div className={`row stn${dashed ? ' dashed' : ''}`} style={style}>
       <Rail kind={question || !s.name ? 'open' : 'station'} ticks={s.name ? s.sets : 0} />
       {editing ? (
         <Editor station={s} focus={editing} onPatch={onPatch} onDone={onDone} onRemove={onRemove} />
@@ -692,6 +706,7 @@ function StationRow({
 /** A run, a game or a class on the route: a long station, because it is a stretch of time and not a count of sets. */
 function ClassRow({
   item,
+  style,
   asking,
   dashed,
   editing,
@@ -702,6 +717,8 @@ function ClassRow({
   onRemove,
 }: {
   item: ClassItem
+  /** The colour of the line this activity rides on. */
+  style?: React.CSSProperties
   /** The app does not know this activity, and is asking which line it rides on. */
   asking: boolean
   dashed: boolean
@@ -714,7 +731,7 @@ function ClassRow({
 }) {
   const c = item.shown
   return (
-    <div className={`row stn klass${dashed ? ' dashed' : ''}`}>
+    <div className={`row stn klass${dashed ? ' dashed' : ''}`} style={style}>
       <Rail kind={c.name && !asking ? 'class' : 'open'} />
       {editing ? (
         <ClassEditor block={c} onPatch={onPatch} onDone={onDone} onRemove={onRemove} />

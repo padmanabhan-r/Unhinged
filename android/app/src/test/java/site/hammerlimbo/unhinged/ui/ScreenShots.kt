@@ -151,6 +151,12 @@ class ScreenShots {
         )
     })
 
+    /** For the README and the banner: one session touching two lines, with a weight filled from last time. */
+    @Test
+    fun logMixed() = shoot("log-mixed", AppState(seeded(), welcomed = true).also {
+        it.log.words = "bench 4x8 @60, laterals 3x15, badminton 1 hr"
+    })
+
     @Suppress("unused")
     private val keep = Edit()
 }

@@ -1261,6 +1261,12 @@ button {
   text-transform: uppercase;
 }
 
+.history h3 span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .history h3 i {
   width: 18px;
   height: 6px;

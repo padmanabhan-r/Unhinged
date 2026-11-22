@@ -499,3 +499,20 @@ voice, plan import, and an optional cloud copy with reports. Version 0.2.0.
 - **Android build:** 0.2.0, a signed APK on the `v0.2.0` release. The new Android screens are rendered to images in
   the tests; none of today's Android work has run on a phone yet.
 - **Hosted URL:** https://unhinged-log.web.app, redeployed with each feature.
+
+### 2026-11-22 - notes (22)
+The name and tagline, and each station drawn on its own line.
+
+- **Name and tagline:** "Unhinged - The Workout Tracker", then "No plan. Still counts.", then the description, on
+  the welcome screen of both apps, the banner, the Play feature graphic, the README and the page title. A QR code
+  for the Play listing is drawn (`assets/store/play-qr.png`) for use once the app is live.
+- **Failure found and fixed:** the route was drawn in one colour for the whole session, the line with the most on
+  it, so a bench press in a session with an hour of badminton sat on the amber Sport line. Each station is now
+  drawn on its own line: a lift on Strength, an activity on the line it rides, and the route starts under the dial
+  of its first station (`web/src/screens/Log.tsx`, `Today.tsx`, `android/.../ui/LogScreen.kt`, `Screens.kt`).
+  History names every line a session touched, each in its colour.
+- **Screenshots captured:** every web image in the README was retaken from Chrome on a Mac with the built-in model
+  (`assets/screens/web-*.jpg`); the Android Log image and the banner now use a render from the app's own code.
+- **Tests:** `npm test` ran, 148 passed. `./gradlew :app:testDebugUnitTest` ran, 125 passed.
+- **Android build:** 0.2.2.
+

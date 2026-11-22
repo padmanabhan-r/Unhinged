@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/banner.jpg" width="100%" alt="Unhinged, The Workout Tracker. No plan. Still counts. Two phone screens show a typed session drawn as a route under four dials for Strength, Cardio, Sport and Mobility, and the week drawn as four lines." />
+<img src="assets/banner.jpg" width="100%" alt="Unhinged, The Workout Tracker. No plan. Still counts. Two phone screens: a typed session drawn as a route under four dials, with the bench press and lateral raise on the red Strength line and badminton on the amber Sport line, and the week drawn as four lines." />
 
 # Unhinged - The Workout Tracker
 
@@ -10,13 +10,13 @@
 [![Devlog](https://img.shields.io/badge/Devlog-build_history-f4f1e8?style=for-the-badge&labelColor=0b0e14)](devlog.md)
 [![Product brief](https://img.shields.io/badge/Product_brief-what_it_is-e23b2e?style=for-the-badge&labelColor=0b0e14)](PRODUCT.md)
 [![Privacy](https://img.shields.io/badge/Privacy-what_leaves_the_device-1f9d55?style=for-the-badge&labelColor=0b0e14)](https://unhinged-log.web.app/privacy)
-[![Android APK](https://img.shields.io/badge/Android_APK-v0.2.0-f2a900?style=for-the-badge&labelColor=0b0e14)](https://github.com/padmanabhan-r/Unhinged/releases/tag/v0.2.0)
+[![Android APK](https://img.shields.io/badge/Android_APK-v0.2.2-f2a900?style=for-the-badge&labelColor=0b0e14)](https://github.com/padmanabhan-r/Unhinged/releases/tag/v0.2.2)
 
 ![Event](https://img.shields.io/badge/%23BuildHybridAI-2026-f2a900?style=flat-square&labelColor=0b0e14)
 ![Platforms](https://img.shields.io/badge/platforms-Web_%7C_Android-2f6bff?style=flat-square&labelColor=0b0e14)
 ![Status](https://img.shields.io/badge/status-in_development-f2a900?style=flat-square&labelColor=0b0e14)
-![Tests](https://img.shields.io/badge/tests-147_web_%7C_123_Android_%7C_11_rules-1f9d55?style=flat-square&labelColor=0b0e14)
-[![Release](https://img.shields.io/badge/release-v0.2.0-f4f1e8?style=flat-square&labelColor=0b0e14)](https://github.com/padmanabhan-r/Unhinged/releases/tag/v0.2.0)
+![Tests](https://img.shields.io/badge/tests-148_web_%7C_125_Android_%7C_11_rules-1f9d55?style=flat-square&labelColor=0b0e14)
+[![Release](https://img.shields.io/badge/release-v0.2.2-f4f1e8?style=flat-square&labelColor=0b0e14)](https://github.com/padmanabhan-r/Unhinged/releases/tag/v0.2.2)
 [![Live](https://img.shields.io/badge/live-unhinged--log.web.app-2f6bff?style=flat-square&labelColor=0b0e14)](https://unhinged-log.web.app)
 ![Licence](https://img.shields.io/badge/licence-Apache--2.0-f4f1e8?style=flat-square&labelColor=0b0e14)
 
@@ -76,8 +76,9 @@ a notes app that cannot add anything up.
    the box to be checked like typed ones. The app asks once first, because speaking sends everything said off the
    device.
 3. **It lands on one of four lines.** Strength, Cardio, Sport and Mobility cover everything you might do. Strength
-   counts sets; the other three count minutes. A planned session, a random workout and a random game all end up in
-   the same place.
+   counts sets; the other three count minutes. Every station is drawn in its own line's colour, so a session that
+   mixes a bench press, a game of badminton and a run changes colour along the route. A planned session, a random
+   workout and a random game all end up in the same place.
 4. **Messy lines go to a model.** The rules read clean shorthand instantly. Anything they cannot place, such as
    "four sets of eight on bench at sixty", a typo, or a different weight on each set, goes to a model through Firebase
    AI Logic: on the device where it can run, in the cloud where it cannot. Each station it read says which.
@@ -91,11 +92,11 @@ a notes app that cannot add anything up.
 
 | Typed, read and waiting for one check | A station opened for fixing |
 |---|---|
-| <img src="assets/screens/web-log.jpg" alt="The Log screen: four dials for the week, then an amber route with Bench press 60 kg, Lateral raise with a guessed 8 kg waiting to be confirmed, and an hour of badminton as a long station." /> | <img src="assets/screens/web-editor.jpg" alt="The same screen with the Bench press station opened into an editor: lift name, steppers for sets, reps and weight, and Remove and Done buttons." /> |
+| <img src="assets/screens/web-log.jpg" alt="The Log screen in Chrome on a Mac: Bench press 60 kg and Lateral raise on the red Strength line, the lateral raise with a guessed 8 kg waiting to be confirmed, then an hour of badminton as a long station on the amber Sport line. The mic sits beside the text box." /> | <img src="assets/screens/web-editor.jpg" alt="The Log screen with the Bench press station opened into an editor in place: lift name, steppers for sets, reps and weight, a reps or time switch, and Remove and Done buttons." /> |
 
 | A messy line read on the device, and a note kept apart | A lift marked from that note the next day |
 |---|---|
-| <img src="assets/screens/web-notes.jpg" alt="The Log screen in Chrome on a Mac: Squat read by the rules, Bench press tagged Read on this device, an hour of badminton, and a dashed card with a lock reading Note about your body, kept on this device: left knee felt twingy on the way down. The mic sits beside the text box." /> | <img src="assets/screens/web-today-noted.jpg" alt="The Today screen: tomorrow's session written in the cloud. Under Squat a line with a lock says You noted your left knee today, with Swap for Lateral raise and Leave it out. Below, a card lists what is remembered on this device, with Gone now." /> |
+| <img src="assets/screens/web-notes.jpg" alt="The Log screen in Chrome on a Mac: Squat read by the rules and Bench press tagged Read on this device, both on the red Strength line, an hour of badminton on the amber Sport line, and a dashed card with a lock reading Note about your body, kept on this device: left knee felt twingy on the way down." /> | <img src="assets/screens/web-today-noted.jpg" alt="The Today screen: tomorrow's session written in the cloud. Under Squat a line with a lock says You noted your left knee today, with Swap for Lateral raise and Leave it out. Below, a card lists what is remembered on this device, with Gone now." /> |
 
 8. **The dials are the week.** One ring per line. The number is what you did on that line; the ring fills by how
    many of the seven days it was active. It is a fraction of the week, not progress toward a target someone else
@@ -106,7 +107,7 @@ a notes app that cannot add anything up.
 
 | The week as four lines | Every session, by day |
 |---|---|
-| <img src="assets/screens/web-insights.jpg" alt="The Insights screen: this week's dials, then the Strength line with Push, Pull, Legs and Core as stations with set ticks and each muscle's sets listed beneath." /> | <img src="assets/screens/web-history.jpg" alt="The History screen: sessions grouped under Today, Yesterday and earlier dates, each with its line, the words as typed, its lifts and activities, and Change and Delete." /> |
+| <img src="assets/screens/web-insights.jpg" alt="The Insights screen: the week's totals and four dials, then the Strength line with Push, Pull, Legs and Core as stations with set ticks, each muscle's sets and how long since it was trained." /> | <img src="assets/screens/web-history.jpg" alt="The History screen: sessions grouped under Yesterday and earlier dates, each with the line it is on in that line's colour, the words as typed, its lifts and activities, and Change and Delete." /> |
 
 10. **Today holds the next session.** A suggested session is drawn as a planned route with the reason it was
     chosen. One tap lays it on the same sheet to check and save as done. It is written in the cloud from 5 pm, once a
@@ -129,25 +130,27 @@ a notes app that cannot add anything up.
 
 | A suggested session, ready to start | First launch |
 |---|---|
-| <img src="assets/screens/web-today.jpg" alt="The Today screen showing sample data: a planned route of four lifts on the Strength line with the reason it was chosen, and a Start this session button." /> | <img src="assets/screens/web-welcome.jpg" alt="The first-launch screen: the product's one-line description, an example of a typed line becoming two stations, and buttons to start logging or try with sample data." /> |
+| <img src="assets/screens/web-today.jpg" alt="The Today screen showing a sample session: a planned route of four lifts on the red Strength line under the dials, with the reason it was chosen, and a Start this session button." /> | <img src="assets/screens/web-welcome.jpg" alt="The first-launch screen: Unhinged, The Workout Tracker, the tagline No plan. Still counts., the description, an example of a typed line becoming stations, and buttons to start logging or try with sample data." /> |
 
 | A plan read from a photo | Where the log is kept |
 |---|---|
 | <img src="assets/screens/web-plan.jpg" alt="The Today screen with an imported plan: Upper / Lower, 4 days, each day listed with its lifts, sets and reps, with Replace it and Remove it, and a line saying the photo or PDF is sent to the cloud to be read and is not kept." /> | <img src="assets/screens/web-kept.jpg" alt="The settings screen: where words are read and tomorrow is written, settings from Firebase Remote Config with the time fetched, then Where your log is kept: on this device always, notes about your body this device only, cloud copy off, and a Keep a cloud copy button." /> |
 
 On a wide screen the app stops being a phone column: navigation on the left, the screen in use in the middle, and
-the week's map on the right, updating as you save.
+the week's map on the right, updating as you save. The web screenshots here are from Chrome on a Mac, with the
+browser's built-in model doing the reading.
 
-<img src="assets/screens/web-desktop.jpg" width="100%" alt="The desktop layout: navigation on the left, a typed session drawn as a route under the four dials in the middle, and the map of the four lines on the right." />
+<img src="assets/screens/web-desktop.jpg" width="100%" alt="The desktop layout in Chrome on a Mac: navigation on the left; in the middle a typed session under the four dials, with Bench press on the red Strength line, Badminton on the amber Sport line and a Run on the blue Cardio line; on the right the map of the week's four lines." />
 
 ### On Android
 
-The Android app is native Kotlin with every screen drawn in Jetpack Compose. These two are captures from a OnePlus
-11R, with the system status bar cropped off.
+The Android app is native Kotlin with every screen drawn in Jetpack Compose. The Log screen below is rendered from
+the app's own code by its tests; the Insights screen is a capture from a OnePlus 11R, with the system status bar
+cropped off.
 
-| Log, with an activity the app has not seen | Insights, with sample data |
+| Log, one session on two lines | Insights, with sample data |
 |---|---|
-| <img src="assets/screens/android-phone-log.jpg" alt="The Android Log screen on a phone: an amber route with an hour of badminton, a set of curls, and Aerial hoop as a dashed station asking which line it is on." /> | <img src="assets/screens/android-phone-insights.jpg" alt="The Android Insights screen on a phone: this week's dials, then the Strength line with Push, Pull, Legs and Core and a kettlebell session in minutes." /> |
+| <img src="assets/screens/android-log.jpg" alt="The Android Log screen: Bench press and Lateral raise on the red Strength line, the lateral raise's guessed 8 kg waiting to be confirmed, then an hour of badminton on the amber Sport line." /> | <img src="assets/screens/android-phone-insights.jpg" alt="The Android Insights screen on a phone: this week's dials, then the Strength line with Push, Pull, Legs and Core and a kettlebell session in minutes." /> |
 
 ## Real runs
 
@@ -164,7 +167,7 @@ Measured between 20 and 22 November 2026.
 | Tomorrow's session with that plan | Came back as the plan's next day, with the person's own weights, in 2.4 s | Sample week, plan stored |
 | A setting changed in the Firebase console | Reached the open app in about **4 s** and changed the planner's answer, with no build and no reload | A prompt published with `firebase deploy --only remoteconfig` while the app was open |
 | A session saved with the cloud copy cut off | Waited in the queue on the device and reached Firestore **0.4 s** after reconnecting | Firestore's network switched off, a session saved, switched back on |
-| Tests | 147 pass on the web, 123 on Android, 11 on the Firestore rules in the emulator | `npm test`; `./gradlew :app:testDebugUnitTest`; `npm run test:rules` |
+| Tests | 148 pass on the web, 125 on Android, 11 on the Firestore rules in the emulator | `npm test`; `./gradlew :app:testDebugUnitTest`; `npm run test:rules` |
 | Cold start on a phone | 499 ms | OnePlus 11R, Android 16, release-speed build, `adb shell am start -W` |
 | Frame time on a phone at 120 Hz | 50th percentile 8 ms, 90th 16 ms, 99th 26 ms; 3.1% of 581 frames slow | Same phone and build, every screen with scrolling and typing, `adb shell dumpsys gfxinfo` |
 | One prompt through Firebase AI Logic | Chrome on a Mac, on the device: **587 ms**. Same prompt in the cloud (`gemini-3.5-flash-lite`): 2,285 ms on the Mac, 3,395 ms on a phone with no on-device model | The app's "Where the reading happens" check, on unhinged-log.web.app and the Android debug build |

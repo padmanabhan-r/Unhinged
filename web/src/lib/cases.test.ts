@@ -53,3 +53,17 @@ describe('shorthand test set', () => {
 })
 
 const FLOOR = 39
+
+describe('the line each thing is drawn on', () => {
+  it('is Strength for a lift and its own line for an activity, whatever else is in the session', async () => {
+    const { linesOf, readLine: read, sessionLine: dominant } = await import('./parse')
+    const r = read('bench 4x8 @60, badminton 1 hr, pilates 50 min')
+    const stations = r.flatMap((x) => (x.kind === 'lift' ? [x.station] : []))
+    const classes = r.flatMap((x) => (x.kind === 'class' ? [x.block] : []))
+    expect(linesOf(stations, classes)).toEqual(['strength', 'sport', 'mobility'])
+    // The session as a whole is filed under one line; that never recolours a station.
+    expect(dominant(stations, classes)).toBe('sport')
+    expect(linesOf([], classes)).toEqual(['sport', 'mobility'])
+    expect(linesOf(stations)).toEqual(['strength'])
+  })
+})

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fmtKg, fmtMinutes, fmtWork, LINE_NAME } from '../lib/format'
 import type { BodyNote, Session } from '../lib/model'
+import { linesOf } from '../lib/parse'
 import { byDay, dayLabel } from '../lib/week'
 import { LockIcon } from './Log'
 
@@ -60,10 +61,15 @@ export function History({
           <section key={g.day}>
             <h2 className="day">{dayLabel(new Date(g.sessions[0].at), now)}</h2>
             {g.sessions.map((s) => (
-              <article key={s.id} style={{ ['--line' as string]: `var(--${s.line})` }}>
+              <article key={s.id}>
                 <header>
                   <h3>
-                    <i /> {LINE_NAME[s.line]} line
+                    {linesOf(s.stations, s.classes).map((l) => (
+                      <span key={l} style={{ ['--line' as string]: `var(--${l})` }}>
+                        <i /> {LINE_NAME[l]}
+                      </span>
+                    ))}
+                    {linesOf(s.stations, s.classes).length > 1 ? 'lines' : 'line'}
                   </h3>
                   <time dateTime={s.at}>
                     {s.sample && <em>Sample</em>}

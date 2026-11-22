@@ -57,6 +57,7 @@ import site.hammerlimbo.unhinged.core.TodayView
 import site.hammerlimbo.unhinged.core.byDay
 import site.hammerlimbo.unhinged.core.dayLabel
 import site.hammerlimbo.unhinged.core.isBodyweight
+import site.hammerlimbo.unhinged.core.linesOf
 import site.hammerlimbo.unhinged.core.todayView
 import java.time.Instant
 import java.time.LocalDate
@@ -157,9 +158,17 @@ fun HistoryScreen(
 private fun SessionCard(s: Session, zone: ZoneId, notes: List<BodyNote>, onDeleteNote: ((BodyNote) -> Unit)?, onEdit: () -> Unit, onDelete: () -> Unit) {
     Column(Modifier.fillMaxWidth().card().padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 0.dp)) {
         Row(Modifier.padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.width(18.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(s.line.ink))
-            HSpace(8.dp)
-            Label("${s.line.label} line", Modifier.weight(1f), bright = true)
+            // Every line the session touches, each with its own colour.
+            val lines = linesOf(s.stations, s.classes)
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                for (l in lines) {
+                    Box(Modifier.width(18.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(l.ink))
+                    HSpace(8.dp)
+                    Label(l.label, bright = true)
+                    HSpace(8.dp)
+                }
+                Label(if (lines.size > 1) "lines" else "line", bright = true)
+            }
             if (s.sample) {
                 Label("Sample", Modifier.dashedBorder(Ink.porcelain3, 4.dp).padding(horizontal = 6.dp, vertical = 1.dp))
                 HSpace(8.dp)
@@ -289,12 +298,16 @@ fun TodayScreen(
             when (view) {
                 is TodayView.Plan -> {
                     val s = view.suggestion
-                    val ink = s.line.ink
+                    // Each station is drawn on its own line: lifts on Strength, an activity on the line it rides.
+                    val firstLine = if (s.lifts.isNotEmpty()) Line.STRENGTH else s.activities.firstOrNull()?.line ?: s.line
+                    val ink = firstLine.ink
+                    val tailInk = (s.activities.lastOrNull()?.line ?: firstLine).ink
+                    val lines = (if (s.lifts.isEmpty()) emptyList() else listOf(Line.STRENGTH)) + s.activities.map { it.line }.distinct().filter { it != Line.STRENGTH || s.lifts.isEmpty() }
                     val marks = remember(s, niggles) { marksFor(s, niggles) }
-                    Dials(sessions, s.line, today, zone)
+                    Dials(sessions, firstLine, today, zone)
                     RouteRow(ink, Stop.ORIGIN) {
                         Column(Modifier.padding(bottom = 12.dp).fillMaxWidth().card().padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 12.dp)) {
-                            Label("${if (view.tomorrow) "Tomorrow" else "Today"} on the ${s.line.label} line")
+                            Label("${if (view.tomorrow) "Tomorrow" else "Today"} on the ${lines.joinToString(" and ") { it.label }} ${if (lines.size > 1) "lines" else "line"}")
                             VSpace(3.dp)
                             BasicText(s.why, style = Type.bodyBright.copy(lineHeight = Type.words.lineHeight))
                         }
@@ -315,7 +328,7 @@ fun TodayScreen(
                         }
                     }
                     s.lifts.forEachIndexed { i, l ->
-                        RouteRow(ink, Stop.PLANNED, ticks = l.sets, dimTicks = true) {
+                        RouteRow(Line.STRENGTH.ink, Stop.PLANNED, ticks = l.sets, dimTicks = true) {
                             SlideIn(delayMs = i * 50) {
                                 Column(Modifier.padding(bottom = 18.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -340,7 +353,7 @@ fun TodayScreen(
                         }
                     }
                     s.activities.forEachIndexed { i, a ->
-                        RouteRow(ink, Stop.CLASS) {
+                        RouteRow(a.line.ink, Stop.CLASS) {
                             SlideIn(delayMs = (s.lifts.size + i) * 50) {
                                 Column(Modifier.padding(bottom = 18.dp).heightIn(min = 56.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -356,7 +369,7 @@ fun TodayScreen(
                             }
                         }
                     }
-                    RouteRow(ink, Stop.PASS) {
+                    RouteRow(tailInk, Stop.PASS) {
                         val sets = s.lifts.sumOf { it.sets }
                         val parts = listOfNotNull(
                             if (s.lifts.isNotEmpty()) "${s.lifts.size} ${if (s.lifts.size == 1) "lift" else "lifts"}, $sets sets" else null,

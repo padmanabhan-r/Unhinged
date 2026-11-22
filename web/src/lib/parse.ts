@@ -219,6 +219,16 @@ export function readShorthand(text: string, lastWeight: LastWeight = () => null)
  * another line clearly outweighs them (more than three minutes for every set). With no lifts it is the
  * line with the most minutes.
  */
+/**
+ * Every line a session touches, in the order they appear: Strength when it has lifts, then the line of each
+ * activity. A lift is always drawn on the Strength line and an activity on its own, whatever else is in the session.
+ */
+export function linesOf(stations: Station[], classes: ClassBlock[] = []): Line[] {
+  const out: Line[] = stations.length ? ['strength'] : []
+  for (const c of classes) if (!out.includes(c.line)) out.push(c.line)
+  return out
+}
+
 export function sessionLine(stations: Station[], classes: ClassBlock[] = []): Line {
   const minutes = new Map<Line, number>()
   for (const c of classes) minutes.set(c.line, (minutes.get(c.line) ?? 0) + c.minutes)

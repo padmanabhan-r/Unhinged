@@ -4,7 +4,8 @@ import { isBodyweight } from '../lib/lifts'
 import type { BodyNote, Plan, Report, Session, Suggestion } from '../lib/model'
 import { PlanImport } from './PlanImport'
 import { ReportButton } from './ReportButton'
-import { todayView } from '../lib/today'
+import { linesOf } from '../lib/parse'
+import { todayView, toStation } from '../lib/today'
 import { dayLabel } from '../lib/week'
 import { Dials } from './Dials'
 import { ArrowIcon, LockIcon, Rail } from './Log'
@@ -110,17 +111,22 @@ export function Today({
 
   const s = view.suggestion
   const sets = s.lifts.reduce((n, l) => n + l.sets, 0)
+  // Each station is drawn on its own line: lifts on Strength, an activity on the line it rides.
+  const acts = s.activities ?? []
+  const first = s.lifts.length ? 'strength' : (acts[0]?.line ?? s.line)
+  const last = acts.length ? acts[acts.length - 1].line : first
+  const ink = (l: string) => ({ ['--line' as string]: `var(--${l})` })
   const marks = marksFor(s, niggles)
   return (
     <>
-      <main className="page log today" style={{ ['--line' as string]: `var(--${s.line})` }}>
-        <Dials sessions={sessions} active={s.line} />
+      <main className="page log today" style={ink(first)}>
+        <Dials sessions={sessions} active={first} />
 
         <div className="row">
           <Rail kind="origin" />
           <div className="words plan">
             <small>
-              {view.when === 'today' ? 'Today' : 'Tomorrow'} on the {LINE_NAME[s.line]} line
+              {view.when === 'today' ? 'Today' : 'Tomorrow'} on the {linesOf(s.lifts.map(toStation), acts.map((a) => ({ ...a, source: '' }))).map((l) => LINE_NAME[l]).join(' and ')} {s.lifts.length && acts.some((a) => a.line !== 'strength') ? 'lines' : 'line'}
             </small>
             <p className="plain">{s.why}</p>
           </div>
@@ -150,7 +156,7 @@ export function Today({
         </div>
 
         {s.lifts.map((l, i) => (
-          <div className="row stn" key={i}>
+          <div className="row stn" key={i} style={ink('strength')}>
             <Rail kind="planned" ticks={l.sets} />
             <div className="stnbody" style={{ animationDelay: `${i * 50}ms` }}>
               <div className="r1">
@@ -181,7 +187,7 @@ export function Today({
         ))}
 
         {(s.activities ?? []).map((a, i) => (
-          <div className="row stn klass" key={'a' + i}>
+          <div className="row stn klass" key={'a' + i} style={ink(a.line)}>
             <Rail kind="class" />
             <div className="stnbody" style={{ animationDelay: `${(s.lifts.length + i) * 50}ms` }}>
               <div className="r1">
@@ -199,6 +205,7 @@ export function Today({
           </div>
         ))}
 
+        <div style={{ display: 'contents', ...ink(last) }}>
         {(s.adjusted ?? []).some((a) => a.to === null) && (
           <div className="row tight">
             <Rail kind="pass" />
@@ -225,6 +232,7 @@ export function Today({
           <p className="tally">
             {[s.lifts.length ? `${s.lifts.length} ${s.lifts.length === 1 ? 'lift' : 'lifts'}, ${sets} sets` : '', (s.activities ?? []).length ? `${(s.activities ?? []).map((a) => a.name).join(', ')}` : ''].filter(Boolean).join(' and ')}
           </p>
+        </div>
         </div>
       </main>
 

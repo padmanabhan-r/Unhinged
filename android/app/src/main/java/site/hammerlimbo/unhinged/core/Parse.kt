@@ -206,6 +206,13 @@ fun readShorthand(text: String, lastWeight: LastWeight = { null }): List<Station
     readLine(text, lastWeight).filterIsInstance<Read.Lift>().map { it.station }
 
 /**
+ * Every line a session touches, in the order they appear: Strength when it has lifts, then the line of each
+ * activity. A lift is always drawn on the Strength line and an activity on its own, whatever else is in the session.
+ */
+fun linesOf(stations: List<Station>, classes: List<ClassBlock> = emptyList()): List<Line> =
+    (if (stations.isEmpty()) emptyList() else listOf(Line.STRENGTH)) + classes.map { it.line }.distinct().filter { it != Line.STRENGTH || stations.isEmpty() }
+
+/**
  * The line a session rides on. A session with lifts is a Strength session, unless the time spent on
  * another line clearly outweighs them (more than three minutes for every set). With no lifts it is the
  * line with the most minutes.
