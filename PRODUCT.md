@@ -36,7 +36,7 @@ Other trackers assume a programme and make you fill in their form. Unhinged take
 shorthand, and gives you the structure afterwards. The reading of your words happens on your phone: instant,
 free, private, and working with no signal. Only the larger planning job goes to the cloud.
 
-Working tagline (not final): "No plan. No forms. Just say what you lifted."
+Tagline: "No plan. Still counts."
 
 ## Operating Context
 
