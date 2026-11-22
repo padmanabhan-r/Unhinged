@@ -3,6 +3,7 @@ import { findLift, LIFT_NAMES } from './lifts'
 import type { ClassBlock, Station } from './model'
 import { scrubForCloud } from './notes'
 import type { Read } from './parse'
+import { DEFAULTS } from './settings'
 
 // The model reads the parts of a line the rules could not: other word orders, typos, spoken numbers,
 // a different weight on each set, pounds. Its answer is checked and tidied here in code; nothing it says
@@ -45,17 +46,12 @@ export const READING_SCHEMA = {
   required: ['items'],
 } as const
 
-/** The instruction sent with each part. Short, because the on-device model is small. */
-export function readingPrompt(text: string): string {
-  return [
-    'Read this gym log entry into JSON. Use only what is written; never invent a number.',
-    'A lift: kind "lift", its usual name, sets, reps (or seconds for a timed hold), weight and unit ("kg", "lb", or "none" for bodyweight; null when no weight is given).',
-    'When sets differ, write one item per distinct set, each with sets 1, in order. "60x8" means 60 kg for 8 reps.',
-    'A run, a game or a class: kind "activity", its name and minutes.',
-    'Numbers may be words ("four sets of eight at sixty"). "20s" means 20 kg dumbbells.',
-    `Lift names to use when they fit: ${LIFT_NAMES.join(', ')}.`,
-    `Entry: ${text}`,
-  ].join('\n')
+/**
+ * The prompt sent with each part: the instructions (short, because the on-device model is small; they can be
+ * changed from Remote Config), then the app's own lift names, then the entry.
+ */
+export function readingPrompt(text: string, instructions: string = DEFAULTS.readingInstructions): string {
+  return [instructions, `Lift names to use when they fit: ${LIFT_NAMES.join(', ')}.`, `Entry: ${text}`].join('\n')
 }
 
 const LB = 0.45359237

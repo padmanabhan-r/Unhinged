@@ -15,13 +15,12 @@ import kotlin.math.roundToInt
 // a different weight on each set, pounds. Its answer is checked and tidied here in code; nothing it says
 // is used until it fits this shape. Kept in step with web/src/lib/modelReader.ts.
 
-/** The instruction sent with each part. The same words as the web app. */
-fun readingPrompt(text: String): String = listOf(
-    "Read this gym log entry into JSON. Use only what is written; never invent a number.",
-    "A lift: kind \"lift\", its usual name, sets, reps (or seconds for a timed hold), weight and unit (\"kg\", \"lb\", or \"none\" for bodyweight; null when no weight is given).",
-    "When sets differ, write one item per distinct set, each with sets 1, in order. \"60x8\" means 60 kg for 8 reps.",
-    "A run, a game or a class: kind \"activity\", its name and minutes.",
-    "Numbers may be words (\"four sets of eight at sixty\"). \"20s\" means 20 kg dumbbells.",
+/**
+ * The prompt sent with each part: the instructions (the same words as the web app; they can be changed from
+ * Remote Config), then the app's own lift names, the shape of the answer, and the entry.
+ */
+fun readingPrompt(text: String, instructions: String = DEFAULT_SETTINGS.readingInstructions): String = listOf(
+    instructions,
     "Lift names to use when they fit: ${LIFT_NAMES.joinToString(", ")}.",
     "Answer with JSON only, in this shape: {\"items\":[{\"kind\":\"lift\",\"name\":\"\",\"sets\":0,\"reps\":0,\"seconds\":null,\"weight\":0,\"unit\":\"kg\",\"minutes\":null}]}",
     "Entry: $text",

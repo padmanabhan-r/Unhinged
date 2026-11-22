@@ -11,6 +11,8 @@ class UnhingedApp : Application() {
     override fun onCreate() {
         super.onCreate()
         startAppCheck()
+        // The model name, the instructions and where each feature runs first, from Firebase Remote Config.
+        site.hammerlimbo.unhinged.ai.RemoteSettings.start(this, BuildConfig.DEBUG)
     }
 
     /**

@@ -7,9 +7,12 @@ import '@fontsource/sofia-sans-condensed/700.css'
 import './index.css'
 import App from './App'
 import { startAppCheck } from './lib/firebase'
+import { startSettings } from './lib/remoteSettings'
 
 // Before anything can reach Firebase AI Logic. Does nothing when no Firebase config was provided.
 startAppCheck()
+// The model name, the instructions and where each feature runs first, from Firebase Remote Config.
+startSettings()
 
 // For checking App Check by hand in development: await __appCheck() in the console.
 if (import.meta.env.DEV) {

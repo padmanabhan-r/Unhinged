@@ -26,7 +26,7 @@
 <body>
 <main>
   <h1>Unhinged: privacy</h1>
-  <p class="date">Last updated 21 November 2026 (performance timings added)</p>
+  <p class="date">Last updated 22 November 2026 (settings fetched from Firebase added)</p>
 
   <p>Unhinged is a workout tracker made by HammerLimbo. This page says what the app keeps, where it goes, and who
   can see it. It applies to the Android app and to the web app at unhinged-log.web.app.</p>
@@ -68,6 +68,10 @@
       receives a random installation ID (not linked to your name or account), the app version, device and operating
       system type, and country derived from the network. No workout content is included. Google keeps this
       performance data for a limited period.</li>
+    <li><strong>Settings.</strong> The app fetches its settings (which cloud model to use, and the instructions the
+      model is given) from Firebase Remote Config, so they can be corrected without an update. With that request
+      Google receives the same random installation ID, the app version, language and country. No workout content is
+      included.</li>
   </ul>
   <p>The app uses the Gemini API's free tier. Under Google's terms for that tier, prompts and answers may be used to
   improve Google's products and may be read by human reviewers. This is one reason anything about your body is never

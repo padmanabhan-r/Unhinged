@@ -11,6 +11,7 @@ import java.time.LocalDate
 // each phone gets a daily share of cloud calls. Answers from the on-device model are free and not counted.
 // Kept in step with web/src/lib/budget.ts.
 
+/** A phone's daily share of cloud calls unless Remote Config says otherwise. */
 const val CLOUD_CALLS_PER_DAY = 40
 const val CACHE_SIZE = 300
 private const val BUDGET_KEY = "cloudBudget.v1"
@@ -24,9 +25,9 @@ private val json = Json { ignoreUnknownKeys = true }
 class CloudBudget(private val store: TextStore) {
     private fun spent(): Spent? = runCatching { store.read(BUDGET_KEY)?.let { json.decodeFromString(Spent.serializer(), it) } }.getOrNull()
 
-    fun callsLeft(today: LocalDate = LocalDate.now()): Int {
-        val s = spent() ?: return CLOUD_CALLS_PER_DAY
-        return if (s.day == today.toString()) maxOf(0, CLOUD_CALLS_PER_DAY - s.used) else CLOUD_CALLS_PER_DAY
+    fun callsLeft(today: LocalDate = LocalDate.now(), perDay: Int = CLOUD_CALLS_PER_DAY): Int {
+        val s = spent() ?: return perDay
+        return if (s.day == today.toString()) maxOf(0, perDay - s.used) else perDay
     }
 
     fun spend(today: LocalDate = LocalDate.now()) {

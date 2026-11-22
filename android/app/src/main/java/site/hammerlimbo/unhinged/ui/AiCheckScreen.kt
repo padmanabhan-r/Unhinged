@@ -32,10 +32,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import site.hammerlimbo.unhinged.ai.Answer
-import site.hammerlimbo.unhinged.ai.CLOUD_MODEL
 import site.hammerlimbo.unhinged.ai.DeviceStatus
 import site.hammerlimbo.unhinged.ai.ReadingModel
 import site.hammerlimbo.unhinged.ai.Served
+import site.hammerlimbo.unhinged.core.AppSettings
+import site.hammerlimbo.unhinged.core.Mode
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 private const val LINE = "bench 4x8 @60"
 private const val PROMPT = "A gym-goer typed \"$LINE\". In one short sentence, say what they did."
@@ -47,6 +52,27 @@ private fun statusLabel(s: DeviceStatus?): String = when (s) {
     DeviceStatus.DOWNLOADING -> "Downloading"
     DeviceStatus.UNAVAILABLE -> "This phone cannot run it"
     DeviceStatus.NO_FIREBASE -> "Not set up in this build"
+}
+
+private fun first(m: Mode): String = when (m) {
+    Mode.PREFER_ON_DEVICE -> "On this phone first"
+    Mode.ONLY_ON_DEVICE -> "On this phone only"
+    Mode.PREFER_IN_CLOUD -> "In the cloud first"
+    Mode.ONLY_IN_CLOUD -> "In the cloud only"
+}
+
+private fun clock(ms: Long): String =
+    DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()))
+
+/** The settings in use, redrawn when Remote Config changes them. */
+@Composable
+private fun rememberSettingsVersion(): Int {
+    var version by remember { mutableStateOf(0) }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        val stop = AppSettings.listen { version++ }
+        onDispose { stop() }
+    }
+    return version
 }
 
 /**
@@ -63,6 +89,8 @@ fun AiCheckScreen(model: ReadingModel, onClose: () -> Unit, modifier: Modifier =
     var answer by remember { mutableStateOf<Answer?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    val settingsVersion = rememberSettingsVersion()
+    val settings = remember(settingsVersion) { AppSettings.current }
 
     LaunchedEffect(Unit) {
         status = model.status()
@@ -83,7 +111,16 @@ fun AiCheckScreen(model: ReadingModel, onClose: () -> Unit, modifier: Modifier =
         Column(Modifier.padding(vertical = 16.dp).fillMaxWidth().card()) {
             InfoRow("On this phone", statusLabel(status) + (deviceName?.let { "\n$it" } ?: ""))
             Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.rule))
-            InfoRow("In the cloud", if (status == DeviceStatus.NO_FIREBASE) "Not set up in this build" else CLOUD_MODEL)
+            InfoRow("In the cloud", if (status == DeviceStatus.NO_FIREBASE) "Not set up in this build" else settings.cloudModel)
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.rule))
+            InfoRow("Your words are read", first(settings.readingMode))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.rule))
+            InfoRow("Tomorrow is written", first(settings.planMode))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.rule))
+            InfoRow(
+                "These settings",
+                if (AppSettings.remote) "From Firebase Remote Config" + (AppSettings.fetchedAt?.let { ", fetched ${clock(it)}" } ?: "") else "Built in",
+            )
         }
 
         bytes?.let { b ->

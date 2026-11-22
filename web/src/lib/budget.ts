@@ -8,7 +8,7 @@ export interface KV {
   setItem(key: string, value: string): void
 }
 
-/** Cloud calls one device may make in a day: a heavy day of logging is about twenty. */
+/** Cloud calls one device may make in a day: a heavy day of logging is about twenty. Remote Config can change it. */
 export const CLOUD_CALLS_PER_DAY = 40
 const BUDGET_KEY = 'unhinged.cloudBudget.v1'
 const CACHE_KEY = 'unhinged.readCache.v1'
@@ -35,9 +35,9 @@ function save(kv: KV, key: string, value: unknown): void {
 }
 
 /** Cloud calls left today on this device. */
-export function cloudCallsLeft(kv: KV, now = new Date()): number {
+export function cloudCallsLeft(kv: KV, now = new Date(), perDay = CLOUD_CALLS_PER_DAY): number {
   const b = load(kv, BUDGET_KEY, { day: '', used: 0 })
-  return b.day === dayOf(now) ? Math.max(0, CLOUD_CALLS_PER_DAY - b.used) : CLOUD_CALLS_PER_DAY
+  return b.day === dayOf(now) ? Math.max(0, perDay - b.used) : perDay
 }
 
 /** Counts one cloud call against today's share. */

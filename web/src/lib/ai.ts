@@ -13,13 +13,17 @@ import { recordModelCall } from './perf'
 import { DailyShareUsed, cacheReading, cachedReading, cloudCallsLeft, spendCloudCall } from './budget'
 import { fromModel, modelInput, parseModelText, READING_SCHEMA, readingPrompt } from './modelReader'
 import type { Session, Suggestion } from './model'
+import { DEFAULTS, readingTag, settings } from './settings'
 import { digest, PLAN_SCHEMA, planPrompt, toSuggestion, tomorrowOf } from './tomorrow'
 import type { Read } from './parse'
 
 // Every model call in the app goes through Firebase AI Logic. Nothing calls a model API directly.
 
-/** The cloud model used when the device cannot answer. Free tier, small and fast. */
-export const CLOUD_MODEL = 'gemini-3.5-flash-lite'
+/**
+ * The cloud model used when the device cannot answer, unless Remote Config names another. Free tier, small
+ * and fast.
+ */
+export const CLOUD_MODEL = DEFAULTS.cloudModel
 
 /** Which path answered. Shown on every result. */
 export type Served = 'on-device' | 'cloud'
@@ -50,21 +54,31 @@ export async function deviceStatus(): Promise<DeviceStatus> {
   }
 }
 
-let hybrid: GenerativeModel | undefined
+// A model keeps its configuration for life, so there is one per configuration: when Remote Config changes the
+// cloud model or where a feature runs first, the next call builds a new one.
+const models = new Map<string, GenerativeModel>()
 
-/** One model for short reading jobs: on the device when it can, in the cloud when it cannot. */
-export function readingModel(): GenerativeModel | undefined {
-  if (hybrid) return hybrid
+function modelFor(key: string, build: (cloudModel: string) => Parameters<typeof getGenerativeModel>[1]): GenerativeModel | undefined {
+  const cloudModel = settings().cloudModel
+  const id = `${key}|${cloudModel}`
+  const existing = models.get(id)
+  if (existing) return existing
   const app = firebaseApp()
   if (!app) return undefined
   startAppCheck()
   const ai = getAI(app, { backend: new GoogleAIBackend() })
-  hybrid = getGenerativeModel(ai, {
+  const m = getGenerativeModel(ai, build(cloudModel))
+  models.set(id, m)
+  return m
+}
+
+/** One model for short reading jobs: on the device when it can, in the cloud when it cannot. */
+export function readingModel(): GenerativeModel | undefined {
+  return modelFor('ask', (model) => ({
     mode: InferenceMode.PREFER_ON_DEVICE,
-    inCloudParams: { model: CLOUD_MODEL, generationConfig: { maxOutputTokens: 200 } },
+    inCloudParams: { model, generationConfig: { maxOutputTokens: 200 } },
     onDeviceParams: { createOptions: EXPECT },
-  })
-  return hybrid
+  }))
 }
 
 /**
@@ -98,29 +112,23 @@ export async function ask(prompt: string): Promise<Answer> {
   }
 }
 
-const readers = new Map<InferenceMode, GenerativeModel>()
+/** Where shorthand is read first: on the device unless Remote Config says otherwise. */
+export const readingMode = (): InferenceMode => settings().readingMode as InferenceMode
 
 /**
  * The model that reads workouts, answering in JSON that fits READING_SCHEMA on both paths.
- * PREFER_ON_DEVICE in the app; the other modes are for measuring each path on its own.
+ * PREFER_ON_DEVICE in the app unless Remote Config says otherwise; a mode can be passed to measure one path
+ * on its own.
  */
-export function workoutReader(mode: InferenceMode = InferenceMode.PREFER_ON_DEVICE): GenerativeModel | undefined {
-  const existing = readers.get(mode)
-  if (existing) return existing
-  const app = firebaseApp()
-  if (!app) return undefined
-  startAppCheck()
-  const ai = getAI(app, { backend: new GoogleAIBackend() })
-  const m = getGenerativeModel(ai, {
+export function workoutReader(mode: InferenceMode = readingMode()): GenerativeModel | undefined {
+  return modelFor(`read|${mode}`, (model) => ({
     mode,
     inCloudParams: {
-      model: CLOUD_MODEL,
+      model,
       generationConfig: { maxOutputTokens: 400, responseMimeType: 'application/json', responseJsonSchema: READING_SCHEMA as unknown as Record<string, unknown> },
     },
     onDeviceParams: { createOptions: EXPECT, promptOptions: { responseConstraint: READING_SCHEMA } },
-  })
-  readers.set(mode, m)
-  return m
+  }))
 }
 
 export interface ModelReading {
@@ -137,29 +145,37 @@ export async function readWithModel(
   workout: string,
   source: string,
   learned: Learned = {},
-  mode: InferenceMode = InferenceMode.PREFER_ON_DEVICE,
+  mode: InferenceMode = readingMode(),
 ): Promise<ModelReading> {
-  const m = workoutReader(mode)
-  if (!m) throw new Error('Firebase is not configured')
+  const now = settings()
+  if (!firebaseApp()) throw new Error('Firebase is not configured')
   const input = modelInput(workout)
-  // A line already read is not sent again.
+  // A line already read is not sent again. The tag changes with the instructions and the model, so a
+  // reading made under old instructions is not reused.
   const kv = typeof localStorage === 'undefined' ? null : localStorage
-  const cached = kv ? cachedReading(kv, input) : null
+  const cacheAs = `${readingTag(now)} ${input}`
+  const cached = kv ? cachedReading(kv, cacheAs) : null
   if (cached) {
     recordModelCall('model_read', 'cache', Date.now(), 1)
     return { read: fromModel(cached.json, source, learned), served: cached.served, ms: 0 }
   }
-  // With no model on this device the call goes to the cloud, so it needs a share of today's allowance.
-  if (kv && cloudCallsLeft(kv) === 0 && (await deviceStatus()) !== 'available') {
-    const e = new DailyShareUsed()
-    noteCloudResult(e)
-    throw e
+  // A cloud call needs a share of today's allowance. With the share spent, a device that has the model reads
+  // on the device only; one that does not cannot read this line today.
+  if (kv && cloudCallsLeft(kv, new Date(), now.cloudCallsPerDay) === 0) {
+    if ((await deviceStatus()) !== 'available') {
+      const e = new DailyShareUsed()
+      noteCloudResult(e)
+      throw e
+    }
+    mode = InferenceMode.ONLY_ON_DEVICE
   }
+  const m = workoutReader(mode)
+  if (!m) throw new Error('Firebase is not configured')
   const t0 = performance.now()
   const started = Date.now()
   let result
   try {
-    result = await m.generateContent(readingPrompt(input))
+    result = await m.generateContent(readingPrompt(input, now.readingInstructions))
   } catch (e) {
     noteCloudResult(e)
     throw e
@@ -173,7 +189,7 @@ export async function readWithModel(
   }
   const json = parseModelText(result.response.text())
   const read = fromModel(json, source, learned)
-  if (kv && read?.length) cacheReading(kv, input, { json, served })
+  if (kv && read?.length) cacheReading(kv, cacheAs, { json, served })
   return { read, served, ms }
 }
 
@@ -191,27 +207,20 @@ export function warmReader(): void {
   })
 }
 
-let planner: GenerativeModel | undefined
-
 /**
  * The model that writes tomorrow's session: the cloud first, since it needs more reasoning than the device
- * model offers; on the device only when offline.
+ * model offers; on the device only when offline. Remote Config can change where it runs first.
  */
 function plannerModel(): GenerativeModel | undefined {
-  if (planner) return planner
-  const app = firebaseApp()
-  if (!app) return undefined
-  startAppCheck()
-  const ai = getAI(app, { backend: new GoogleAIBackend() })
-  planner = getGenerativeModel(ai, {
-    mode: InferenceMode.PREFER_IN_CLOUD,
+  const mode = settings().planMode as InferenceMode
+  return modelFor(`plan|${mode}`, (model) => ({
+    mode,
     inCloudParams: {
-      model: CLOUD_MODEL,
+      model,
       generationConfig: { maxOutputTokens: 600, responseMimeType: 'application/json', responseJsonSchema: PLAN_SCHEMA as unknown as Record<string, unknown> },
     },
     onDeviceParams: { createOptions: EXPECT, promptOptions: { responseConstraint: PLAN_SCHEMA } },
-  })
-  return planner
+  }))
 }
 
 /** Writes tomorrow's session from the last four weeks. Returns null when the answer does not fit. */
@@ -220,7 +229,7 @@ export async function planTomorrow(sessions: Session[], now = new Date()): Promi
   if (!m) throw new Error('Firebase is not configured')
   const own = sessions.filter((s) => !s.sample)
   const kv = typeof localStorage === 'undefined' ? null : localStorage
-  if (kv && cloudCallsLeft(kv, now) === 0) {
+  if (kv && cloudCallsLeft(kv, now, settings().cloudCallsPerDay) === 0) {
     const e = new DailyShareUsed()
     noteCloudResult(e)
     throw e
@@ -228,7 +237,7 @@ export async function planTomorrow(sessions: Session[], now = new Date()): Promi
   let result
   const started = Date.now()
   try {
-    result = await m.generateContent(planPrompt(digest(own.length ? own : sessions, now)))
+    result = await m.generateContent(planPrompt(digest(own.length ? own : sessions, now), settings().planInstructions))
   } catch (e) {
     noteCloudResult(e)
     throw e

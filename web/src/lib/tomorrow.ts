@@ -1,6 +1,7 @@
 import { findClass } from './classes'
 import { findLift, MUSCLES, type Group, type Line } from './lifts'
 import type { PlannedLift, Session, Suggestion } from './model'
+import { DEFAULTS } from './settings'
 import { lastWeightFrom, dayKey } from './week'
 
 // Tomorrow's session. The facts about the last four weeks are counted here in code; the model only chooses
@@ -95,16 +96,17 @@ export const PLAN_SCHEMA = {
   required: ['line', 'why', 'lifts', 'activities'],
 } as const
 
-/** The facts the planner sees, in plain lines. No names, no body notes, no dates: only counts. */
-export function planPrompt(d: Digest): string {
+/**
+ * The facts the planner sees, in plain lines, after its instructions (which can be changed from Remote
+ * Config). No names, no body notes, no dates: only counts.
+ */
+export function planPrompt(d: Digest, instructions: string = DEFAULTS.planInstructions): string {
   const group = (g: Group) => `${g}: ${d.groups[g].sets7} sets this week, ${d.groups[g].sets28} in 4 weeks, last ${d.groups[g].since === null ? 'never' : d.groups[g].since + ' days ago'}`
   const line = (l: Line) => `${l}: ${d.lines[l].days} days in 4 weeks, last ${d.lines[l].since === null ? 'never' : d.lines[l].since + ' days ago'}`
   const lifts = d.lifts.slice(0, 20).map((l) => `${l.name} (${l.group ?? 'other'}) ${l.lastReps ?? ''} reps, ${l.since} days ago`)
   const acts = d.activities.map((a) => `${a.name} (${a.line}) ${a.times} times, ${a.minutes} min`)
   return [
-    'You suggest tomorrow\'s session for someone with no fixed programme who lifts, runs, plays sport and takes classes as the week allows.',
-    'Choose from what they already do. Favour what has rested longest; do not repeat what they did yesterday. Keep it to 3 to 6 lifts, or one activity, or both if short.',
-    'For each lift give sets and reps (or seconds for a hold), not weights. "why" is one plain sentence about the reason, under 25 words, with no medical or injury advice.',
+    instructions,
     `Active ${d.activeDays} of the last 28 days; last session ${d.daysSinceAny === null ? 'never' : d.daysSinceAny + ' days ago'}.`,
     'Lines: ' + (['strength', 'cardio', 'sport', 'mobility'] as Line[]).map(line).join('; '),
     'Strength by part of the body: ' + GROUPS.map(group).join('; '),

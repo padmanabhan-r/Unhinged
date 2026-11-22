@@ -1,0 +1,46 @@
+{
+  "parameters": {
+    "cloud_model": {
+      "defaultValue": {
+        "value": "gemini-3.5-flash-lite"
+      },
+      "description": "The cloud model used when the device cannot answer. Must be a Gemini model on the free tier.",
+      "valueType": "STRING"
+    },
+    "reading_mode": {
+      "defaultValue": {
+        "value": "prefer_on_device"
+      },
+      "description": "Where shorthand is read first: prefer_on_device, only_on_device, prefer_in_cloud or only_in_cloud.",
+      "valueType": "STRING"
+    },
+    "plan_mode": {
+      "defaultValue": {
+        "value": "prefer_in_cloud"
+      },
+      "description": "Where tomorrow's session is written first: prefer_on_device, only_on_device, prefer_in_cloud or only_in_cloud.",
+      "valueType": "STRING"
+    },
+    "reading_instructions": {
+      "defaultValue": {
+        "value": "Read this gym log entry into JSON. Use only what is written; never invent a number.\nA lift: kind \"lift\", its usual name, sets, reps (or seconds for a timed hold), weight and unit (\"kg\", \"lb\", or \"none\" for bodyweight; null when no weight is given).\nWhen sets differ, write one item per distinct set, each with sets 1, in order. \"60x8\" means 60 kg for 8 reps.\nA run, a game or a class: kind \"activity\", its name and minutes.\nNumbers may be words (\"four sets of eight at sixty\"). \"20s\" means 20 kg dumbbells."
+      },
+      "description": "The instruction sent to the model before the lift names and the line to read. 20 to 2000 characters.",
+      "valueType": "STRING"
+    },
+    "plan_instructions": {
+      "defaultValue": {
+        "value": "You suggest tomorrow's session for someone with no fixed programme who lifts, runs, plays sport and takes classes as the week allows.\nChoose from what they already do. Favour what has rested longest; do not repeat what they did yesterday. Keep it to 3 to 6 lifts, or one activity, or both if short.\nFor each lift give sets and reps (or seconds for a hold), not weights. \"why\" is one plain sentence about the reason, under 25 words, with no medical or injury advice."
+      },
+      "description": "The instruction sent to the model before the counts for tomorrow's session. 20 to 2000 characters.",
+      "valueType": "STRING"
+    },
+    "cloud_calls_per_day": {
+      "defaultValue": {
+        "value": "40"
+      },
+      "description": "Cloud calls one device may make in a day, 0 to 500. The project's free tier is 500 a day for everyone together.",
+      "valueType": "NUMBER"
+    }
+  }
+}

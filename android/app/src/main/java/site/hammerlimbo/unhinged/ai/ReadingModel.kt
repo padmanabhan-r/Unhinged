@@ -14,11 +14,23 @@ import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.type.PublicPreviewAPI
 import com.google.firebase.ai.type.generationConfig
+import site.hammerlimbo.unhinged.core.AppSettings
+import site.hammerlimbo.unhinged.core.DEFAULT_SETTINGS
+import site.hammerlimbo.unhinged.core.Mode
+import site.hammerlimbo.unhinged.core.readingTag
 
 // Every model call in the app goes through Firebase AI Logic. Nothing calls a model API directly.
 
-/** The cloud model used when the device cannot answer. Free tier, small and fast. */
-const val CLOUD_MODEL = "gemini-3.5-flash-lite"
+/** The cloud model used when the device cannot answer, unless Remote Config names another. Free tier, small and fast. */
+val CLOUD_MODEL = DEFAULT_SETTINGS.cloudModel
+
+@OptIn(PublicPreviewAPI::class)
+private fun Mode.inference(): InferenceMode = when (this) {
+    Mode.PREFER_ON_DEVICE -> InferenceMode.PREFER_ON_DEVICE
+    Mode.ONLY_ON_DEVICE -> InferenceMode.ONLY_ON_DEVICE
+    Mode.PREFER_IN_CLOUD -> InferenceMode.PREFER_IN_CLOUD
+    Mode.ONLY_IN_CLOUD -> InferenceMode.ONLY_IN_CLOUD
+}
 
 /** Which path answered. Shown on every result. */
 enum class Served { ON_DEVICE, CLOUD }
@@ -60,18 +72,27 @@ class ReadingModel(
         stopTrace(t, served)
     }
 
-    /** The model that reads workouts, asked to answer in JSON. */
+    // A model keeps its configuration for life, so there is one per configuration: when Remote Config changes
+    // the cloud model or where a feature runs first, the next call builds a new one.
+    private val models = java.util.concurrent.ConcurrentHashMap<String, GenerativeModel>()
+
+    private fun modelFor(key: String, build: (cloudModel: String) -> GenerativeModel): GenerativeModel? {
+        if (FirebaseApp.getApps(context).isEmpty()) return null
+        val cloudModel = AppSettings.current.cloudModel
+        return models.getOrPut("$key|$cloudModel") { build(cloudModel) }
+    }
+
+    /** The model that reads workouts, asked to answer in JSON: on the phone first unless Remote Config says otherwise. */
     @OptIn(PublicPreviewAPI::class)
-    private val reader: GenerativeModel? by lazy {
-        if (FirebaseApp.getApps(context).isEmpty()) return@lazy null
+    private fun reader(mode: Mode): GenerativeModel? = modelFor("read|${mode.key}") { cloudModel ->
         Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
-            modelName = CLOUD_MODEL,
+            modelName = cloudModel,
             generationConfig = generationConfig {
                 maxOutputTokens = 400
                 responseMimeType = "application/json"
             },
             onDeviceConfig = OnDeviceConfig(
-                mode = InferenceMode.PREFER_ON_DEVICE,
+                mode = mode.inference(),
                 maxOutputTokens = 256,
                 modelOption = if (preview) OnDeviceModelOption.PREVIEW else OnDeviceModelOption.STABLE,
             ),
@@ -84,23 +105,32 @@ class ReadingModel(
      */
     @OptIn(PublicPreviewAPI::class)
     suspend fun read(workout: String, source: String, learned: site.hammerlimbo.unhinged.core.Learned = emptyMap()): ModelReading {
-        val m = reader ?: error("Firebase is not configured in this build")
+        if (!available) error("Firebase is not configured in this build")
+        val now = AppSettings.current
         val input = site.hammerlimbo.unhinged.core.modelInput(workout)
-        // A line already read is not sent again.
-        budget.cached(input)?.let { c ->
+        // A line already read is not sent again. The tag changes with the instructions and the model, so a
+        // reading made under old instructions is not reused.
+        val cacheAs = "${readingTag(now)} $input"
+        budget.cached(cacheAs)?.let { c ->
             traced("model_read", "cache") {}
             return ModelReading(site.hammerlimbo.unhinged.core.fromModel(c.json, source, learned), if (c.onDevice) Served.ON_DEVICE else Served.CLOUD, 0)
         }
-        // With no model on the phone the call goes to the cloud, so it needs a share of today's allowance.
-        if (budget.callsLeft() == 0 && status() != DeviceStatus.AVAILABLE) {
-            val e = site.hammerlimbo.unhinged.core.DailyShareUsed()
-            site.hammerlimbo.unhinged.ui.CloudHealth.note(site.hammerlimbo.unhinged.core.cloudProblemOf(e))
-            throw e
+        // A cloud call needs a share of today's allowance. With the share spent, a phone that has the model
+        // reads on the phone only; one that does not cannot read this line today.
+        var mode = now.readingMode
+        if (budget.callsLeft(perDay = now.cloudCallsPerDay) == 0) {
+            if (status() != DeviceStatus.AVAILABLE) {
+                val e = site.hammerlimbo.unhinged.core.DailyShareUsed()
+                site.hammerlimbo.unhinged.ui.CloudHealth.note(site.hammerlimbo.unhinged.core.cloudProblemOf(e))
+                throw e
+            }
+            mode = Mode.ONLY_ON_DEVICE
         }
+        val m = reader(mode) ?: error("Firebase is not configured in this build")
         val t0 = SystemClock.elapsedRealtime()
         val trace = startTrace("model_read")
         val r = try {
-            m.generateContent(site.hammerlimbo.unhinged.core.readingPrompt(input))
+            m.generateContent(site.hammerlimbo.unhinged.core.readingPrompt(input, now.readingInstructions))
         } catch (e: Exception) {
             site.hammerlimbo.unhinged.ui.CloudHealth.note(site.hammerlimbo.unhinged.core.cloudProblemOf(e))
             throw e
@@ -114,37 +144,40 @@ class ReadingModel(
         }
         val json = site.hammerlimbo.unhinged.core.parseModelText(r.text.orEmpty())
         val read = site.hammerlimbo.unhinged.core.fromModel(json, source, learned)
-        if (json != null && !read.isNullOrEmpty()) budget.remember(input, json, served == Served.ON_DEVICE)
+        if (json != null && !read.isNullOrEmpty()) budget.remember(cacheAs, json, served == Served.ON_DEVICE)
         return ModelReading(read, served, ms)
     }
 
-    /** The model that writes tomorrow's session: the cloud first; on the phone only when offline. */
+    /**
+     * The model that writes tomorrow's session: the cloud first; on the phone only when offline. Remote Config
+     * can change where it runs first.
+     */
     @OptIn(PublicPreviewAPI::class)
-    private val planner: GenerativeModel? by lazy {
-        if (FirebaseApp.getApps(context).isEmpty()) return@lazy null
+    private fun planner(mode: Mode): GenerativeModel? = modelFor("plan|${mode.key}") { cloudModel ->
         Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
-            modelName = CLOUD_MODEL,
+            modelName = cloudModel,
             generationConfig = generationConfig {
                 maxOutputTokens = 600
                 responseMimeType = "application/json"
             },
-            onDeviceConfig = OnDeviceConfig(mode = InferenceMode.PREFER_IN_CLOUD, maxOutputTokens = 256),
+            onDeviceConfig = OnDeviceConfig(mode = mode.inference(), maxOutputTokens = 256),
         )
     }
 
     /** Writes tomorrow's session from the last four weeks, or null when the answer does not fit. */
     @OptIn(PublicPreviewAPI::class)
     suspend fun planTomorrow(sessions: List<site.hammerlimbo.unhinged.core.Session>, today: java.time.LocalDate, zone: java.time.ZoneId): site.hammerlimbo.unhinged.core.Suggestion? {
-        val m = planner ?: error("Firebase is not configured in this build")
+        val now = AppSettings.current
+        val m = planner(now.planMode) ?: error("Firebase is not configured in this build")
         val own = sessions.filter { !it.sample }
-        if (budget.callsLeft(today) == 0) {
+        if (budget.callsLeft(today, now.cloudCallsPerDay) == 0) {
             val e = site.hammerlimbo.unhinged.core.DailyShareUsed()
             site.hammerlimbo.unhinged.ui.CloudHealth.note(site.hammerlimbo.unhinged.core.cloudProblemOf(e))
             throw e
         }
         val trace = startTrace("model_plan")
         val r = try {
-            m.generateContent(site.hammerlimbo.unhinged.core.planPrompt(site.hammerlimbo.unhinged.core.digest(own.ifEmpty { sessions }, today, zone)))
+            m.generateContent(site.hammerlimbo.unhinged.core.planPrompt(site.hammerlimbo.unhinged.core.digest(own.ifEmpty { sessions }, today, zone), now.planInstructions))
         } catch (e: Exception) {
             site.hammerlimbo.unhinged.ui.CloudHealth.note(site.hammerlimbo.unhinged.core.cloudProblemOf(e))
             throw e
@@ -160,10 +193,9 @@ class ReadingModel(
     val available: Boolean get() = FirebaseApp.getApps(context).isNotEmpty()
 
     @OptIn(PublicPreviewAPI::class)
-    private val model: GenerativeModel? by lazy {
-        if (FirebaseApp.getApps(context).isEmpty()) return@lazy null
+    private val model: GenerativeModel? get() = modelFor("ask") { cloudModel ->
         Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
-            modelName = CLOUD_MODEL,
+            modelName = cloudModel,
             generationConfig = generationConfig { maxOutputTokens = 200 },
             onDeviceConfig = OnDeviceConfig(
                 mode = InferenceMode.PREFER_ON_DEVICE,

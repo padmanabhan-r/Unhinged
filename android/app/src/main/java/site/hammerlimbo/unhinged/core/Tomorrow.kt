@@ -82,11 +82,12 @@ private fun ago(d: Int?) = if (d == null) "never" else "$d days ago"
 private val Line.key get() = name.lowercase()
 private val Group.key get() = name.lowercase()
 
-/** The facts the planner sees, in plain lines. No names, no body notes, no dates: only counts. Same words as the web. */
-fun planPrompt(d: Digest): String = listOf(
-    "You suggest tomorrow's session for someone with no fixed programme who lifts, runs, plays sport and takes classes as the week allows.",
-    "Choose from what they already do. Favour what has rested longest; do not repeat what they did yesterday. Keep it to 3 to 6 lifts, or one activity, or both if short.",
-    "For each lift give sets and reps (or seconds for a hold), not weights. \"why\" is one plain sentence about the reason, under 25 words, with no medical or injury advice.",
+/**
+ * The facts the planner sees, in plain lines, after its instructions (the same words as the web; they can be
+ * changed from Remote Config). No names, no body notes, no dates: only counts.
+ */
+fun planPrompt(d: Digest, instructions: String = DEFAULT_SETTINGS.planInstructions): String = listOf(
+    instructions,
     "Active ${d.activeDays} of the last 28 days; last session ${d.daysSinceAny?.let { "$it days ago" } ?: "never"}.",
     "Lines: " + Line.entries.joinToString("; ") { "${it.key}: ${d.lines.getValue(it).days} days in 4 weeks, last ${ago(d.lines.getValue(it).since)}" },
     "Strength by part of the body: " + Group.entries.joinToString("; ") { val g = d.groups.getValue(it); "${it.key}: ${g.sets7} sets this week, ${g.sets28} in 4 weeks, last ${ago(g.since)}" },

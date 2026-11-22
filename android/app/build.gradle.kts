@@ -102,6 +102,7 @@ dependencies {
     implementation(libs.firebase.appcheck.playintegrity)
     implementation(libs.firebase.ai)
     implementation(libs.firebase.perf)
+    implementation(libs.firebase.config)
     // On-device inference through Firebase AI Logic. Not in the Firebase BoM, so it carries its own version.
     implementation(libs.firebase.ai.ondevice)
     // The debug provider is in every build type but only installed when APP_CHECK_DEBUG is true.

@@ -1,0 +1,125 @@
+import { useSyncExternalStore } from 'react'
+
+// What can be changed from the Firebase console without a new build: the cloud model, the instructions given
+// to the model, where each feature runs first, and each device's daily share of cloud calls. The values arrive
+// through Firebase Remote Config (remoteSettings.ts) and are checked here; anything that does not fit is ignored
+// and the built-in value is used instead. Body notes are not in here on purpose: they are read on the device
+// only, and no setting can change that.
+
+/** Where a feature runs first. The same words Firebase AI Logic uses for its inference modes. */
+export type Mode = 'prefer_on_device' | 'only_on_device' | 'prefer_in_cloud' | 'only_in_cloud'
+
+export const MODES: Mode[] = ['prefer_on_device', 'only_on_device', 'prefer_in_cloud', 'only_in_cloud']
+
+export interface Settings {
+  /** The cloud model used when the device cannot answer. */
+  cloudModel: string
+  /** Where shorthand is read first. */
+  readingMode: Mode
+  /** Where tomorrow's session is written first. */
+  planMode: Mode
+  /** The instruction sent before the lift names and the line to read. */
+  readingInstructions: string
+  /** The instruction sent before the counts for tomorrow's session. */
+  planInstructions: string
+  /** Cloud calls one device may make in a day. */
+  cloudCallsPerDay: number
+}
+
+/** The built-in values, used until Remote Config answers and whenever one of its values does not fit. */
+export const DEFAULTS: Settings = {
+  cloudModel: 'gemini-3.5-flash-lite',
+  readingMode: 'prefer_on_device',
+  planMode: 'prefer_in_cloud',
+  readingInstructions: [
+    'Read this gym log entry into JSON. Use only what is written; never invent a number.',
+    'A lift: kind "lift", its usual name, sets, reps (or seconds for a timed hold), weight and unit ("kg", "lb", or "none" for bodyweight; null when no weight is given).',
+    'When sets differ, write one item per distinct set, each with sets 1, in order. "60x8" means 60 kg for 8 reps.',
+    'A run, a game or a class: kind "activity", its name and minutes.',
+    'Numbers may be words ("four sets of eight at sixty"). "20s" means 20 kg dumbbells.',
+  ].join('\n'),
+  planInstructions: [
+    "You suggest tomorrow's session for someone with no fixed programme who lifts, runs, plays sport and takes classes as the week allows.",
+    'Choose from what they already do. Favour what has rested longest; do not repeat what they did yesterday. Keep it to 3 to 6 lifts, or one activity, or both if short.',
+    'For each lift give sets and reps (or seconds for a hold), not weights. "why" is one plain sentence about the reason, under 25 words, with no medical or injury advice.',
+  ].join('\n'),
+  cloudCallsPerDay: 40,
+}
+
+/** The Remote Config key for each setting. The same keys are used on Android. */
+export const KEYS: Record<keyof Settings, string> = {
+  cloudModel: 'cloud_model',
+  readingMode: 'reading_mode',
+  planMode: 'plan_mode',
+  readingInstructions: 'reading_instructions',
+  planInstructions: 'plan_instructions',
+  cloudCallsPerDay: 'cloud_calls_per_day',
+}
+
+/** The settings as Remote Config holds them: every value a string. */
+export function toRaw(s: Settings): Record<string, string> {
+  return Object.fromEntries((Object.keys(KEYS) as Array<keyof Settings>).map((k) => [KEYS[k], String(s[k])]))
+}
+
+const mode = (v: string | undefined, fallback: Mode): Mode => (MODES.includes(v?.trim() as Mode) ? (v!.trim() as Mode) : fallback)
+
+const words = (v: string | undefined, fallback: string): string => {
+  const t = v?.trim() ?? ''
+  return t.length >= 20 && t.length <= 2000 ? t : fallback
+}
+
+/** Checks each value from Remote Config; one that does not fit falls back to the built-in value. */
+export function settingsFrom(raw: Record<string, string | undefined>): Settings {
+  const model = raw[KEYS.cloudModel]?.trim() ?? ''
+  const calls = Number(raw[KEYS.cloudCallsPerDay])
+  return {
+    cloudModel: /^gemini-[a-z0-9.-]{2,48}$/.test(model) ? model : DEFAULTS.cloudModel,
+    readingMode: mode(raw[KEYS.readingMode], DEFAULTS.readingMode),
+    planMode: mode(raw[KEYS.planMode], DEFAULTS.planMode),
+    readingInstructions: words(raw[KEYS.readingInstructions], DEFAULTS.readingInstructions),
+    planInstructions: words(raw[KEYS.planInstructions], DEFAULTS.planInstructions),
+    cloudCallsPerDay: raw[KEYS.cloudCallsPerDay]?.trim() && Number.isInteger(calls) && calls >= 0 && calls <= 500 ? calls : DEFAULTS.cloudCallsPerDay,
+  }
+}
+
+/** A short tag that changes when the reading instructions or the model change, so old cached readings are not reused. */
+export function readingTag(s: Settings): string {
+  let h = 5381
+  for (const ch of `${s.cloudModel}\n${s.readingInstructions}`) h = ((h << 5) + h + ch.charCodeAt(0)) | 0
+  return (h >>> 0).toString(36)
+}
+
+export interface SettingsInfo {
+  settings: Settings
+  /** Whether the values in use came from Remote Config, and when they were last fetched. */
+  remote: boolean
+  fetchedAt: number | null
+}
+
+let info: SettingsInfo = { settings: DEFAULTS, remote: false, fetchedAt: null }
+const listeners = new Set<() => void>()
+
+/** The settings in use right now. */
+export const settings = (): Settings => info.settings
+
+/** Puts values from Remote Config into use, after checking them. */
+export function applySettings(raw: Record<string, string | undefined>, remote: boolean, fetchedAt: number | null): void {
+  info = { settings: settingsFrom(raw), remote, fetchedAt }
+  listeners.forEach((f) => f())
+}
+
+/** Back to the built-in values. For tests. */
+export function resetSettings(): void {
+  info = { settings: DEFAULTS, remote: false, fetchedAt: null }
+  listeners.forEach((f) => f())
+}
+
+const subscribe = (f: () => void) => {
+  listeners.add(f)
+  return () => void listeners.delete(f)
+}
+
+/** The settings in use and where they came from, for the screen that shows where reading happens. */
+export function useSettingsInfo(): SettingsInfo {
+  return useSyncExternalStore(subscribe, () => info)
+}

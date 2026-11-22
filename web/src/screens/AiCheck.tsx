@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { ask, CLOUD_MODEL, deviceStatus, prepareDevice, type Answer, type DeviceStatus } from '../lib/ai'
+import { ask, deviceStatus, prepareDevice, type Answer, type DeviceStatus } from '../lib/ai'
 import { firebaseConfigured } from '../lib/firebase'
+import { useSettingsInfo, type Mode } from '../lib/settings'
 
 const LINE = 'bench 4x8 @60'
 const PROMPT = `A gym-goer typed "${LINE}". In one short sentence, say what they did.`
@@ -13,6 +14,15 @@ const STATUS: Record<DeviceStatus, string> = {
   unsupported: 'Not in this browser',
 }
 
+const FIRST: Record<Mode, string> = {
+  prefer_on_device: 'On this device first',
+  only_on_device: 'On this device only',
+  prefer_in_cloud: 'In the cloud first',
+  only_in_cloud: 'In the cloud only',
+}
+
+const clock = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+
 /**
  * Where the reading happens, and a one-tap check. Shows whether this browser can read on the device,
  * starts the one-time model download when the person asks for it, and runs one prompt through
@@ -24,6 +34,7 @@ export function AiCheck({ onClose }: { onClose: () => void }) {
   const [answer, setAnswer] = useState<Answer | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const { settings, remote, fetchedAt } = useSettingsInfo()
 
   useEffect(() => {
     void deviceStatus().then(setStatus)
@@ -79,7 +90,19 @@ export function AiCheck({ onClose }: { onClose: () => void }) {
         </div>
         <div>
           <dt>In the cloud</dt>
-          <dd>{firebaseConfigured ? CLOUD_MODEL : 'Not set up in this build'}</dd>
+          <dd>{firebaseConfigured ? settings.cloudModel : 'Not set up in this build'}</dd>
+        </div>
+        <div>
+          <dt>Your words are read</dt>
+          <dd>{FIRST[settings.readingMode]}</dd>
+        </div>
+        <div>
+          <dt>Tomorrow is written</dt>
+          <dd>{FIRST[settings.planMode]}</dd>
+        </div>
+        <div>
+          <dt>These settings</dt>
+          <dd>{remote ? `From Firebase Remote Config${fetchedAt ? `, fetched ${clock(fetchedAt)}` : ''}` : 'Built in'}</dd>
         </div>
       </dl>
 
