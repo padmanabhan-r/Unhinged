@@ -9,8 +9,8 @@ android
 
 Native Android in Kotlin with Jetpack Compose (primary; published on Google Play). A companion web app for
 desktop Chrome on the Firebase JavaScript SDK. All AI inference goes through Firebase AI Logic hybrid inference:
-an on-device model where available, cloud Gemini otherwise. Firebase App Check, Authentication, Firestore and
-Remote Config. No cross-platform framework. Web framework: delegated, not chosen yet.
+an on-device model where available, cloud Gemini otherwise. Firebase App Check, Authentication (optional sign-in
+with Google), Firestore and Remote Config. No cross-platform framework. The web app is React and TypeScript on Vite.
 
 ## Users
 
@@ -33,8 +33,10 @@ evening suggestion is something you actually follow.
 ## Positioning
 
 Other trackers assume a programme and make you fill in their form. Unhinged takes whatever you did, in your own
-shorthand, and gives you the structure afterwards. The reading of your words happens on your phone: instant,
-free, private, and working with no signal. Only the larger planning job goes to the cloud.
+shorthand, and gives you the structure afterwards. Your words are read on the device where it can: instant, free,
+private, and working with no signal; the cloud reads them where it cannot. The larger planning job goes to the
+cloud. Every number behind the week (your usual, the push and pull balance, a lift's best and its estimated one-rep
+max) is counted in code and opens into detail.
 
 Tagline: "No plan. Still counts."
 
@@ -42,16 +44,20 @@ Tagline: "No plan. Still counts."
 
 - The core loop: type or say it, watch the sets build live, check the confirm sheet, save.
 - Guesses are flagged, never hidden. Nothing is saved without a glance.
-- Every AI response says whether it ran on the device or in the cloud.
+- Where each answer was made is plumbing a person logging a workout does not need, so it is hidden; one switch
+  under Settings, Developer details, labels every answer with it, for a demo or a judge.
 - Tomorrow's session is prepared while online in the evening and kept on the phone, so the gym session works
   offline.
 - Numbers (sets per muscle, days since a muscle was trained, best lifts) are computed in code, not by the model.
-- A first launch offers "Try with sample data": clearly labelled, removable in one tap.
+- The first open is a short tour, ending with the offer to sign in. An empty Home offers two ways in, lines to tap,
+  and eight weeks of sample data: clearly labelled, removable in one tap.
+- Signing in with Google is offered, never required. Signed in, the log syncs both ways between the phone and the
+  web; notes about the body never leave the device they were written on.
 - The on-device model may need a one-time download; the app says so and shows progress.
 
 ## Capabilities and Constraints
 
-In the first version (to Google Play review by 25 Nov 2026):
+Shipped (0.3.0; live on Google Play since 23 Nov 2026, and on the web):
 
 - Typed logging with live parsing; the confirm sheet; save.
 - Voice input: tap the mic, say it, tap again (or hold and let go); the words land in the box for checking.
@@ -60,7 +66,11 @@ In the first version (to Google Play review by 25 Nov 2026):
   next session, and the week on the four lines: sets per muscle per week, days since each muscle was trained,
   minutes of cardio, sport and mobility, best lifts.
 - Plan, with tomorrow's suggested session: edit it, type your own, import a plan, or have it written.
+- A page for every line, opened from its dial (your usual, the parts of the body or each activity, push against
+  pull, eight weeks of bars), and for every lift (best set, estimated one-rep max, the top set over time, every
+  session against the time before). New bests are marked.
 - History.
+- Optional sign-in with Google, two-way sync, sign out, and account deletion.
 - Plan import from a photo or PDF (cloud only).
 - Anything timed (a run, a game of badminton, a Pilates class) logged as a block of time with no sets.
 - Four lines hold everything that is logged: Strength (sets), Cardio, Sport and Mobility (minutes). Push, pull,
@@ -75,7 +85,7 @@ Constraints:
 - Body notes and injuries are read on the device only and never sent to the cloud.
 - Free. No paywall, no ads.
 - It must remain useful when the on-device model is missing (cloud fallback) and when the cloud is unavailable
-  or over quota (on-device only), and it must say which state it is in.
+  or over quota (on-device only), and it must say so when that limits what works.
 - No third-party logos or trademarks anywhere in the interface.
 
 ## Brand Commitments
@@ -87,8 +97,9 @@ Constraints:
 
 ## Evidence on Hand
 
-- No screenshots, testimonials, usage numbers or measurements exist yet. Do not invent any.
-- Two real users will log in the app from the first working build; their sessions are the only real data.
+- Real runs and timings are measured and logged as they happen (the README's Real runs table). There are no
+  testimonials or usage numbers. Do not invent any.
+- Two real users log in the app; their sessions are the only real data.
 - Sample data shown in the app is labelled as sample data.
 
 ## Product Principles
@@ -98,7 +109,7 @@ Constraints:
 1. Your words first. The raw text is kept beside what it was read as.
 2. Structure afterwards, never demanded up front.
 3. Show the guess. An uncertain reading is flagged and fixed with a tap.
-4. The phone does the reading; the cloud does the planning. Always say which one answered.
+4. The device reads where it can; the cloud plans. Where an answer was made is one switch away.
 5. It works in the gym with no signal.
 
 ## Accessibility & Inclusion

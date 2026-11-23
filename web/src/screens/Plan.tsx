@@ -16,7 +16,7 @@ const fmtWhen = (d: Date) =>
 
 const SERVED: Record<Suggestion['servedBy'], string> = {
   cloud: 'Written in the cloud',
-  'on-device': 'Written on this phone',
+  'on-device': 'Written on this device',
   sample: 'Sample session',
   you: 'Set by you',
 }

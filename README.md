@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/banner.jpg" width="100%" alt="Unhinged, The Workout Tracker. No plan. Still counts. Two phone screens: a typed session drawn as a route under four dials, with the bench press and lateral raise on the red Strength line and badminton on the amber Sport line, and the week drawn as four lines." />
+<img src="assets/banner.jpg" width="100%" alt="Unhinged, The Workout Tracker. No plan. Still counts. Two phone screens: Home with four dials, your usual under each and the week drawn as seven stations, and the Log screen where bench 5x5 at 65 kg is read as Bench press marked New best on the red Strength line." />
 
 # Unhinged - The Workout Tracker
 
@@ -54,19 +54,15 @@
 </div>
 
 Unhinged is a workout tracker for people who train however the day allows. Some days you lift, some days it is
-a run, a game of badminton or a Pilates class, and no week looks like the last. Other trackers assume a programme
-and hand you a form. Here you say what you did in your own words, and it comes back sorted onto four lines and
-counted, for you to check before anything is saved.
+a run, a game of badminton or a Pilates class, and no week looks like the last. You say what you did in your own
+words; it comes back sorted onto four lines and counted, for you to check before anything is saved. Every number
+behind your week then opens into detail: your usual, push against pull, a lift's best and its estimated one-rep max.
 
-It is being built for [#BuildHybridAI 2026](https://firebasehybridaihackathon.devpost.com/), where apps run
-generative AI on the device and fall back to the cloud through the Firebase AI Logic SDK. This repository holds the
-web app and the Android app as they stand today. Every line goes through Firebase AI Logic and comes back in one fixed
-schema, on the device where it can and in the cloud where it cannot; plain code reads clean shorthand instantly while
-it does, and stands in when no model can be asked. What you say about your
-body is read on the device only and never leaves it. Tomorrow's session, a spoken line and a photographed plan are
-read in the cloud. Where each answer was made is plumbing a person logging a workout does not need, so it is
-hidden; one switch under Settings, Developer details, labels every answer with it, for a demo or a judge. Signing in
-with Google is offered, never required, and keeps one log in step between the phone and the web.
+Built for [#BuildHybridAI 2026](https://firebasehybridaihackathon.devpost.com/). Every line is read through Firebase
+AI Logic, on the device where it can (Gemini Nano in Chrome and on Android) and in the cloud where it cannot, and
+comes back in one fixed schema. Notes about your body are read on the device only and never leave it. Tomorrow's
+session, a spoken line and a photographed plan are worked out in the cloud. Signing in with Google is optional, and
+keeps one log in step between the phone and the web.
 
 ## The problem
 
