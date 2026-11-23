@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -118,15 +120,18 @@ fun LogScreen(
     val scope = rememberCoroutineScope()
     val status = rememberReaderState(reading)
 
-    // The whole line goes to the model once typing pauses, in whatever words it was typed or said: on this phone
-    // when it has a model, in the cloud when it does not. Its answer, in one fixed shape, replaces what the rules
-    // read straight away. A line already read is not asked again.
+    // The whole line goes to the model once it is finished, in whatever words it was typed or said: on this phone
+    // when it has a model, in the cloud when it does not. Finished means Done, the keyboard closed, the mic's words
+    // written in, or typing stopped for a while. Until then the rules show what they can read as it is typed, and
+    // the model's answer, in one fixed shape, replaces that. A line already read is not asked again.
     val input = state.input
-    LaunchedEffect(input, reading, status.modelCanRead) {
+    val keyboardUp = keyboardUp()
+    LaunchedEffect(keyboardUp) { if (!keyboardUp) state.finished = true }
+    LaunchedEffect(input, reading, status.modelCanRead, state.finished) {
         if (reading == null || !reading.available || !status.modelCanRead || input.isBlank()) return@LaunchedEffect
         val had = state.line?.takeIf { it.input == input }?.state
         if (had is ModelState.Done || had == ModelState.Pending) return@LaunchedEffect
-        delay(MODEL_PAUSE_MS)
+        if (!state.finished) delay(MODEL_PAUSE_MS)
         val words = state.words.trim()
         state.line = LineRead(input, ModelState.Pending)
         // Not tied to this effect: the answer is kept even if the screen recomposes, and dropped if the words moved on.
@@ -668,7 +673,7 @@ private fun ClassEditor(c: ClassBlock, onPatch: ((ClassEdit) -> ClassEdit) -> Un
 /* ----------------------------------------------------------------- dock */
 
 @Composable
-fun WordsField(value: String, placeholder: String, onChange: (String) -> Unit) {
+fun WordsField(value: String, placeholder: String, onDone: () -> Unit = {}, onChange: (String) -> Unit) {
     val keyboard = LocalSoftwareKeyboardController.current
     BasicTextField(
         value, onChange,
@@ -676,7 +681,7 @@ fun WordsField(value: String, placeholder: String, onChange: (String) -> Unit) {
         textStyle = Type.field, cursorBrush = SolidColor(Ink.strength),
         // A workout is one line: the keyboard's Done closes it, leaving the route and the save button in view.
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { keyboard?.hide() }),
+        keyboardActions = KeyboardActions(onDone = { keyboard?.hide(); onDone() }),
         decorationBox = { inner ->
             Box(Modifier.padding(16.dp), contentAlignment = Alignment.CenterStart) {
                 if (value.isEmpty()) BasicText(placeholder, style = Type.field.copy(color = Ink.porcelain2))
@@ -686,11 +691,19 @@ fun WordsField(value: String, placeholder: String, onChange: (String) -> Unit) {
     )
 }
 
+/** Whether the on-screen keyboard is showing. Closing it finishes the line being typed. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun keyboardUp(): Boolean = WindowInsets.isImeVisible
+
 /** A hairline along the top edge, separating the dock and the navigation from the screen. */
 fun Modifier.topRule(): Modifier = this.drawBehind { drawRect(Ink.rule, size = Size(size.width, 1.dp.toPx())) }
 
-/** How long typing must pause before the line is sent to the model. */
-private const val MODEL_PAUSE_MS = 900L
+/**
+ * How long typing must pause before an unfinished line is sent to the model. Long enough that a pause mid-sentence
+ * does not send half a line; a line finished with Done, by closing the keyboard or by the mic goes at once.
+ */
+private const val MODEL_PAUSE_MS = 2000L
 
 /** Which path read a station the rules could not: shown on the station itself. */
 @Composable

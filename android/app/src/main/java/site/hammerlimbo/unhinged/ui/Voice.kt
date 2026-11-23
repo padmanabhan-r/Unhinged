@@ -105,6 +105,7 @@ fun VoiceEntry(
             else {
                 state.words = listOf(state.words.trim(), heard.text).filter { it.isNotEmpty() }.joinToString(", ")
                 state.spoken = true
+                state.finished = true
                 state.saved = null
                 state.savedNote = false
             }
@@ -150,8 +151,9 @@ fun VoiceEntry(
         }
         Row(verticalAlignment = Alignment.Bottom) {
             Box(Modifier.weight(1f)) {
-                WordsField(state.words, placeholder) {
+                WordsField(state.words, placeholder, onDone = { state.finished = true }) {
                     state.words = it
+                    state.finished = false
                     state.saved = null
                     state.savedNote = false
                     if (it.isBlank()) state.spoken = false

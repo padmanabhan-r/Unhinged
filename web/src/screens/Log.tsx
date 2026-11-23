@@ -60,8 +60,11 @@ type ModelState =
 /** The model's answer and the text it was given, so an answer for words since changed is not shown. */
 type LineRead = { input: string; answer: ModelState }
 
-/** How long typing must pause before the line is sent to the model. */
-const MODEL_PAUSE_MS = 900
+/**
+ * How long typing must pause before an unfinished line is sent to the model. Long enough that a pause mid-sentence
+ * does not send half a line; a line finished with Enter, by leaving the field or by the mic goes at once.
+ */
+const MODEL_PAUSE_MS = 2000
 /** A press on the mic shorter than this is a tap: it keeps listening until it is tapped again. */
 const HOLD_MS = 400
 
@@ -119,6 +122,8 @@ export function Log({
   const lastWeight = useMemo(() => lastWeightFrom(sessions), [sessions])
   const parts = useMemo(() => readParts(words, lastWeight, learned), [words, lastWeight, learned])
   const [lineRead, setLineRead] = useState<LineRead | null>(null)
+  // True once the words are finished: Enter, leaving the field, or the mic's words written in. Typing clears it.
+  const [finished, setFinished] = useState(false)
   const status = useReaderStatus()
   // With no way to read a messy line right now (offline with no device model, or the cloud refused), it waits.
   const modelCanRead = !['offline-rules', 'quota-rules', 'blocked', 'rules'].includes(status.state)
@@ -126,9 +131,10 @@ export function Log({
   const input = useMemo(() => modelInput(words.trim()), [words])
   const answer = lineRead?.input === input ? lineRead.answer : undefined
 
-  // The whole line goes to the model once typing pauses, in whatever words it was typed or said: on the device
-  // when it has a model, in the cloud when it does not. Its answer, in one fixed shape, replaces what the rules
-  // read straight away. A line already read is not asked again.
+  // The whole line goes to the model once it is finished, in whatever words it was typed or said: on the device
+  // when it has a model, in the cloud when it does not. Finished means Enter, leaving the field, the mic's words
+  // written in, or typing stopped for a while. Until then the rules show what they can read as it is typed, and
+  // the model's answer, in one fixed shape, replaces that. A line already read is not asked again.
   useEffect(() => {
     if (!firebaseConfigured || !modelCanRead || !input) return
     if (answer && answer.state !== 'failed') return
@@ -139,10 +145,10 @@ export function Log({
       readWithModel(said, said, learned, undefined, lastWeight)
         .then((r) => settle({ state: 'done', read: r.read ?? [], served: r.served, intent: r.intent, untimed: r.untimed }))
         .catch((e) => settle({ state: 'failed', why: cloudProblemOf(e) }))
-    }, MODEL_PAUSE_MS)
+    }, finished ? 0 : MODEL_PAUSE_MS)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [input, learned, lastWeight, modelCanRead])
+  }, [input, learned, lastWeight, modelCanRead, finished])
 
   // The reading: the model's for the whole line once it has answered with something to log; until then, or when
   // it cannot be asked, what the rules read straight away.
@@ -259,6 +265,7 @@ export function Log({
       else {
         setWords((w) => [w.trim(), heard.text].filter(Boolean).join(', '))
         setSpoken(true)
+        setFinished(true)
         setSaved(null)
         setSavedNote(false)
       }
@@ -590,16 +597,25 @@ export function Log({
             placeholder={revise || plan ? 'Add to this session' : 'Say what you did'}
             aria-label="Say what you did"
             autoFocus
+            enterKeyHint="done"
             onPointerDown={warmReader}
             onKeyDownCapture={warmReader}
             onChange={(e) => {
               setWords(e.target.value)
+              setFinished(false)
               setSaved(null)
               setSavedNote(false)
               if (!e.target.value.trim()) setSpoken(false)
             }}
+            onBlur={() => setFinished(true)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) save()
+              if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+              if (e.metaKey || e.ctrlKey) save()
+              // A workout is one line: Enter finishes it, so it is read now.
+              else if (!e.shiftKey) {
+                e.preventDefault()
+                setFinished(true)
+              }
             }}
           />
           {firebaseConfigured && (

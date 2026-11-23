@@ -18,7 +18,7 @@
 - **Firebase AI Logic features used:** hybrid inference in three modes (PREFER_ON_DEVICE for reading shorthand, ONLY_ON_DEVICE for notes about the body, PREFER_IN_CLOUD for tomorrow's session), cloud-only calls with audio, image and PDF input, JSON schema output, App Check enforcement
 - **On-device and cloud models:** Chrome's built-in model on the web (on our Mac, with the built-in AI flag the event's FAQ names turned on, Chrome's files name it `gemma4-2b-it`; `v3Nano` is also present) and the phone's AICore model on Android; `gemini-3.5-flash-lite` in the cloud (free tier)
 - **Started:** 2026-11-18T09:49:15+05:30
-- **Last updated:** 2026-11-23T09:20:00+05:30
+- **Last updated:** 2026-11-23T11:55:00+05:30
 
 ## Log
 
@@ -626,3 +626,21 @@ Nothing was being logged from the Play build: App Check, and a reader that ignor
 - **Not yet seen on a phone:** 0.2.5 is on the internal testing track; 0.2.6 adds the two fixes above.
 - **Tests:** `npm test` ran, 153 passed. `./gradlew :app:testDebugUnitTest` ran, 132 passed (19 skipped).
 - **Hosted URL:** https://unhinged-log.web.app, redeployed with the whole-line reader.
+
+### 2026-11-23 - notes (27)
+The Play build reads in the cloud; a line is read when it is finished, not at every pause.
+
+- **App Check, the real fix.** At 10:43 the App Check API still showed every Play Integrity exchange from the
+  phone refused (9 of 9 between 09:43 and 10:43), while the Play Integrity API showed all 25 token decodes in two
+  days succeeding, so the link between Play and the Firebase project worked and App Check was rejecting the verdict.
+  Play's App signing page lists three SHA-256 fingerprints for the quantum-ready key: the classical key, a
+  post-quantum key and the previous key. Only two were registered. With the post-quantum key's added, 0.2.6
+  installed from Google Play on the OnePlus 11R (no on-device model) read "bench 4x8@60, then 20 min on the bike"
+  as Bench press 4 × 8 at 60 kg and Cycling 20 min, both marked "Read in the cloud".
+- **When a line is read.** First feedback from the phone: the route filled in while typing was still going on.
+  The rules still show clean shorthand instantly, but the model now reads the line only once it is finished: the
+  keyboard's Done (Enter on the web), the keyboard closed or the field left, the mic's words written in, or two
+  seconds without typing (was 0.9 s). A pause mid-sentence no longer sends half a line or spends a cloud read.
+  Checked in a separate headless Chrome against the cloud model: half a line and a 1.5 s pause sent nothing; the
+  full line left alone was sent 2.0 s after the last keystroke; Enter sent the next line at once.
+- **Tests:** `npm test` ran, 153 passed. `./gradlew :app:testDebugUnitTest` ran, 132 passed (19 skipped).

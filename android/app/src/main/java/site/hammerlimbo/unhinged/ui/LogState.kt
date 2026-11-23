@@ -73,6 +73,11 @@ class LogState(
     var savedNote by mutableStateOf(false)
     /** True when some of the words were spoken and written down in the cloud. */
     var spoken by mutableStateOf(false)
+    /**
+     * True once the words are finished: the keyboard's Done, the keyboard closed, or the mic's words written in.
+     * The line is then read at once, not after a pause. Typing makes it false again.
+     */
+    var finished by mutableStateOf(false)
     private val edits = mutableStateMapOf<String, Edit>()
     private val classEdits = mutableStateMapOf<String, ClassEdit>()
     private val added = mutableStateListOf<Pair<String, Boolean>>() // key, isClass

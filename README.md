@@ -81,7 +81,8 @@ a notes app that cannot add anything up.
    mixes a bench press, a game of badminton and a run changes colour along the route. A planned session, a random
    workout and a random game all end up in the same place.
 4. **The whole line goes to a model, and comes back structured.** "did chest and triceps for an hour", "four sets of
-   eight on bench at sixty, then 20 min on the bike": once typing pauses, the line goes through Firebase AI Logic (on
+   eight on bench at sixty, then 20 min on the bike": once the line is finished (Done or Enter, the keyboard closed,
+   the mic stopped, or two seconds without typing), it goes through Firebase AI Logic (on
    the device where it can run, in the cloud where it cannot) and comes back in one fixed schema: what the line is for
    (logging, a note, a question) and each lift or activity with its sets, reps, weight or minutes. Each station says
    where it was read. The rules show clean shorthand instantly meanwhile, and a line with nothing to log says why.
