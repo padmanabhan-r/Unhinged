@@ -13,11 +13,32 @@ class StorageTest {
     private fun session(id: String, words: String = "bench 4x8 @60") =
         Session(id, "2026-11-20T10:00:00.000Z", words, Line.STRENGTH, readShorthand("bench 4x8 @60"))
 
+    private val now = java.time.Instant.parse("2026-11-23T09:00:00Z")
+
     @Test
     fun savesASessionAndLoadsItAgainFromTheSamePlace() {
         val store = MemoryTextStore()
-        localStorage(store).sessions.put(session("a"))
-        assertEquals(listOf(session("a")), localStorage(store).sessions.items.value)
+        localStorage(store) { now }.sessions.put(session("a"))
+        assertEquals(listOf(session("a").copy(changedAt = now.toString())), localStorage(store).sessions.items.value)
+    }
+
+    @Test
+    fun stampsEachChangeMadeHereButNotWhatASyncBrings() {
+        val storage = localStorage(MemoryTextStore()) { now }
+        storage.sessions.put(session("a"))
+        storage.suggestions.put(Suggestion("s", "2026-11-24", "2026-11-23T08:00:00Z", ServedBy.YOU, Line.STRENGTH, emptyList(), "Set by you."))
+        storage.plans.put(Plan("p", "2026-11-20T10:00:00Z", "Upper / Lower", "photo", emptyList()))
+        assertEquals(now.toString(), storage.sessions.items.value.single().changedAt)
+        assertEquals(now.toString(), storage.suggestions.items.value.single().changedAt)
+        assertEquals(now.toString(), storage.plans.items.value.single().changedAt)
+        // From the account, as it was: its own time of change, or none.
+        val fromAccount = session("b").copy(changedAt = "2026-11-21T10:00:00Z")
+        storage.sessions.apply(listOf(fromAccount, session("c")), listOf("a"))
+        assertEquals(listOf(fromAccount, session("c")), storage.sessions.items.value)
+        // Reports are not synced, and are kept as given.
+        val report = Report("r", "2026-11-20T10:00:00Z", "reading", "wrong", "in", "out", "cloud")
+        storage.reports.put(report)
+        assertEquals(listOf(report), storage.reports.items.value)
     }
 
     @Test
@@ -35,8 +56,8 @@ class StorageTest {
     @Test
     fun survivesAnAppRestartOnDisk() {
         val dir = tmp.newFolder("records")
-        localStorage(FileTextStore(dir)).sessions.put(session("a"))
-        assertEquals(listOf(session("a")), localStorage(FileTextStore(dir)).sessions.items.value)
+        localStorage(FileTextStore(dir)) { now }.sessions.put(session("a"))
+        assertEquals(listOf(session("a").copy(changedAt = now.toString())), localStorage(FileTextStore(dir)).sessions.items.value)
         assertTrue(dir.list()!!.contentEquals(arrayOf("sessions.v2.json")))
     }
 

@@ -157,6 +157,18 @@ fun Dials(
     aligned: Boolean = true,
 ) {
     val dials = remember(sessions, today, offset) { lineDials(sessions, today, zone, offset) }
+    Dials(dials, active, modifier, drop, aligned)
+}
+
+/** The dials for counts already made: the week's, or a made-up one to show what they look like. */
+@Composable
+fun Dials(
+    dials: Map<Line, site.hammerlimbo.unhinged.core.Dial>,
+    active: Line?,
+    modifier: Modifier = Modifier,
+    drop: Boolean = true,
+    aligned: Boolean = true,
+) {
     BoxWithConstraints(modifier.fillMaxWidth().padding(top = 4.dp)) {
         val size = if (maxWidth <= 340.dp) 64.dp else 74.dp
         val left = if (aligned) RailX - size / 2 else 22.dp

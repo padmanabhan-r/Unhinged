@@ -8,6 +8,7 @@ import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.time.Instant
 
 /**
  * A set of records that screens read and write without knowing where they live.
@@ -17,9 +18,18 @@ interface Records<T> {
     /** The records as last known. Emits again after every change. */
     val items: StateFlow<List<T>>
 
-    /** Adds a record, or replaces the one with the same id. */
+    /** Adds a record, or replaces the one with the same id. A kind that syncs stamps it as changed now. */
     fun put(item: T)
     fun remove(id: String)
+
+    /**
+     * Puts and removes records as they came from the account, in one go and not stamped: a record from another
+     * device keeps its own time of change, so it is not sent back as a change made here.
+     */
+    fun apply(put: List<T>, remove: List<String>) {
+        put.forEach(::put)
+        remove.forEach(::remove)
+    }
 }
 
 /** Records that may be synced to the user's account. */
@@ -62,6 +72,9 @@ private class LocalRecords<T>(
     private val key: String,
     serializer: KSerializer<T>,
     private val idOf: (T) -> String,
+    /** Sets the time of change on a record written here, for the kinds that sync. */
+    private val stamp: ((T, String) -> T)? = null,
+    private val now: () -> Instant = Instant::now,
 ) : Records<T> {
     private val list = ListSerializer(serializer)
     private val state = MutableStateFlow(load())
@@ -80,10 +93,20 @@ private class LocalRecords<T>(
     }
 
     @Synchronized
-    override fun put(item: T) {
-        val cur = state.value
-        val i = cur.indexOfFirst { idOf(it) == idOf(item) }
-        commit(if (i == -1) cur + item else cur.toMutableList().also { it[i] = item })
+    override fun put(item: T) = place(listOf(stamp?.invoke(item, now().toString()) ?: item), emptyList())
+
+    @Synchronized
+    override fun apply(put: List<T>, remove: List<String>) = place(put, remove)
+
+    private fun place(put: List<T>, remove: List<String>) {
+        if (put.isEmpty() && remove.isEmpty()) return
+        val gone = remove.toSet()
+        val next = state.value.filterNot { idOf(it) in gone }.toMutableList()
+        for (item in put) {
+            val i = next.indexOfFirst { idOf(it) == idOf(item) }
+            if (i == -1) next += item else next[i] = item
+        }
+        if (next != state.value) commit(next)
     }
 
     @Synchronized
@@ -93,15 +116,16 @@ private class LocalRecords<T>(
     }
 }
 
-fun localStorage(store: TextStore) = Storage(
-    sessions = LocalRecords(store, "sessions.v2", Session.serializer()) { it.id },
-    suggestions = LocalRecords(store, "suggestions.v2", Suggestion.serializer()) { it.id },
-    reports = LocalRecords(store, "reports.v1", Report.serializer()) { it.id },
-    plans = LocalRecords(store, "plans.v1", Plan.serializer()) { it.id },
+/** Sessions, suggested sessions and plans are stamped with the time of each change made here, so a sync can tell which is later. */
+fun localStorage(store: TextStore, now: () -> Instant = Instant::now) = Storage(
+    sessions = LocalRecords(store, "sessions.v2", Session.serializer(), { it.id }, { s, t -> s.copy(changedAt = t) }, now),
+    suggestions = LocalRecords(store, "suggestions.v2", Suggestion.serializer(), { it.id }, { s, t -> s.copy(changedAt = t) }, now),
+    reports = LocalRecords(store, "reports.v1", Report.serializer(), { it.id }),
+    plans = LocalRecords(store, "plans.v1", Plan.serializer(), { it.id }, { p, t -> p.copy(changedAt = t) }, now),
 )
 
 fun privateStorage(store: TextStore) = PrivateStorage(
-    bodyNotes = LocalRecords(store, "private.bodynotes.v1", BodyNote.serializer()) { it.id },
+    bodyNotes = LocalRecords(store, "private.bodynotes.v1", BodyNote.serializer(), { it.id }),
 )
 
 private val LEARNED = MapSerializer(String.serializer(), Line.serializer())

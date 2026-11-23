@@ -482,59 +482,7 @@ private fun Quiet(title: String, text: String, list: @Composable () -> Unit) {
     }
 }
 
-/* -------------------------------------------------------------- welcome */
-
-/** First launch: what the app is, shown by example, and two ways in. */
-@Composable
-fun WelcomeScreen(today: LocalDate, zone: ZoneId, onStart: () -> Unit, onSample: () -> Unit, modifier: Modifier = Modifier) {
-    val ink = Line.STRENGTH.ink
-    Column(modifier) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            SlideIn {
-                Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 18.dp)) {
-                    // The name's second half, under the wordmark in the header; then the tagline; then what it is.
-                    Label("The Workout Tracker", Modifier.padding(bottom = 14.dp))
-                    BasicText("No plan. Still counts.", Modifier.semantics { heading() }, style = Type.pitch)
-                    BasicText("A workout tracker for people who train however the day allows. Lifting, a run, a game of badminton, a class: type or say what you did, the way you would text it. It comes back sorted for you to check, and nothing is saved until you have looked.", Modifier.padding(top = 8.dp), style = Type.body)
-                }
-            }
-            Dials(emptyList(), Line.STRENGTH, today, zone)
-            RouteRow(ink, Stop.ORIGIN) {
-                Column(Modifier.padding(bottom = 12.dp).fillMaxWidth().card().padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 12.dp)) {
-                    Label("You type")
-                    VSpace(3.dp)
-                    BasicText("bench 4x8 @60, ohp 3x10 @30", style = Type.words)
-                }
-            }
-            for ((i, row) in listOf(Triple("Bench press", "4 × 8", "60"), Triple("Overhead press", "3 × 10", "30")).withIndex()) {
-                RouteRow(ink, Stop.STATION, ticks = if (i == 0) 4 else 3) {
-                    SlideIn(delayMs = 350 + i * 250) {
-                        Column(Modifier.padding(bottom = 18.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                BasicText(row.first, Modifier.weight(1f), style = Type.name)
-                                BasicText(buildAnnotatedString {
-                                    append(row.third)
-                                    withStyle(SpanStyle(fontSize = Type.label.fontSize, letterSpacing = Type.label.letterSpacing, fontWeight = Type.label.fontWeight, color = Ink.porcelain2)) { append(" KG") }
-                                }, style = Type.kg)
-                            }
-                            Row(Modifier.height(30.dp), verticalAlignment = Alignment.CenterVertically) {
-                                BasicText(row.second, style = Type.work)
-                                HSpace(8.dp)
-                                Label("Sets × reps")
-                            }
-                        }
-                    }
-                }
-            }
-            RouteRow(ink, Stop.PASS, minHeight = 30.dp) {}
-        }
-        Column(Modifier.fillMaxWidth().background(Ink.dock).topRule().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SavePlate("Start logging", Modifier.fillMaxWidth(), onClick = onStart)
-            Btn("Try with sample data", Modifier.fillMaxWidth().heightIn(min = 52.dp), onClick = onSample)
-            PrivacyLine("For adults (18+). Unhinged keeps a log of what you tell it. It does not give medical advice.")
-        }
-    }
-}
+/* ---------------------------------------------------------- small print */
 
 @Suppress("unused")
 private val keepFontWeight = FontWeight.W800

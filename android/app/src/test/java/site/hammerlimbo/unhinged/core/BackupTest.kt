@@ -8,10 +8,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import site.hammerlimbo.unhinged.sync.Backup
-import site.hammerlimbo.unhinged.sync.Cloud
+import site.hammerlimbo.unhinged.sync.FakeCloud
 import site.hammerlimbo.unhinged.sync.CopyState
 
-/** The same cases as web/src/lib/backup.test.ts, and the copying itself against a stand-in for Firestore. */
+/** The same cases as web/src/lib/backup.test.ts, and the old one-way copy itself against a stand-in for Firestore. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class BackupTest {
     private fun session(id: String, words: String = "bench 4x8 @60", sample: Boolean = false) = Session(
@@ -19,25 +19,6 @@ class BackupTest {
         stations = listOf(Station(source = "bench 4x8 @60", name = "Bench press", group = Group.PUSH, sets = 4, reps = 8, kg = 60.0)),
         sample = sample,
     )
-
-    private class FakeCloud : Cloud {
-        val docs = mutableMapOf<String, MutableMap<String, CloudRecord>>()
-        val reports = mutableListOf<CloudRecord>()
-        var erased = false
-        var fail = false
-        override suspend fun push(kind: String, put: List<CloudRecord>, remove: List<String>) {
-            if (fail) error("no cloud")
-            val col = docs.getOrPut(kind) { mutableMapOf() }
-            put.forEach { col[it.id] = it }
-            remove.forEach(col::remove)
-        }
-        override suspend fun sendReport(report: CloudRecord) { reports += report }
-        override suspend fun settled() = Unit
-        override suspend fun erase() {
-            if (fail) error("no cloud")
-            docs.clear(); reports.clear(); erased = true
-        }
-    }
 
     @Test fun `the cloud copy is off until it is turned on`() {
         val store = MemoryTextStore()

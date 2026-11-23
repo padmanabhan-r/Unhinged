@@ -109,6 +109,10 @@ dependencies {
     implementation(libs.firebase.firestore)
     // On-device inference through Firebase AI Logic. Not in the Firebase BoM, so it carries its own version.
     implementation(libs.firebase.ai.ondevice)
+    // Signing in with Google, offered and never required: Google's account sheet through Credential Manager.
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.googleid)
     // The debug provider is in every build type but only installed when APP_CHECK_DEBUG is true.
     implementation(libs.firebase.appcheck.debug)
     debugImplementation(libs.compose.ui.tooling)

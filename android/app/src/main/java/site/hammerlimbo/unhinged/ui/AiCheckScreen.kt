@@ -40,6 +40,10 @@ import site.hammerlimbo.unhinged.ai.Served
 import site.hammerlimbo.unhinged.core.AppSettings
 import site.hammerlimbo.unhinged.core.Mode
 import site.hammerlimbo.unhinged.sync.CopyState
+import site.hammerlimbo.unhinged.sync.SyncState
+import androidx.compose.foundation.border
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -95,6 +99,13 @@ fun SettingsScreen(
     devOpen: Boolean = false,
     /** Turns the labels saying where each answer was made on or off. */
     onShowWhere: (Boolean) -> Unit = {},
+    /** Opens the first-run tour again, over this screen. */
+    onTour: (() -> Unit)? = null,
+    /** Opens the confirm step for deleting the account, for rendering it in a test. */
+    confirmOpen: Boolean = false,
+    onSignIn: () -> Unit = {},
+    onSignOut: () -> Unit = {},
+    onDelete: () -> Unit = {},
 ) {
     val uri = androidx.compose.ui.platform.LocalUriHandler.current
     var dev by remember { mutableStateOf(devOpen) }
@@ -105,33 +116,28 @@ fun SettingsScreen(
             TextAction("Close", onClick = onClose)
         }
 
+        if (backup != null && backup.canSignIn) AccountBlock(backup, confirmOpen, onSignIn, onSignOut, onDelete)
+
+        val signedIn = backup?.account != null
         Label("Your data", Modifier.padding(top = 18.dp))
         Column(Modifier.padding(top = 8.dp, bottom = 12.dp).fillMaxWidth().card()) {
-            InfoRow("Your log", "On this device")
+            InfoRow("Your log", if (signedIn) "On this device and in your account" else "On this device")
             Rule()
             InfoRow("Notes about your body", "This device only, never sent")
-            Rule()
-            val copy = backup?.state ?: CopyState.UNAVAILABLE
-            val n = backup?.sessions
-            InfoRow("Cloud copy", copy.text + if (n != null && copy != CopyState.OFF) ", $n ${if (n == 1) "session" else "sessions"}" else "")
         }
-        if (backup != null) {
-            when (backup.state) {
-                CopyState.UNAVAILABLE -> Unit
-                CopyState.OFF -> {
-                    BasicText(
-                        "A private backup of your sessions under an anonymous ID. Notes about your body are never copied.",
-                        Modifier.padding(bottom = 12.dp),
-                        style = Type.small,
-                    )
-                    Btn("Keep a cloud copy", Modifier.fillMaxWidth().heightIn(min = 52.dp)) { backup.turnOn() }
-                }
-                else -> Btn(
-                    if (backup.state == CopyState.ERASING) "Erasing the cloud copy" else "Stop and erase the cloud copy",
-                    Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                    enabled = backup.state != CopyState.ERASING,
-                ) { backup.eraseAndTurnOff() }
-            }
+        // Only for someone who turned the old anonymous copy on before signing in existed: a way to end it.
+        if (backup != null && !signedIn && backup.state != CopyState.OFF && backup.state != CopyState.UNAVAILABLE) {
+            val n = backup.sessions
+            BasicText(
+                "An older anonymous cloud copy is on: ${backup.state.text}" + (if (n != null) ", $n ${if (n == 1) "session" else "sessions"}" else "") + ".",
+                Modifier.padding(bottom = 12.dp),
+                style = Type.small.copy(fontSize = 15.sp, lineHeight = 21.sp),
+            )
+            Btn(
+                if (backup.state == CopyState.ERASING) "Erasing the cloud copy" else "Stop and erase the cloud copy",
+                Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                enabled = backup.state != CopyState.ERASING,
+            ) { backup.eraseAndTurnOff() }
         }
 
         Label("About", Modifier.padding(top = 24.dp))
@@ -146,12 +152,124 @@ fun SettingsScreen(
             HSpace(8.dp)
             Label("Version ${BuildConfig.VERSION_NAME}")
         }
+        if (onTour != null) TextAction("Show the tour again", Modifier.offset(x = (-8).dp), bright = true, onClick = onTour)
 
         TextAction(if (dev) "Hide developer details" else "Developer details", Modifier.padding(top = 28.dp).offset(x = (-8).dp)) { dev = !dev }
         if (dev) {
             ShowWhereSwitch(LocalShowWhere.current, onShowWhere)
             DeveloperDetails(model)
         }
+    }
+}
+
+/** How long ago the log was last in step with the account, in words, with the number of sessions. */
+fun syncLine(sync: SyncState, syncedAt: Long?, sessions: Int, now: Long): String {
+    val count = "$sessions ${if (sessions == 1) "session" else "sessions"}"
+    return when {
+        sync == SyncState.WAITING -> "Waiting for a connection · $count"
+        sync == SyncState.ERROR -> "Could not sync. It will try again."
+        sync == SyncState.SYNCING || syncedAt == null -> "Syncing · $count"
+        else -> {
+            val min = (now - syncedAt) / 60_000
+            "Synced ${if (min < 1) "just now" else if (min < 60) "$min min ago" else "at ${clock(syncedAt)}"} · $count"
+        }
+    }
+}
+
+/**
+ * The first block of Settings: signing in with Google, offered and never required. Signed in: who, how the sync is
+ * going, and the ways out, with a confirm step before the account is deleted.
+ */
+@Composable
+private fun AccountBlock(backup: site.hammerlimbo.unhinged.sync.Backup, confirmOpen: Boolean, onSignIn: () -> Unit, onSignOut: () -> Unit, onDelete: () -> Unit) {
+    val account = backup.account
+    var confirm by remember { mutableStateOf(confirmOpen) }
+    // Signed out, by deleting or otherwise: the confirm step closes with it.
+    LaunchedEffect(account) { if (account == null) confirm = false }
+    val note = Type.small.copy(fontSize = 15.sp, lineHeight = 21.sp)
+
+    Label("Account", Modifier.padding(top = 18.dp))
+    if (account == null) {
+        BasicText("Sign in to keep your log on your phone and on the web.", Modifier.padding(top = 12.dp, bottom = 12.dp), style = note)
+        // Text only: no third-party logo.
+        Btn(if (backup.signingIn) "Signing in" else "Continue with Google", Modifier.fillMaxWidth().heightIn(min = 52.dp), filled = true, enabled = !backup.signingIn, onClick = onSignIn)
+    } else {
+        Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(46.dp).clip(CircleShape).background(Ink.strength), contentAlignment = Alignment.Center) {
+                BasicText((account.name.ifBlank { account.email }.trim().firstOrNull() ?: '?').uppercase(), style = Type.row.copy(fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.W800))
+            }
+            HSpace(14.dp)
+            Column(Modifier.weight(1f)) {
+                BasicText(account.name.ifBlank { account.email }, style = Type.row.copy(fontSize = 19.sp, lineHeight = 24.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.W800))
+                if (account.name.isNotBlank()) BasicText(account.email, style = note)
+            }
+        }
+        SyncLine(backup)
+        if (confirm) {
+            SlideIn(modifier = Modifier.padding(top = 14.dp)) {
+                Column(
+                    Modifier.fillMaxWidth().clip(CardShape).background(Ink.strength.copy(alpha = 0.08f)).border(1.dp, Ink.strength, CardShape).padding(16.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                ) {
+                    BasicText("Delete your account?", Modifier.semantics { heading() }, style = Type.row.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.W800))
+                    BasicText("This deletes your account and everything kept in it. The log on this device stays.", Modifier.padding(top = 6.dp), style = note)
+                    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.padding(top = 14.dp).fillMaxWidth()) {
+                        val delete: @Composable (Modifier) -> Unit = { m ->
+                            Btn(if (backup.deleting) "Deleting" else "Delete account", m.heightIn(min = 52.dp), danger = true, enabled = !backup.deleting, onClick = onDelete)
+                        }
+                        val cancel: @Composable (Modifier) -> Unit = { m -> Btn("Cancel", m.heightIn(min = 52.dp), enabled = !backup.deleting) { confirm = false } }
+                        // Side by side while both labels fit on one line; one above the other on a narrow phone or a large font.
+                        if (maxWidth / androidx.compose.ui.platform.LocalDensity.current.fontScale < 340.dp) {
+                            Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                                delete(Modifier.fillMaxWidth())
+                                cancel(Modifier.fillMaxWidth())
+                            }
+                        } else {
+                            Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                                delete(Modifier.weight(1f))
+                                cancel(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            Row(Modifier.padding(top = 6.dp).offset(x = (-8).dp)) {
+                TextAction("Sign out", bright = true, onClick = onSignOut)
+                HSpace(8.dp)
+                TextAction("Delete my account", bright = true) { confirm = true }
+            }
+        }
+    }
+    backup.error?.let {
+        BasicText(it, Modifier.padding(top = 10.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = note.copy(color = Ink.strength))
+    }
+    VSpace(6.dp)
+}
+
+/** How the sync is going: a dot in the colour of the state, and the line. Kept current while shown. */
+@Composable
+private fun SyncLine(backup: site.hammerlimbo.unhinged.sync.Backup) {
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(backup.syncedAt) {
+        while (true) {
+            now = System.currentTimeMillis()
+            kotlinx.coroutines.delay(30_000)
+        }
+    }
+    val dot = when (backup.sync) {
+        SyncState.SYNCED -> Ink.mobility
+        SyncState.SYNCING -> Ink.sport
+        SyncState.WAITING -> Ink.porcelain3
+        SyncState.ERROR -> Ink.strength
+    }
+    Row(Modifier.padding(top = 14.dp).semantics { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(10.dp).clip(CircleShape).background(dot))
+        HSpace(10.dp)
+        BasicText(
+            syncLine(backup.sync, backup.syncedAt, backup.sessions ?: 0, now),
+            style = Type.label.copy(fontSize = 14.sp, lineHeight = 18.sp, letterSpacing = 0.06.em),
+        )
     }
 }
 

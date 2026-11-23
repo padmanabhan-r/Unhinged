@@ -151,7 +151,7 @@ fun VoiceEntry(
         }
         Row(verticalAlignment = Alignment.Bottom) {
             Box(Modifier.weight(1f)) {
-                WordsField(state.words, placeholder, onDone = { state.finished = true }) {
+                WordsField(state.words, placeholder, onDone = { state.finished = true }, focus = state.focus, onFocused = { state.focus = false }) {
                     state.words = it
                     state.finished = false
                     state.saved = null

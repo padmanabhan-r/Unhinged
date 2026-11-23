@@ -88,20 +88,26 @@ fun Label(text: String, modifier: Modifier = Modifier, bright: Boolean = false, 
     BasicText(caps(text), modifier, style = if (color != null) style.copy(color = color) else style)
 }
 
-/** An outline or filled button, 48dp tall, label in capitals. */
+/** An outline or filled button, 48dp tall, label in capitals. [danger] fills it red, for the one step that cannot be undone. */
 @Composable
-fun Btn(text: String, modifier: Modifier = Modifier, filled: Boolean = false, enabled: Boolean = true, minWidth: Dp = 60.dp, onClick: () -> Unit) {
+fun Btn(text: String, modifier: Modifier = Modifier, filled: Boolean = false, enabled: Boolean = true, minWidth: Dp = 60.dp, danger: Boolean = false, onClick: () -> Unit) {
     Box(
         modifier
             .press(enabled = enabled, onClick = onClick)
             .defaultMinSize(minWidth = minWidth)
             .height(48.dp)
             .clip(ControlShape)
-            .then(if (filled) Modifier.background(Ink.porcelain) else Modifier.border(1.5.dp, Ink.porcelain, ControlShape))
+            .then(
+                when {
+                    danger -> Modifier.background(Ink.strength)
+                    filled -> Modifier.background(Ink.porcelain)
+                    else -> Modifier.border(1.5.dp, Ink.porcelain, ControlShape)
+                },
+            )
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(caps(text), style = Type.button.copy(color = if (filled) Ink.ground else Ink.porcelain))
+        BasicText(caps(text), style = Type.button.copy(color = if (filled && !danger) Ink.ground else Ink.porcelain))
     }
 }
 

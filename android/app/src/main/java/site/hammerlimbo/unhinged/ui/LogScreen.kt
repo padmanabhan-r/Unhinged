@@ -694,11 +694,25 @@ private fun ClassEditor(c: ClassBlock, onPatch: ((ClassEdit) -> ClassEdit) -> Un
 /* ----------------------------------------------------------------- dock */
 
 @Composable
-fun WordsField(value: String, placeholder: String, onDone: () -> Unit = {}, onChange: (String) -> Unit) {
+fun WordsField(
+    value: String,
+    placeholder: String,
+    onDone: () -> Unit = {},
+    /** Puts the cursor here, keyboard up, as the field appears; [onFocused] is called once it has. */
+    focus: Boolean = false,
+    onFocused: () -> Unit = {},
+    onChange: (String) -> Unit,
+) {
     val keyboard = LocalSoftwareKeyboardController.current
+    val requester = remember { FocusRequester() }
+    if (focus) LaunchedEffect(Unit) {
+        runCatching { requester.requestFocus() }
+        keyboard?.show()
+        onFocused()
+    }
     BasicTextField(
         value, onChange,
-        Modifier.fillMaxWidth().heightIn(min = 56.dp, max = 120.dp).clip(CardShape).background(Ink.well).border(1.dp, Ink.ruleLift, CardShape),
+        Modifier.fillMaxWidth().heightIn(min = 56.dp, max = 120.dp).focusRequester(requester).clip(CardShape).background(Ink.well).border(1.dp, Ink.ruleLift, CardShape),
         textStyle = Type.field, cursorBrush = SolidColor(Ink.strength),
         // A workout is one line: the keyboard's Done closes it, leaving the route and the save button in view.
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Done),

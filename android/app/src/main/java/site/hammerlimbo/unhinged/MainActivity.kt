@@ -29,17 +29,35 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val prefs = app.getSharedPreferences("unhinged", Context.MODE_PRIVATE)
     private val storage = localStorage(FileTextStore(File(app.filesDir, "records")))
 
-    // The cloud copy: off until the person turns it on. Firebase is only touched then, or when a report is sent.
+    private val firebase = FirebaseApp.getApps(app).isNotEmpty()
+    private val connectivity = app.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
+
+    // The person's Google account, offered and never required, and the old anonymous cloud copy for anyone who had it
+    // on. Firebase Auth is only asked who is signed in until someone signs in or sends a report.
     private val backup = site.hammerlimbo.unhinged.sync.Backup(
         storage,
         FileTextStore(File(app.filesDir, "notes")),
-        if (FirebaseApp.getApps(app).isEmpty()) null else site.hammerlimbo.unhinged.sync.FirestoreCloud(),
+        if (firebase) site.hammerlimbo.unhinged.sync.FirestoreCloud() else null,
         viewModelScope,
-        online = {
-            val cm = app.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
-            cm?.activeNetwork != null
-        },
+        online = { connectivity?.activeNetwork != null },
+        google = site.hammerlimbo.unhinged.sync.webClientId(app)?.takeIf { firebase }?.let { site.hammerlimbo.unhinged.sync.CredentialGoogleIds(app, it) },
     ).also { it.start() }
+
+    // When the connection comes back, the account catches up at once.
+    private val network = object : android.net.ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: android.net.Network) = backup.onOnline()
+        override fun onLost(network: android.net.Network) {
+            if (connectivity?.activeNetwork == null) backup.onOffline()
+        }
+    }
+
+    init {
+        runCatching { connectivity?.registerDefaultNetworkCallback(network) }
+    }
+
+    override fun onCleared() {
+        runCatching { connectivity?.unregisterNetworkCallback(network) }
+    }
 
     val state = AppState(
         storage = storage,

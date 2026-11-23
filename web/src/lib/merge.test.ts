@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fingerprint } from './backup'
 import { merge } from './merge'
+import { wiped } from './sync'
 
 type R = { id: string; at: string; changedAt?: string; words: string }
 const rec = (id: string, words: string, changedAt?: string): R => ({ id, at: '2026-11-20T10:00:00.000Z', words, ...(changedAt ? { changedAt } : {}) })
@@ -107,5 +108,10 @@ describe('merge', () => {
     const again = merge(here, there, m.base)
     expect(again.here).toEqual({ put: [], remove: [] })
     expect(again.there).toEqual({ put: [], remove: [] })
+  })
+  it('treats an account that suddenly holds nothing as wiped elsewhere, not as deletions', () => {
+    expect(wiped(0, 3)).toBe(true)
+    expect(wiped(0, 2)).toBe(false)
+    expect(wiped(1, 30)).toBe(false)
   })
 })

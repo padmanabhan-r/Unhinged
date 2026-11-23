@@ -1,5 +1,6 @@
 package site.hammerlimbo.unhinged.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -243,6 +244,49 @@ class AppState(
         welcomed = true
     }
 
+    /** Whether the tour is open again, from Settings, over the screen the person was on. Nothing is cleared by it. */
+    var tourOpen by mutableStateOf(false)
+        private set
+
+    fun showTour() {
+        tourOpen = true
+    }
+
+    /** The tour's Skip: the first time, the person is welcomed and Home opens; opened again, back to where they were. */
+    fun skipTour(today: LocalDate, zone: ZoneId) {
+        if (tourOpen) tourOpen = false else enter(false, today, zone)
+    }
+
+    /** The tour's last page: Log, ready to type. */
+    fun tourLog(today: LocalDate, zone: ZoneId) {
+        if (!welcomed) enter(false, today, zone)
+        tourOpen = false
+        logNow()
+    }
+
+    /** The tour's page on signing in: Google's sheet, then the tour ends as Skip does. Closing the sheet changes nothing. */
+    fun tourSignIn(activity: android.content.Context, today: LocalDate, zone: ZoneId) {
+        backup?.signIn(activity) { skipTour(today, zone) }
+    }
+
+    /** Opens the confirm step for deleting the account, for rendering it in a test. */
+    var deleteOpen = false
+
+    /** Opens Log ready to type: the cursor in the field and the keyboard up. */
+    fun logNow() {
+        go(Tab.LOG)
+        log.focus = true
+    }
+
+    /** Opens Log with [words] typed, read at once as if Done had been pressed. */
+    fun tryWords(words: String) {
+        go(Tab.LOG)
+        log = LogState().also {
+            it.words = words
+            it.finished = true
+        }
+    }
+
     /** Opens the Log screen to write the session for [day]: changed from [from], or typed from nothing. */
     fun draft(from: Suggestion?, day: LocalDate) {
         log = LogState(draft = Draft(from, day))
@@ -323,21 +367,35 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
         Modifier.fillMaxHeight().widthIn(max = 600.dp).fillMaxWidth()
             .windowInsetsPadding(WindowInsets.statusBars),
     ) {
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
-            BasicText("Unhinged", Modifier.weight(1f).semantics { heading() }, style = Type.wordmark)
-            if (state.welcomed) Label(today.format(DATE), Modifier.padding(bottom = 9.dp))
-            if (state.welcomed) {
-                Box(
-                    Modifier.padding(start = 6.dp).press(label = "Settings", sink = 0.92f) { state.aiOpen = !state.aiOpen }
-                        .size(40.dp).clip(ControlShape).background(if (state.aiOpen) Ink.porcelain.copy(alpha = 0.08f) else Color.Transparent),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(Icons.gear, if (state.aiOpen) Ink.porcelain else Ink.porcelain2, 22.dp, stroke = 2f) }
+        // First launch, or opened again from Settings: the tour, over everything else.
+        if (!state.welcomed || state.tourOpen) {
+            // Registered before the tour's own, so the back gesture steps back a page first and leaves the tour last.
+            BackHandler(enabled = state.tourOpen) { state.skipTour(today, zone) }
+            SlideIn(modifier = Modifier.weight(1f)) {
+                val backup = state.backup
+                val activity = androidx.compose.ui.platform.LocalContext.current
+                TourScreen(
+                    onSkip = { state.skipTour(today, zone) },
+                    onLog = { state.tourLog(today, zone) },
+                    // Offered while signing in is possible and nobody is signed in.
+                    account = if (backup != null && backup.canSignIn && backup.account == null) {
+                        TourAccount(backup.signingIn, backup.error, onSignIn = { state.tourSignIn(activity, today, zone) })
+                    } else null,
+                    replay = state.tourOpen,
+                    modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars),
+                )
             }
+            return@Column
         }
 
-        if (!state.welcomed) {
-            WelcomeScreen(today, zone, onStart = { state.enter(false, today, zone) }, onSample = { state.enter(true, today, zone) }, Modifier.weight(1f).windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)))
-            return@Column
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
+            BasicText("Unhinged", Modifier.weight(1f).semantics { heading() }, style = Type.wordmark)
+            Label(today.format(DATE), Modifier.padding(bottom = 9.dp))
+            Box(
+                Modifier.padding(start = 6.dp).press(label = "Settings", sink = 0.92f) { state.aiOpen = !state.aiOpen }
+                    .size(40.dp).clip(ControlShape).background(if (state.aiOpen) Ink.porcelain.copy(alpha = 0.08f) else Color.Transparent),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.gear, if (state.aiOpen) Ink.porcelain else Ink.porcelain2, 22.dp, stroke = 2f) }
         }
 
         if (hasSample) {
@@ -354,7 +412,14 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
         // The keyboard is allowed for once, by the bottom area below, not by each screen.
         val screen = Modifier.weight(1f)
         if (state.aiOpen) {
-            SettingsScreen(state.reading, onClose = { state.aiOpen = false }, modifier = screen, backup = state.backup, devOpen = state.devOpen, onShowWhere = state::setShowWhereOn)
+            val activity = androidx.compose.ui.platform.LocalContext.current
+            SettingsScreen(
+                state.reading, onClose = { state.aiOpen = false }, modifier = screen, backup = state.backup, devOpen = state.devOpen,
+                onShowWhere = state::setShowWhereOn, onTour = state::showTour, confirmOpen = state.deleteOpen,
+                onSignIn = { state.backup?.signIn(activity) },
+                onSignOut = { state.backup?.signOut() },
+                onDelete = { state.backup?.deleteAccount(activity) },
+            )
             Bottom(state.tab, state::go)
             return@Column
         }
@@ -368,6 +433,7 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
                     sessions, suggestions, today, zone, progress,
                     summary = state.summary?.takeIf { it.key == key },
                     onLog = { state.go(Tab.LOG) }, onPlan = { state.go(Tab.PLAN) }, modifier = screen,
+                    onLogNow = state::logNow, onTry = state::tryWords, onSample = { state.enter(true, today, zone) },
                 )
             }
             Tab.LOG -> key(state.log) { LogScreen(state.log, sessions, today, zone, onSave = state::save, onCancel = state::cancel, modifier = screen, learned = state.learned, onLearn = state::learn, reading = state.reading, onReport = state::report, onNote = { words, id -> val n = state.keepNote(words, id); scope.launch { state.refineNote(n) } }, micAgreed = state.micAgreed, onMicAgree = state::agreeToMic, onDraft = state::keepDraft) }

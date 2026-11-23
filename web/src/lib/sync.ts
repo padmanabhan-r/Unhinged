@@ -161,6 +161,9 @@ const saveBase = (kv: KV, base: Base) => {
 
 let syncStop: (() => void) | undefined
 
+/** An account that suddenly holds nothing after this device synced several records with it. */
+export const wiped = (remoteCount: number, syncedCount: number) => remoteCount === 0 && syncedCount >= 3
+
 /** Keeps this device and the account in step until stopped. */
 function startSync(storage: Storage, kv: KV): void {
   syncStop?.()
@@ -192,6 +195,17 @@ function startSync(storage: Storage, kv: KV): void {
   const run = (kind: Kind) => {
     const there = remote[kind]
     if (!there || stopped) return
+    // The account emptied while this device still held records it had synced: it was deleted or wiped on
+    // another device. Keep this device's log, stop syncing and sign out, rather than deleting everything here.
+    if (wiped(there.length, Object.keys(base[kind]).length)) {
+      stopped = true
+      syncStop?.()
+      saveAccount(kv, null)
+      kv.removeItem?.(BASE)
+      setAccount({ state: 'out', name: '', email: '', syncedAt: null, error: 'Your account was deleted or emptied on another device. Your log is still here.' })
+      void cloud().then((c) => c.signOutAccount()).catch(() => undefined)
+      return
+    }
     const collection = storage[kind] as unknown as Storage['sessions']
     const m = merge(own[kind]() as Session[], there as Session[], base[kind], toCloud[kind] as (r: Session) => Session)
     base[kind] = m.base

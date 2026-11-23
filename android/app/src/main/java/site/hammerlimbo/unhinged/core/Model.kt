@@ -82,6 +82,8 @@ data class Session(
     val readBy: ReadBy = ReadBy.RULES,
     /** True for the labelled sample data offered on first launch. */
     val sample: Boolean = false,
+    /** ISO time of the last change made on a device; a sync keeps the later of two changes. Null on older records. */
+    val changedAt: String? = null,
 )
 
 /** A lift as a plan or a suggestion states it, before it has been done. */
@@ -97,7 +99,15 @@ data class PlannedLift(
 
 /** A training plan imported from a photo or a PDF. [from] is "photo" or "pdf". */
 @Serializable
-data class Plan(val id: String, val at: String, val title: String, val from: String, val days: List<PlanDay>)
+data class Plan(
+    val id: String,
+    val at: String,
+    val title: String,
+    val from: String,
+    val days: List<PlanDay>,
+    /** ISO time of the last change made on a device. */
+    val changedAt: String? = null,
+)
 
 @Serializable
 data class PlanDay(val name: String, val lifts: List<PlannedLift>)
@@ -129,6 +139,8 @@ data class Suggestion(
     val activities: List<PlannedActivity> = emptyList(),
     /** Changes made on this phone after it was written: a lift swapped or left out because of a note about the body. */
     val adjusted: List<Adjusted> = emptyList(),
+    /** ISO time of the last change made on a device. */
+    val changedAt: String? = null,
 )
 
 /** One change to a suggested session: [from] swapped for [to], or left out when [to] is null. */

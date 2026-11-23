@@ -80,6 +80,8 @@ class LogState(
      * The line is then read at once, not after a pause. Typing makes it false again.
      */
     var finished by mutableStateOf(false)
+    /** Set to put the cursor in the words field, keyboard up, when the screen opens. Cleared once done. */
+    var focus by mutableStateOf(false)
     private val edits = mutableStateMapOf<String, Edit>()
     private val classEdits = mutableStateMapOf<String, ClassEdit>()
     private val added = mutableStateListOf<Pair<String, Boolean>>() // key, isClass

@@ -14,6 +14,8 @@ firebaseBom = "35.2.0"
 googleServices = "4.6.0"
 firebaseAiOndevice = "16.0.0-beta08"
 roborazzi = "1.79.0"
+credentials = "1.6.0"
+googleid = "1.2.1"
 robolectric = "4.18.1"
 
 [libraries]
@@ -41,6 +43,9 @@ firebase-firestore = { module = "com.google.firebase:firebase-firestore" }
 firebase-ai-ondevice = { module = "com.google.firebase:firebase-ai-ondevice", version.ref = "firebaseAiOndevice" }
 firebase-appcheck-debug = { module = "com.google.firebase:firebase-appcheck-debug" }
 firebase-appcheck-playintegrity = { module = "com.google.firebase:firebase-appcheck-playintegrity" }
+androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
+androidx-credentials-play-services-auth = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
+googleid = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "googleid" }
 androidx-profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version.ref = "profileinstaller" }
 junit = { module = "junit:junit", version.ref = "junit" }
 compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }

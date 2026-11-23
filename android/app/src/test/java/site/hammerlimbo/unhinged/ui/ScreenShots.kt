@@ -3,7 +3,9 @@ package site.hammerlimbo.unhinged.ui
 import androidx.compose.foundation.background
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -61,8 +63,76 @@ class ScreenShots {
         compose.onRoot().captureRoboImage("build/shots/$name.png")
     }
 
+    /** The first-run tour, moved on to [page] (1 to 4) with Next as a person would. */
+    private fun shootTour(name: String, page: Int, state: AppState = AppState(localStorage(MemoryTextStore()), welcomed = false)) {
+        compose.mainClock.autoAdvance = true
+        compose.setContent { App(state, today, zone) }
+        compose.mainClock.advanceTimeBy(1000)
+        repeat(page - 1) {
+            compose.onNodeWithText("NEXT").performClick()
+            compose.mainClock.advanceTimeBy(1000)
+        }
+        compose.mainClock.advanceTimeBy(2000)
+        compose.onRoot().captureRoboImage("build/shots/$name.png")
+    }
+
     @Test
-    fun welcome() = shoot("welcome", AppState(localStorage(MemoryTextStore()), welcomed = false))
+    fun tour1() = shootTour("tour-1", 1)
+
+    @Test
+    fun tour2() = shootTour("tour-2", 2)
+
+    @Test
+    fun tour3() = shootTour("tour-3", 3)
+
+    @Test
+    fun tour4() = shootTour("tour-4", 4, withAccount(localStorage(MemoryTextStore()), welcomed = false))
+
+    /** The last page, on signing in, offered while signing in is possible and nobody is signed in. */
+    @Test
+    fun tour5() = shootTour("tour-5", 5, withAccount(localStorage(MemoryTextStore()), welcomed = false))
+
+    @Test
+    @Config(qualifiers = "w360dp-h780dp-420dpi", fontScale = 1.3f)
+    fun tour5LargeFont() = shootTour("tour-5-font130", 5, withAccount(localStorage(MemoryTextStore()), welcomed = false))
+
+    /** A phone with Firebase and Google's sheet stood in for, so the account can be shown. */
+    private fun withAccount(storage: Storage, signedIn: Boolean = false, welcomed: Boolean = true): AppState {
+        val cloud = site.hammerlimbo.unhinged.sync.FakeCloud(signedIn = if (signedIn) site.hammerlimbo.unhinged.sync.SAM else null)
+        val backup = site.hammerlimbo.unhinged.sync.Backup(
+            storage, MemoryTextStore(), cloud,
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Unconfined),
+            google = site.hammerlimbo.unhinged.sync.FakeGoogle(),
+        )
+        backup.start()
+        return AppState(storage, welcomed = welcomed, backup = backup)
+    }
+
+    @Test
+    fun settingsSignedOut() = shoot("settings-signed-out", withAccount(seeded()).also { it.aiOpen = true })
+
+    @Test
+    fun settingsSignedIn() = shoot("settings-signed-in", withAccount(seeded(), signedIn = true).also { it.aiOpen = true })
+
+    @Test
+    fun deleteConfirm() = shoot("delete-confirm", withAccount(seeded(), signedIn = true).also { it.aiOpen = true; it.deleteOpen = true })
+
+    @Test
+    @Config(qualifiers = "w360dp-h780dp-420dpi", fontScale = 1.3f)
+    fun deleteConfirmLargeFont() = shoot("delete-confirm-font130", withAccount(seeded(), signedIn = true).also { it.aiOpen = true; it.deleteOpen = true })
+
+    @Test
+    @Config(qualifiers = "w360dp-h780dp-420dpi", fontScale = 1.3f)
+    fun tourLargeFont() = shootTour("tour-1-font130", 1)
+
+    @Test
+    @Config(qualifiers = "w360dp-h780dp-420dpi", fontScale = 1.3f)
+    fun tourLastLargeFont() = shootTour("tour-4-font130", 4)
+
+    /** A small phone: the pictures are taller than the room left, so the page scrolls rather than squeezing them. */
+    @Test
+    @Config(qualifiers = "w360dp-h640dp-420dpi")
+    fun tourSmall() = shootTour("tour-3-small", 3)
 
     @Test
     fun logTyped() = shoot("log", AppState(seeded(), welcomed = true, tab = Tab.LOG).also {
@@ -86,6 +156,16 @@ class ScreenShots {
 
     @Test
     fun homeEmpty() = shoot("home-empty", AppState(localStorage(MemoryTextStore()), welcomed = true))
+
+    /** All of the empty Home on a tall screen, down to what it will say once something is logged. */
+    @Test
+    @Config(qualifiers = "w412dp-h1900dp-420dpi")
+    fun homeEmptyFull() = shoot("home-empty-full", AppState(localStorage(MemoryTextStore()), welcomed = true))
+
+    /** A narrow phone with the font set large: the two cards stack. */
+    @Test
+    @Config(qualifiers = "w360dp-h780dp-420dpi", fontScale = 1.3f)
+    fun homeEmptyLargeFont() = shoot("home-empty-font130", AppState(localStorage(MemoryTextStore()), welcomed = true))
 
     /** First launch with the sample data: Home opens, with the sample labelled. */
     @Test
