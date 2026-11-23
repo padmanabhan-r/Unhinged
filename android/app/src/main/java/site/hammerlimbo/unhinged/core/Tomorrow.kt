@@ -88,6 +88,8 @@ private val Group.key get() = name.lowercase()
  */
 fun planPrompt(d: Digest, instructions: String = DEFAULT_SETTINGS.planInstructions, plan: Plan? = null): String = listOfNotNull(
     instructions,
+    // The answer is read the evening before and in the gym the next day, so its reason names no day.
+    "The session is for tomorrow, and every \"days ago\" below counts back from today. In \"why\", give the reason without the words today, yesterday or tomorrow: it is read both the evening before and on the day.",
     "Active ${d.activeDays} of the last 28 days; last session ${d.daysSinceAny?.let { "$it days ago" } ?: "never"}.",
     "Lines: " + Line.entries.joinToString("; ") { "${it.key}: ${d.lines.getValue(it).days} days in 4 weeks, last ${ago(d.lines.getValue(it).since)}" },
     "Strength by part of the body: " + Group.entries.joinToString("; ") { val g = d.groups.getValue(it); "${it.key}: ${g.sets7} sets this week, ${g.sets28} in 4 weeks, last ${ago(g.since)}" },

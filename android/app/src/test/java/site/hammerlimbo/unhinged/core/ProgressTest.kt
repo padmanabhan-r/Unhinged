@@ -177,11 +177,11 @@ class ProgressTest {
         // The same words as the web app, for the same one session.
         assertEquals(
             listOf(
+                "- Worth a look: Push 8 sets, pull 0 this week: lopsided",
                 "- Today is day 5 of 7 of the week (the week starts on Monday)",
                 "- Active days so far this week: 1 (last week: 0)",
                 "- Sets lifted so far this week: 8 (last week: 0)",
                 "- Minutes of timed activity so far this week: 0 (last week: 0)",
-                "- Worth a look: Push 8 sets, pull 0 this week: lopsided",
             ),
             progressFacts(progress(listOf(session(nov(17), listOf(lift("bench 8x5")))), today, zone)).lines(),
         )
@@ -189,18 +189,18 @@ class ProgressTest {
         val facts = progressFacts(p)
         assertEquals(
             listOf(
+                "- Nothing looks off",
                 "- Today is day 5 of 7 of the week (the week starts on Monday)",
                 "- Active days so far this week: 1 (last week: 1)",
                 "- Sets lifted so far this week: 0 (last week: 10)",
                 "- Minutes of timed activity so far this week: 20 (last week: 0)",
                 "- A usual week: about 8 sets and 0 minutes",
-                "- Nothing looks off",
             ),
             facts.lines(),
         )
         assertEquals(1, progress(listOf(bench(nov(10), 3)), nov(16), zone).dayOfWeek)
         assertEquals(7, progress(listOf(bench(nov(10), 3)), nov(22), zone).dayOfWeek)
-        assertTrue(SUMMARY_RULES.endsWith("Early in the week, low numbers so far are normal: do not call them a drop."))
+        assertTrue(SUMMARY_RULES.endsWith("When a fact starts with Worth a look, your first sentence must say what it is."))
         assertTrue(summaryPrompt(facts).startsWith(SUMMARY_RULES))
         assertEquals(summaryKey(facts), summaryKey(progressFacts(p)))
         assertFalse(summaryKey(facts) == summaryKey(facts + "\nmore"))

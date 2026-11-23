@@ -108,6 +108,8 @@ export function planPrompt(d: Digest, instructions: string = DEFAULTS.planInstru
   const acts = d.activities.map((a) => `${a.name} (${a.line}) ${a.times} times, ${a.minutes} min`)
   return [
     instructions,
+    // The answer is read the evening before and in the gym the next day, so its reason names no day.
+    'The session is for tomorrow, and every "days ago" below counts back from today. In "why", give the reason without the words today, yesterday or tomorrow: it is read both the evening before and on the day.',
     `Active ${d.activeDays} of the last 28 days; last session ${d.daysSinceAny === null ? 'never' : d.daysSinceAny + ' days ago'}.`,
     'Lines: ' + (['strength', 'cardio', 'sport', 'mobility'] as Line[]).map(line).join('; '),
     'Strength by part of the body: ' + GROUPS.map(group).join('; '),

@@ -16,7 +16,7 @@
 ![Event](https://img.shields.io/badge/%23BuildHybridAI-2026-f2a900?style=flat-square&labelColor=0b0e14)
 ![Platforms](https://img.shields.io/badge/platforms-Web_%7C_Android-2f6bff?style=flat-square&labelColor=0b0e14)
 ![Status](https://img.shields.io/badge/status-live_on_Google_Play-1f9d55?style=flat-square&labelColor=0b0e14)
-![Tests](https://img.shields.io/badge/tests-176_web_%7C_159_Android_%7C_11_rules-1f9d55?style=flat-square&labelColor=0b0e14)
+![Tests](https://img.shields.io/badge/tests-177_web_%7C_160_Android_%7C_11_rules-1f9d55?style=flat-square&labelColor=0b0e14)
 [![Release](https://img.shields.io/badge/release-v0.2.7-f4f1e8?style=flat-square&labelColor=0b0e14)](https://github.com/padmanabhan-r/Unhinged/releases/tag/v0.2.7)
 [![Live](https://img.shields.io/badge/live-unhinged--log.web.app-2f6bff?style=flat-square&labelColor=0b0e14)](https://unhinged-log.web.app)
 ![Licence](https://img.shields.io/badge/licence-Apache--2.0-f4f1e8?style=flat-square&labelColor=0b0e14)
@@ -104,7 +104,7 @@ a notes app that cannot add anything up.
 
 | A messy line read on the device, and a note kept apart | A lift marked from that note the next day |
 |---|---|
-| <img src="assets/screens/web-notes.jpg" alt="The Log screen in Chrome on a Mac: Squat read by the rules and Bench press tagged Read on this device, both on the red Strength line, an hour of badminton on the amber Sport line, and a dashed card with a lock reading Note about your body, kept on this device: left knee felt twingy on the way down." /> | <img src="assets/screens/web-today-noted.jpg" alt="The Today screen: tomorrow's session written in the cloud. Under Squat a line with a lock says You noted your left knee today, with Swap for Lateral raise and Leave it out. Below, a card lists what is remembered on this device, with Gone now." /> |
+| <img src="assets/screens/web-notes.jpg" alt="The Log screen in Chrome on a Mac: Squat read by the rules and Bench press tagged Read on this device, both on the red Strength line, an hour of badminton on the amber Sport line, and a dashed card with a lock reading Note about your body, kept on this device: left knee felt twingy on the way down." /> | <img src="assets/screens/web-today-noted.jpg" alt="The Plan screen: tomorrow's session written in the cloud. Under Squat a line with a lock says You noted your left knee today, with Swap for Lateral raise and Leave it out. Below, a card lists what is remembered on this device, with Gone now." /> |
 
 8. **The dials are the week.** One ring per line. The number is what you did on that line; the ring fills by how
    many of the seven days it was active. It is a fraction of the week, not progress toward a target someone else
@@ -117,9 +117,9 @@ a notes app that cannot add anything up.
    observations, never advice. Then the next session, and the week map: Strength carries push, pull, legs and core
    as stations, with each muscle's sets and how long since it was trained, and the best logged set of every lift.
 
-| The week as four lines | Every session, by day |
+| Home after a push-only day, written on the device | The week as four lines, further down Home |
 |---|---|
-| <img src="assets/screens/web-insights.jpg" alt="The Insights screen: the week's totals and four dials, then the Strength line with Push, Pull, Legs and Core as stations with set ticks, each muscle's sets and how long since it was trained." /> | <img src="assets/screens/web-history.jpg" alt="The History screen: sessions grouped under Yesterday and earlier dates, each with the line it is on in that line's colour, the words as typed, its lifts and activities, and Change and Delete." /> |
+| <img src="assets/screens/web-home.jpg" alt="Home in Chrome on a Mac: How you're doing, Lopsided this week with fourteen sets lifted and zero pull sets recorded, marked Written on this device; the four dials with 14 sets on Strength; Needs attention, Push 14 sets, pull 0 this week: lopsided; and Next session, Tomorrow, Pull exercises have rested longest this week, starting with Barbell row 3 x 8 at 47.5 kg." /> | <img src="assets/screens/web-week.jpg" alt="The week map on Home: This week, active 1 of 7 days with 14 sets, then the red Strength line with Push today at 14 sets with a tick per set, chest 10 and shoulders 4, and Pull, Legs and Core with no sets and how many days since each muscle was trained." /> |
 
 10. **Plan holds the next session, and it is yours to change.** A suggested session is drawn as a planned route with
     the reason it was chosen. One tap lays it on the same sheet to check and save as done. It is written in the cloud
@@ -144,29 +144,34 @@ a notes app that cannot add anything up.
 15. **Your log lives on your device.** A cloud copy in your own private space is there if you want one. It is off
     until you turn it on, it never holds a note about your body, and one tap erases it.
 
-| A suggested session, ready to start | First launch |
+| Tomorrow, written in the cloud for the week you had | Yours to change |
 |---|---|
-| <img src="assets/screens/web-today.jpg" alt="The Today screen showing a sample session: a planned route of four lifts on the red Strength line under the dials, with the reason it was chosen, and a Start this session button." /> | <img src="assets/screens/web-welcome.jpg" alt="The first-launch screen: Unhinged, The Workout Tracker, the tagline No plan. Still counts., the description, an example of a typed line becoming stations, and buttons to start logging or try with sample data." /> |
+| <img src="assets/screens/web-plan-next.jpg" alt="The Plan screen: Tomorrow on the Strength line, Pull exercises have rested longest this week, written in the cloud on Mon 23 Nov at 14:08 with a Report control, then Barbell row 3 x 8 at 47.5 kg, Lat pulldown 3 x 10 and Face pull marked Your call, and a Do it now instead button." /> | <img src="assets/screens/web-change.jpg" alt="Further down the Plan screen: 3 lifts, 9 sets, then Change the plan with four buttons, Edit this session, Type your own, Import a plan (photo or PDF) with a line saying the file is sent to the cloud to be read and not kept, and Write it for me." /> |
 
-| A plan read from a photo | Where the log is kept |
+| A plan read from a photo | Every session, by day |
 |---|---|
-| <img src="assets/screens/web-plan.jpg" alt="The Today screen with an imported plan: Upper / Lower, 4 days, each day listed with its lifts, sets and reps, with Replace it and Remove it, and a line saying the photo or PDF is sent to the cloud to be read and is not kept." /> | <img src="assets/screens/web-kept.jpg" alt="The settings screen: where words are read and tomorrow is written, settings from Firebase Remote Config with the time fetched, then Where your log is kept: on this device always, notes about your body this device only, cloud copy off, and a Keep a cloud copy button." /> |
+| <img src="assets/screens/web-plan.jpg" alt="An imported plan on the Plan screen: Upper / Lower, 4 days, each day listed with its lifts, sets and reps, with Replace it and Remove it, and a line saying the photo or PDF is sent to the cloud to be read and is not kept." /> | <img src="assets/screens/web-history.jpg" alt="The History screen: sessions grouped under Yesterday and earlier dates, each with the line it is on in that line's colour, the words as typed, its lifts and activities, and Change and Delete." /> |
+
+| Settings: your data and the terms | Developer details, opened |
+|---|---|
+| <img src="assets/screens/web-settings.jpg" alt="Settings: Your data, with Your log on this device, Notes about your body on this device only and never sent, and Cloud copy off, a line explaining the private backup and a Keep a cloud copy button, then About with the adults-only and no-medical-advice line, a Privacy policy link and Version 0.2.8." /> | <img src="assets/screens/web-dev.jpg" alt="Developer details at the bottom of Settings: Ready on this device, gemini-3.5-flash-lite in the cloud, words read on this device first, tomorrow written in the cloud first, settings from Firebase Remote Config fetched at 2:05 PM, and the Try it check answered Read on this device in 1120 ms." /> |
+
+<p align="center"><img width="50%" src="assets/screens/web-welcome.jpg" alt="The first-launch screen: Unhinged, The Workout Tracker, the tagline No plan. Still counts., the description, an example of a typed line becoming stations, and buttons to start logging or try with sample data." /><br /><sub>First launch</sub></p>
 
 On a wide screen the app stops being a phone column: navigation on the left, the screen in use in the middle, and
-the week's map on the right, updating as you save. The web screenshots here are from Chrome on a Mac, with the
-browser's built-in model doing the reading.
+on the right the week's map, or every session by day while Home is open. The web screenshots here are from Chrome
+on a Mac, with the browser's built-in model doing the reading and writing.
 
-<img src="assets/screens/web-desktop.jpg" width="100%" alt="The desktop layout in Chrome on a Mac: navigation on the left; in the middle a typed session under the four dials, with Bench press on the red Strength line, Badminton on the amber Sport line and a Run on the blue Cardio line; on the right the map of the week's four lines." />
+<img src="assets/screens/web-desktop.jpg" width="100%" alt="The desktop layout in Chrome on a Mac: navigation on the left with Home, Log, Plan and History; in the middle Home, with a summary written on this device, the four dials, Needs attention and tomorrow's session; on the right the sessions by day, today's bench press and overhead press first." />
 
 ### On Android
 
-The Android app is native Kotlin with every screen drawn in Jetpack Compose. The Log screen below is rendered from
-the app's own code by its tests; the Insights screen is a capture from a OnePlus 11R, with the system status bar
-cropped off.
+The Android app is native Kotlin with every screen drawn in Jetpack Compose. Both screens below are rendered from
+the app's own code by its tests, with no model attached, so Home's line is the one written by code.
 
-| Log, one session on two lines | Insights, with sample data |
+| Log, one session on two lines | Home, after four days of pushing |
 |---|---|
-| <img src="assets/screens/android-log.jpg" alt="The Android Log screen: Bench press and Lateral raise on the red Strength line, the lateral raise's guessed 8 kg waiting to be confirmed, then an hour of badminton on the amber Sport line." /> | <img src="assets/screens/android-phone-insights.jpg" alt="The Android Insights screen on a phone: this week's dials, then the Strength line with Push, Pull, Legs and Core and a kettlebell session in minutes." /> |
+| <img src="assets/screens/android-log.jpg" alt="The Android Log screen: Bench press and Lateral raise on the red Strength line, the lateral raise's guessed 8 kg waiting to be confirmed, then an hour of badminton on the amber Sport line, with Home, Log, Plan and History along the bottom." /> | <img src="assets/screens/android-home.jpg" alt="Android Home: 4 active days so far this week, Push 16 sets, pull 0 this week: lopsided; the dials; Needs attention listing the lopsided week, only Strength in the last two weeks, and no pull or legs logged yet; then Next session, Nothing planned yet, Plan it, and the week map." /> |
 
 ## Real runs
 
@@ -183,10 +188,10 @@ Measured between 20 and 22 November 2026.
 | Tomorrow's session with that plan | Came back as the plan's next day, with the person's own weights, in 2.4 s | Sample week, plan stored |
 | A setting changed in the Firebase console | Reached the open app in about **4 s** and changed the planner's answer, with no build and no reload | A prompt published with `firebase deploy --only remoteconfig` while the app was open |
 | A session saved with the cloud copy cut off | Waited in the queue on the device and reached Firestore **0.4 s** after reconnecting | Firestore's network switched off, a session saved, switched back on |
-| Tests | 176 pass on the web, 159 on Android, 11 on the Firestore rules in the emulator | `npm test`; `./gradlew :app:testDebugUnitTest`; `npm run test:rules` |
+| Tests | 177 pass on the web, 160 on Android, 11 on the Firestore rules in the emulator | `npm test`; `./gradlew :app:testDebugUnitTest`; `npm run test:rules` |
 | Cold start on a phone | 499 ms | OnePlus 11R, Android 16, release-speed build, `adb shell am start -W` |
 | Frame time on a phone at 120 Hz | 50th percentile 8 ms, 90th 16 ms, 99th 26 ms; 3.1% of 581 frames slow | Same phone and build, every screen with scrolling and typing, `adb shell dumpsys gfxinfo` |
-| One prompt through Firebase AI Logic | Chrome on a Mac, on the device: **587 ms**. Same prompt in the cloud (`gemini-3.5-flash-lite`): 2,285 ms on the Mac, 3,395 ms on a phone with no on-device model | The app's "Where the reading happens" check, on unhinged-log.web.app and the Android debug build |
+| One prompt through Firebase AI Logic | Chrome on a Mac, on the device: **587 ms**. Same prompt in the cloud (`gemini-3.5-flash-lite`): 2,285 ms on the Mac, 3,395 ms on a phone with no on-device model | The app's one-tap check (Settings, Developer details), on unhinged-log.web.app and the Android debug build |
 
 The rules read clean shorthand instantly with no model. The model then reads the whole line into a fixed schema
 (enforced in the cloud, given in the prompt on the device) and its answer is checked in code before it replaces what
@@ -282,7 +287,8 @@ run, and is registered under App Check > Apps > Manage debug tokens. The release
 
 Working on both platforms: typed logging read by rules and then by a model, notes about the body kept on the device,
 voice, the confirm sheet with editing by hand, timed activities, the four lines and their dials, History with
-change, delete and undo, Insights, tomorrow's session written in the cloud and marked from your notes, plan import,
+change, delete and undo, Home with how you are doing and what needs attention, the week map, tomorrow's session
+written in the cloud and marked from your notes, editing or typing your own, plan import,
 the reader's state on the Log screen, reporting a model's answer, settings from Remote Config, the optional cloud
 copy, and first launch with sample data that is labelled and removed in one tap. The privacy policy is at
 [unhinged-log.web.app/privacy](https://unhinged-log.web.app/privacy).

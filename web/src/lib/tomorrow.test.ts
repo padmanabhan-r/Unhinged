@@ -75,3 +75,11 @@ describe('shouldPlan', () => {
     expect(shouldPlan([done], history, NOW)).toBe(false)
   })
 })
+
+describe('the planner is told the reason names no day', () => {
+  it('says the session is for tomorrow and asks for a reason without today, yesterday or tomorrow', () => {
+    const p = planPrompt(digest([], new Date(2026, 10, 20, 18)))
+    expect(p).toContain('The session is for tomorrow')
+    expect(p).toContain('without the words today, yesterday or tomorrow')
+  })
+})

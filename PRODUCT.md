@@ -55,10 +55,12 @@ In the first version (to Google Play review by 25 Nov 2026):
 
 - Typed logging with live parsing; the confirm sheet; save.
 - Voice input: tap the mic, say it, tap again (or hold and let go); the words land in the box for checking.
-- Today, with tomorrow's suggested session.
+- Home, opened first: how you are doing this week (counted in code, phrased by a model on the device first), what
+  needs attention (lopsided, far above usual, no rest day, one line only, a part of the body left behind), the
+  next session, and the week on the four lines: sets per muscle per week, days since each muscle was trained,
+  minutes of cardio, sport and mobility, best lifts.
+- Plan, with tomorrow's suggested session: edit it, type your own, import a plan, or have it written.
 - History.
-- Insights: the week on the four lines; sets per muscle per week, days since each muscle was trained, minutes
-  of cardio, sport and mobility, best lifts.
 - Plan import from a photo or PDF (cloud only).
 - Anything timed (a run, a game of badminton, a Pilates class) logged as a block of time with no sets.
 - Four lines hold everything that is logged: Strength (sets), Cardio, Sport and Mobility (minutes). Push, pull,

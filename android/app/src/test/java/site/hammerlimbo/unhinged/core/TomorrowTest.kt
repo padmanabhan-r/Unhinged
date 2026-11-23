@@ -72,4 +72,11 @@ class TomorrowTest {
         val done = Suggestion("s", "2026-11-21", "2026-11-20T13:30:00Z", ServedBy.CLOUD, Line.STRENGTH, emptyList(), "x")
         assertFalse(shouldPlan(listOf(done), history, LocalDateTime.of(2026, 11, 20, 19, 0)))
     }
+
+    @Test
+    fun thePlannerIsToldItsReasonNamesNoDay() {
+        val p = planPrompt(digest(emptyList(), today, zone))
+        assertTrue(p.contains("The session is for tomorrow"))
+        assertTrue(p.contains("without the words today, yesterday or tomorrow"))
+    }
 }

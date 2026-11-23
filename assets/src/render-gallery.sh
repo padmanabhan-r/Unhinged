@@ -20,7 +20,7 @@ shot() { # name, page with its query
 
 if [ "$1" = "live" ]; then shot 01-cover "cover.html?qr=1"; else shot 01-cover "cover.html"; fi
 i=1
-for name in desktop log notes editor tomorrow plan today insights history kept welcome android; do
+for name in desktop home log notes editor next change noted import week history settings welcome android; do
   shot "$(printf '%02d' $((i + 1)))-$name" "gallery.html?i=$i"
   i=$((i + 1))
 done

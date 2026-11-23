@@ -132,11 +132,11 @@ describe('the facts a model phrases', () => {
     const facts = progressFacts(progress([session(on(17), 'bench 8x5')], NOW))
     expect(facts).toBe(
       [
+        '- Worth a look: Push 8 sets, pull 0 this week: lopsided',
         '- Today is day 5 of 7 of the week (the week starts on Monday)',
         '- Active days so far this week: 1 (last week: 0)',
         '- Sets lifted so far this week: 8 (last week: 0)',
         '- Minutes of timed activity so far this week: 0 (last week: 0)',
-        '- Worth a look: Push 8 sets, pull 0 this week: lopsided',
       ].join('\n'),
     )
   })

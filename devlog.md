@@ -689,3 +689,22 @@ Live on Google Play.
 - **QR code:** `assets/store/play-qr.png`, decoded to check it opens the listing, is now on the cover image
   (`render-gallery.sh live`) and in the README, with a Google Play button.
 
+### 2026-11-23 - notes (31)
+Screenshots retaken for Home, Plan and Settings; two prompt fixes found while taking them.
+
+- **Screenshots captured:** `assets/screens/web-home.jpg`, `web-week.jpg`, `web-plan-next.jpg`, `web-change.jpg`,
+  `web-settings.jpg`, `web-dev.jpg` and `web-desktop.jpg`, from Chrome on a Mac with the built-in model, on the
+  sample data plus one logged push session. Home's line was written on the device; tomorrow's session was written
+  in the cloud; the Try-it check was read on the device in 1,120 ms. `android-log.jpg` and `android-home.jpg` are
+  rendered from the app's own code. The gallery (now 14 frames and the cover), the banner and the cover with the
+  Play QR code are re-rendered from them; the old Today, Insights and settings images are gone.
+- **Failure found and fixed:** Chrome's on-device model, given the facts with what looks off last, restated the
+  counts and left out the lopsided week three times. With "Worth a look" moved to the top of the facts, it led
+  with it: "Lopsided this week with fourteen sets lifted and zero pull sets recorded." Same order on Android. The
+  summary cache key now includes the rules, so a line written under older rules is asked for again.
+- **Failure found and fixed:** tomorrow's session, written in the cloud, twice gave its reason as "you did push
+  exercises yesterday, focus on pull today", true only when read the next day. The planner is now told the session
+  is for tomorrow and to give a reason that names no day; the next answer was "Pull exercises have rested longest
+  this week." (both platforms).
+- **Tests:** `npm test` ran, 177 passed. `./gradlew :app:testDebugUnitTest` ran, 160 passed (19 skipped).
+

@@ -2,7 +2,10 @@ package site.hammerlimbo.unhinged.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.Test
@@ -46,10 +49,15 @@ class ScreenShots {
         sampleSessions(today, zone).forEach { s.sessions.put(it.copy(sample = false)) }
     }
 
-    private fun shoot(name: String, state: AppState) {
+    private fun shoot(name: String, state: AppState, scrolledUp: Boolean = false) {
         compose.mainClock.autoAdvance = true
         compose.setContent { App(state, today, zone) }
         compose.mainClock.advanceTimeBy(2000)
+        // The route follows what is typed; scrolled back up, as a person would, the dials show in full.
+        if (scrolledUp) {
+            compose.onAllNodes(hasScrollAction())[0].performTouchInput { swipeDown() }
+            compose.mainClock.advanceTimeBy(1000)
+        }
         compose.onRoot().captureRoboImage("build/shots/$name.png")
     }
 
@@ -212,7 +220,7 @@ class ScreenShots {
     @Test
     fun logMixed() = shoot("log-mixed", AppState(seeded(), welcomed = true, tab = Tab.LOG).also {
         it.log.words = "bench 4x8 @60, laterals 3x15, badminton 1 hr"
-    })
+    }, scrolledUp = true)
 
     @Suppress("unused")
     private val keep = Edit()

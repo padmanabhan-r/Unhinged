@@ -145,12 +145,13 @@ fun progressLine(p: Progress): String? {
  * app. Counts only: no body note is ever in here, because this may go to the cloud.
  */
 fun progressFacts(p: Progress): String = buildList {
+    // What looks off comes first: small on-device models give most weight to the first lines they read.
+    if (p.attention.isEmpty()) add("Nothing looks off") else p.attention.forEach { add("Worth a look: ${it.text}") }
     add("Today is day ${p.dayOfWeek} of 7 of the week (the week starts on Monday)")
     add("Active days so far this week: ${p.week.activeDays} (last week: ${p.lastWeek.activeDays})")
     add("Sets lifted so far this week: ${p.week.sets} (last week: ${p.lastWeek.sets})")
     add("Minutes of timed activity so far this week: ${p.week.minutes} (last week: ${p.lastWeek.minutes})")
     p.usual?.let { add("A usual week: about ${it.sets.roundToInt()} sets and ${it.minutes.roundToInt()} minutes") }
-    if (p.attention.isEmpty()) add("Nothing looks off") else p.attention.forEach { add("Worth a look: ${it.text}") }
 }.joinToString("\n") { "- $it" }
 
 const val SUMMARY_RULES =
@@ -158,7 +159,7 @@ const val SUMMARY_RULES =
         "say how this person's training is going, using only the facts below. Plain, warm and direct, like a training " +
         "partner. Do not add numbers or facts that are not listed. No medical advice, no diagnosis, no mention of pain " +
         "or injury. No greeting, no emoji, no quotation marks. Early in the week, low numbers so far are normal: do not " +
-        "call them a drop."
+        "call them a drop. When a fact starts with Worth a look, your first sentence must say what it is."
 
 /** The whole prompt for the summary. */
 fun summaryPrompt(facts: String): String = "$SUMMARY_RULES\n\nFacts:\n$facts"
@@ -169,8 +170,8 @@ fun cleanSummary(text: String?): String? {
     return t.takeIf { it.length in 1..300 }
 }
 
-/** The key a summary is kept under: it changes whenever the facts do. */
-fun summaryKey(facts: String): String = facts.hashCode().toString(16)
+/** The key a summary is kept under: it changes whenever the facts or the rules do. */
+fun summaryKey(facts: String): String = (SUMMARY_RULES + facts).hashCode().toString(16)
 
 /** A summary a model wrote, kept so it is not asked for again until the facts change. */
 @kotlinx.serialization.Serializable

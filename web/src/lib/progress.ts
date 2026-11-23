@@ -147,21 +147,21 @@ export function progressLine(p: Progress): string | null {
 
 /** The facts a model is given to phrase, in plain words. Never anything about the body. */
 export function progressFacts(p: Progress): string {
-  const facts = [
+  // What looks off comes first: small on-device models give most weight to the first lines they read.
+  const facts = p.attention.length ? p.attention.map((a) => `Worth a look: ${a.text}`) : ['Nothing looks off']
+  facts.push(
     `Today is day ${p.dayOfWeek} of 7 of the week (the week starts on Monday)`,
     `Active days so far this week: ${p.week.activeDays} (last week: ${p.lastWeek.activeDays})`,
     `Sets lifted so far this week: ${p.week.sets} (last week: ${p.lastWeek.sets})`,
     `Minutes of timed activity so far this week: ${p.week.minutes} (last week: ${p.lastWeek.minutes})`,
-  ]
+  )
   if (p.usual) facts.push(`A usual week: about ${Math.round(p.usual.sets)} sets and ${Math.round(p.usual.minutes)} minutes`)
-  if (p.attention.length) for (const a of p.attention) facts.push(`Worth a look: ${a.text}`)
-  else facts.push('Nothing looks off')
   return facts.map((f) => `- ${f}`).join('\n')
 }
 
 /** How the model is asked to phrase the facts. */
 export const SUMMARY_RULES =
-  "You write the one-line summary at the top of a workout log. In one or two short sentences, under 35 words, say how this person's training is going, using only the facts below. Plain, warm and direct, like a training partner. Do not add numbers or facts that are not listed. No medical advice, no diagnosis, no mention of pain or injury. No greeting, no emoji, no quotation marks. Early in the week, low numbers so far are normal: do not call them a drop."
+  "You write the one-line summary at the top of a workout log. In one or two short sentences, under 35 words, say how this person's training is going, using only the facts below. Plain, warm and direct, like a training partner. Do not add numbers or facts that are not listed. No medical advice, no diagnosis, no mention of pain or injury. No greeting, no emoji, no quotation marks. Early in the week, low numbers so far are normal: do not call them a drop. When a fact starts with Worth a look, your first sentence must say what it is."
 
 export const summaryPrompt = (facts: string) => `${SUMMARY_RULES}\n\nFacts:\n${facts}`
 
@@ -173,7 +173,9 @@ export function tidySummary(text: string): string | null {
 
 /** A short, stable key for a set of facts, so a summary is only asked for again when they change. */
 export function factsKey(facts: string): string {
+  // The rules are part of the key, so a summary written under older rules is asked for again.
+  const all = SUMMARY_RULES + facts
   let h = 5381
-  for (let i = 0; i < facts.length; i++) h = ((h << 5) + h + facts.charCodeAt(i)) | 0
+  for (let i = 0; i < all.length; i++) h = ((h << 5) + h + all.charCodeAt(i)) | 0
   return (h >>> 0).toString(36)
 }
