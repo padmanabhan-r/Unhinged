@@ -593,4 +593,10 @@ The first test on a phone, and what it showed.
 - **Tests:** `npm test` ran, 148 passed. `./gradlew :app:testDebugUnitTest` ran, 126 passed (19 store-image renders
   skipped, as always). `./gradlew :app:bundleRelease :app:assembleRelease :app:assemblePerf` ran.
 - **Android build:** 0.2.4 (version code 6).
-- **Hosted URL:** https://unhinged-log.web.app.
+- **Checked on the web:** in a separate headless Chrome with its fake microphone, a tap kept the mic listening
+  (still listening 2.5 s later), a second tap ended it and the recording was written down in the cloud; a 1.5 s
+  hold ended when let go. The fake microphone plays a tone, not speech, and the cloud model still wrote down
+  "55 push ups": a transcription can invent words from noise, so what lands in the box is always shown to be
+  checked before saving.
+- **Hosted URL:** https://unhinged-log.web.app, redeployed with the tap-to-talk mic.
+- **GitHub release:** `v0.2.4`, with the signed APK.
