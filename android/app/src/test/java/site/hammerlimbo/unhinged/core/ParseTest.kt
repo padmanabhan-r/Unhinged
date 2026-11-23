@@ -88,6 +88,40 @@ class ParseTest {
     }
 }
 
+/** Timed holds: the same cases as the end of web/src/lib/parse.test.ts. */
+class HoldsTest {
+    @Test
+    fun readsSetsOfSecondsOrMinutesAsAHoldNotReps() {
+        for ((words, seconds) in listOf("plank 3x60s" to 60, "plank 3 x 45 sec" to 45, "plank 3x1 min" to 60, "side plank 2x30 seconds" to 30)) {
+            val r = readLine(words)
+            assertEquals(words, 1, r.size)
+            val st = (r.single() as Read.Lift).station
+            assertEquals(words, if (words.startsWith("side")) 2 else 3, st.sets)
+            assertNull(words, st.reps)
+            assertEquals(words, seconds, st.seconds)
+            assertTrue(words, !Regex("sec|min", RegexOption.IGNORE_CASE).containsMatchIn(st.name))
+        }
+    }
+
+    @Test
+    fun stillReadsPlainSetsAndReps() {
+        val st = (readLine("plank 3x60").single() as Read.Lift).station
+        assertEquals(60, st.reps)
+        assertNull(st.seconds)
+    }
+
+    @Test
+    fun aHoldOfOverHalfAnHourIsNotASet() {
+        assertTrue(readLine("plank 3x40 min").none { it is Read.Lift })
+    }
+
+    @Test
+    fun twoHoldsOfDifferentLengthsStayApart() {
+        val r = readLine("plank 3x30s, plank 2x60s").map { (it as Read.Lift).station }
+        assertEquals(listOf(30 to 3, 60 to 2), r.map { it.seconds to it.sets })
+    }
+}
+
 /** The line each thing is drawn on: the same case as the web's. */
 class LinesTest {
     @org.junit.Test fun `a lift is on Strength and an activity on its own line, whatever else is in the session`() {

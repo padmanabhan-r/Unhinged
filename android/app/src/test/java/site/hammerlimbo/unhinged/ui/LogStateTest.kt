@@ -138,7 +138,8 @@ class LogStateTest {
         app.enter(withSample = true, today, zone)
         assertTrue(app.welcomed)
         assertEquals(Tab.HOME, app.tab)
-        assertEquals(9, storage.sessions.items.value.size)
+        val n = storage.sessions.items.value.size
+        assertTrue(n >= 30)
 
         // Start the sample suggestion and save it as done.
         val suggestion = storage.suggestions.items.value.single()
@@ -147,7 +148,7 @@ class LogStateTest {
         val (read, items) = app.log.sheet()
         assertEquals(4, items.size)
         app.save(app.log.build(items, read.isNotEmpty())!!)
-        assertEquals(10, storage.sessions.items.value.size)
+        assertEquals(n + 1, storage.sessions.items.value.size)
         assertNull(app.log.plan)
 
         // Change that session; it is replaced, not duplicated.
@@ -156,7 +157,7 @@ class LogStateTest {
         app.log.words = "curls 3x12 @12"
         val (r2, i2) = app.log.sheet()
         app.save(app.log.build(i2, r2.isNotEmpty())!!)
-        assertEquals(10, storage.sessions.items.value.size)
+        assertEquals(n + 1, storage.sessions.items.value.size)
         assertEquals(5, storage.sessions.items.value.last().stations.size)
         assertEquals(Tab.HISTORY, app.tab)
         assertEquals("Changes saved.", app.status)

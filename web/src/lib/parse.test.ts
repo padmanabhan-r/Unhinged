@@ -72,3 +72,26 @@ describe('activities logged as time', () => {
     expect(readLine('remind me to buy protein')).toEqual([])
   })
 })
+
+describe('timed holds', () => {
+  it('reads sets of seconds or minutes as a hold, not reps', () => {
+    for (const [words, seconds] of [['plank 3x60s', 60], ['plank 3 x 45 sec', 45], ['plank 3x1 min', 60], ['side plank 2x30 seconds', 30]] as const) {
+      const r = readLine(words)
+      expect(r, words).toHaveLength(1)
+      const st = r[0].kind === 'lift' ? r[0].station : null
+      expect(st, words).toMatchObject({ sets: words.startsWith('side') ? 2 : 3, reps: null, seconds })
+      expect(st?.name, words).not.toMatch(/sec|min/i)
+    }
+  })
+  it('still reads plain sets and reps', () => {
+    const r = readLine('plank 3x60')
+    expect(r[0].kind === 'lift' && r[0].station).toMatchObject({ reps: 60, seconds: null })
+  })
+  it('keeps two different holds of the same lift apart', () => {
+    const r = readLine('plank 3x30s, plank 2x60s')
+    expect(r.map((x) => (x.kind === 'lift' ? [x.station.sets, x.station.seconds] : null))).toEqual([
+      [3, 30],
+      [2, 60],
+    ])
+  })
+})

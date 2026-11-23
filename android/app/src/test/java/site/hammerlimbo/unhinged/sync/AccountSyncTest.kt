@@ -216,6 +216,33 @@ class AccountSyncTest {
         assertEquals(SyncState.SYNCED, again.sync)
     }
 
+    @Test fun `an account emptied on another device signs this phone out and keeps its log`() = runTest(UnconfinedTestDispatcher()) {
+        val p = phone()
+        listOf("a", "b", "c").forEach { p.storage.sessions.put(session(it)) }
+        p.backup.signInWith({ "token" })
+        assertEquals(setOf("a", "b", "c"), cloudIds(p.cloud))
+        // Deleted on the web: every record goes from the account at once.
+        p.cloud.elsewhere("sessions", remove = listOf("a", "b", "c"))
+        assertEquals(setOf("a", "b", "c"), ids(p.storage))
+        assertNull(p.backup.account)
+        assertNull(p.cloud.signedIn)
+        assertEquals(0, p.cloud.watching)
+        assertEquals("Your account was deleted or emptied on another device. Your log is still here.", p.backup.error)
+        assertEquals(emptyMap<String, Map<String, String>>(), loadSent(p.store))
+    }
+
+    @Test fun `fewer than three records gone is an ordinary deletion`() = runTest(UnconfinedTestDispatcher()) {
+        assertTrue(wiped(0, 3))
+        assertFalse(wiped(0, 2))
+        assertFalse(wiped(1, 30))
+        val p = phone()
+        listOf("a", "b").forEach { p.storage.sessions.put(session(it)) }
+        p.backup.signInWith({ "token" })
+        p.cloud.elsewhere("sessions", remove = listOf("a", "b"))
+        assertEquals(emptySet<String>(), ids(p.storage))
+        assertEquals(SAM, p.backup.account)
+    }
+
     @Test fun `offline, it says it is waiting`() = runTest(UnconfinedTestDispatcher()) {
         val p = phone(FakeCloud().also { it.reachable = false }, online = false)
         p.storage.sessions.put(session("a"))

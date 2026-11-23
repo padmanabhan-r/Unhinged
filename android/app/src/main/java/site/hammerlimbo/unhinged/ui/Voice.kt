@@ -55,7 +55,7 @@ import site.hammerlimbo.unhinged.core.wavFrom
 /** The mic: idle, asking once whether recordings may go to the cloud, listening, or waiting for the words. */
 enum class Mic { IDLE, ASK, RECORDING, WRITING }
 
-private val QUOTA = Regex("quota|429|exhausted", RegexOption.IGNORE_CASE)
+private val QUOTA = site.hammerlimbo.unhinged.core.QUOTA_ERROR
 
 /** A press shorter than this is a tap: the mic keeps listening until it is tapped again. */
 private const val HOLD_MS = 400L

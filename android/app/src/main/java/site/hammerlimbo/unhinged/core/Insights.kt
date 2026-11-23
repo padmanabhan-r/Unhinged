@@ -139,7 +139,8 @@ data class Best(
     val at: String,
 )
 
-private fun beats(a: Best, b: Best): Boolean {
+/** Whether effort [a] beats effort [b] of the same lift. */
+fun beats(a: Best, b: Best): Boolean {
     // A weighted effort always outranks an unweighted one of the same lift.
     if (a.by == BestBy.KG || b.by == BestBy.KG) {
         val ak = if (a.by == BestBy.KG) a.kg!! else -1.0

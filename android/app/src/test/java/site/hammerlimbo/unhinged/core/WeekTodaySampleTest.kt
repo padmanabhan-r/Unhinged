@@ -49,18 +49,56 @@ class WeekTodaySampleTest {
         assertEquals(TodayView.Empty(hasHistory = false), todayView(emptyList(), emptyList(), today, zone))
     }
 
+    /** The same cases as web/src/lib/sample.test.ts. */
+    private val noon = java.time.LocalTime.NOON
+    private val sample = sampleSessions(today, zone, noon)
+    private fun instant(s: Session) = java.time.Instant.parse(s.at)
+    private val now = today.atTime(noon).atZone(zone).toInstant()
+
     @Test
-    fun sampleDataIsMarkedPastFullyReadAndGivesTodayASession() {
-        val sessions = sampleSessions(today, zone)
-        assertEquals(9, sessions.size)
-        assertEquals(setOf(Line.STRENGTH, Line.CARDIO, Line.SPORT, Line.MOBILITY), sessions.map { it.line }.toSet())
-        assertTrue(sessions.all { it.sample })
-        for (s in sessions) {
-            assertNotEquals(today, s.day(zone))
+    fun sampleDataIsAllMarkedAsSample() {
+        assertTrue(sample.all { it.sample })
+        assertEquals(ServedBy.SAMPLE, sampleSuggestion(today, zone, noon).servedBy)
+    }
+
+    @Test
+    fun sampleDataIsEightWeeksInThePastEndingWithARunThisMorning() {
+        assertTrue(sample.all { instant(it) < now })
+        assertEquals(listOf("ran 5k in 27 min"), sample.filter { it.day(zone) == today }.map { it.words })
+        assertEquals("07:10", sample.single { it.day(zone) == today }.let { instant(it).atZone(zone).toLocalTime().toString() })
+        val oldest = sample.minOf { instant(it) }
+        assertTrue(java.time.Duration.between(oldest, now).toDays() > 50)
+        assertTrue(sample.size >= 30)
+        assertEquals(setOf(Line.STRENGTH, Line.CARDIO, Line.SPORT, Line.MOBILITY), sample.map { it.line }.toSet())
+    }
+
+    @Test
+    fun keepsTheRunBeforeNowWhenSampleDataIsTakenBeforeSeven() {
+        val early = java.time.LocalTime.of(6, 0)
+        val at = today.atTime(early).atZone(zone).toInstant()
+        assertTrue(sampleSessions(today, zone, early).all { instant(it) < at })
+    }
+
+    @Test
+    fun sampleDataHasAUsualWeekAndNewBestsInTheLastFortnight() {
+        assertTrue(usual(sample, today, zone) != null)
+        val recent = sample.filter { java.time.Duration.between(instant(it), now).toDays() < 14 }
+        val bests = recent.flatMap { newBests(it, sample) }.toSet()
+        assertTrue(bests.toString(), bests.containsAll(listOf("Bench press", "Squat")))
+    }
+
+    @Test
+    fun sampleDataReadsEveryLineFullyWithNoGuessesLeftOpen() {
+        for (s in sample) {
             assertTrue(s.words, s.stations.size + s.classes.size > 0)
             assertTrue(s.words, s.stations.all { it.guess.isEmpty() })
         }
-        assertEquals(sessions.size, sessions.map { it.id }.toSet().size)
-        assertTrue(todayView(listOf(sampleSuggestion(today, zone)), sessions, today, zone) is TodayView.Plan)
+    }
+
+    @Test
+    fun sampleDataGivesPlanASessionForTomorrowAndHasUniqueIds() {
+        assertEquals(TodayView.Plan(sampleSuggestion(today, zone, noon), tomorrow = true), todayView(listOf(sampleSuggestion(today, zone, noon)), sample, today, zone))
+        assertEquals(sample.size, sample.map { it.id }.toSet().size)
+        assertNotEquals(0, sample.size)
     }
 }

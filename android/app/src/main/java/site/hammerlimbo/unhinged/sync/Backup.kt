@@ -99,6 +99,10 @@ enum class SyncState { SYNCING, SYNCED, WAITING, ERROR }
 
 const val SIGN_IN_FAILED = "Could not sign in. Check the connection and try again."
 const val DELETE_FAILED = "Could not delete the account. Check the connection and try again."
+const val WIPED = "Your account was deleted or emptied on another device. Your log is still here."
+
+/** An account that suddenly holds nothing after this phone synced several records with it. The same rule as the web. */
+fun wiped(remoteCount: Int, syncedCount: Int) = remoteCount == 0 && syncedCount >= 3
 
 private val KINDS = listOf("sessions", "suggestions", "plans")
 private val JSON = Json { ignoreUnknownKeys = true; encodeDefaults = true }
@@ -340,7 +344,14 @@ class Backup(
         try {
             for (kind in KINDS) {
                 if (kind !in ready) continue
-                val remote = c.pull(kind).map { r -> r.id to canonical(kind, r) }
+                val pulled = c.pull(kind)
+                // The account emptied while this phone still held records it had synced: it was deleted or wiped on
+                // another device. Keep this phone's log, stop syncing and sign out, rather than deleting everything here.
+                if (wiped(pulled.size, base[kind].orEmpty().size)) {
+                    leave(c, WIPED)
+                    return
+                }
+                val remote = pulled.map { r -> r.id to canonical(kind, r) }
                 // A record this build cannot read (written by a newer version) is left alone on both sides.
                 val unreadable = remote.filter { it.second == null }.map { it.first }.toSet()
                 val was = base[kind].orEmpty()
@@ -365,6 +376,19 @@ class Backup(
             throw e
         } catch (_: Exception) {
             failed(signal)
+        }
+    }
+
+    /** Stops syncing and signs out without touching the log here, saying why. */
+    private fun leave(c: Cloud, why: String) {
+        stopSync()
+        forgetSent(store)
+        account = null
+        syncedAt = null
+        error = why
+        scope.launch {
+            runCatching { c.signOut() }
+            runCatching { google?.forget() }
         }
     }
 

@@ -58,6 +58,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import site.hammerlimbo.unhinged.core.ClassBlock
@@ -194,6 +196,17 @@ fun LogScreen(
     val noteOnly = session == null && notes.isNotEmpty()
     val draft = state.draft
     val draftToday = draft != null && site.hammerlimbo.unhinged.core.daysAhead(draft.day, today) == 0L
+    // Lifts on the sheet that beat everything logged before (a first time is not a best: there is nothing to beat).
+    // A session being written for a coming day is a plan, not something done, so it has no bests.
+    val liftsHere = items.filterIsInstance<SheetItem.Lift>().map { it.shown }.filter { it.name.isNotEmpty() }
+    val bests = remember(liftsHere, sessions) {
+        if (draft != null) emptySet()
+        else site.hammerlimbo.unhinged.core.newBests(
+            Session(state.revise?.id ?: "sheet", state.revise?.at ?: Instant.now().toString(), "", Line.STRENGTH, liftsHere),
+            sessions,
+        ).map { it.lowercase() }.toSet()
+    }
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val starting = state.revise != null || state.plan != null || draft != null
 
     // What was just typed lands at the end of the route. While words are going in, the end is kept in view, so
@@ -261,7 +274,7 @@ fun LogScreen(
                 val isEditing = state.editing?.first == item.key
                 key(item.key) {
                     when (item) {
-                        is SheetItem.Lift -> LiftRow(item, Line.STRENGTH.ink, dashed, if (isEditing) state.editing?.second else null, state, onReport)
+                        is SheetItem.Lift -> LiftRow(item, Line.STRENGTH.ink, dashed, if (isEditing) state.editing?.second else null, state, onReport, best = !isEditing && item.shown.name.lowercase() in bests)
                         is SheetItem.Class -> ClassRow(item, item.shown.line.ink, dashed, isEditing, state, onLearn)
                     }
                 }
@@ -331,6 +344,8 @@ fun LogScreen(
                 // The keyboard drops away on a save, so the dials are seen taking the session in.
                 keyboard?.hide()
                 focus.clearFocus()
+                // A new best is felt as well as seen.
+                if (bests.isNotEmpty() && draft == null && session != null) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm)
                 // A drafted session is kept as the one suggested for its day, not as something done. Notes about
                 // the body typed with it are still kept, on this phone, with no session.
                 if (draft != null) {
@@ -393,11 +408,13 @@ private fun AddButtons(modifier: Modifier, onLift: () -> Unit, onClass: () -> Un
 /* ------------------------------------------------------------ one lift */
 
 @Composable
-private fun LiftRow(item: SheetItem.Lift, ink: Color, dashed: Boolean, editing: Field?, state: LogState, onReport: ((Report) -> Unit)?) {
+private fun LiftRow(item: SheetItem.Lift, ink: Color, dashed: Boolean, editing: Field?, state: LogState, onReport: ((Report) -> Unit)?, best: Boolean = false) {
     val s = item.shown
     val q = if (editing != null) null else item.question
     val kgOpen = q == Question.KG_GUESS || q == Question.KG_MISSING
-    RouteRow(ink, if (q != null || s.name.isEmpty()) Stop.OPEN else Stop.STATION, dashed = dashed, ticks = if (s.name.isEmpty()) 0 else s.sets) {
+    // The plate stands above the name; the station moves down with the name, so the two stay level.
+    val plate = if (best && editing == null) with(androidx.compose.ui.platform.LocalDensity.current) { 16.sp.toDp() } + 7.dp else 0.dp
+    RouteRow(ink, if (q != null || s.name.isEmpty()) Stop.OPEN else Stop.STATION, dashed = dashed, ticks = if (s.name.isEmpty()) 0 else s.sets, pulse = best && q == null, lower = plate) {
         if (editing != null) {
             LiftEditor(s, editing, onPatch = { state.patch(item.key, it) }, onDone = { state.closeLift(item, it) }, onRemove = {
                 state.patch(item.key) { it.copy(removed = true) }
@@ -407,6 +424,7 @@ private fun LiftRow(item: SheetItem.Lift, ink: Color, dashed: Boolean, editing: 
         }
         SlideIn {
             Column(Modifier.padding(bottom = 18.dp)) {
+                if (best) BestPlate(Modifier.padding(bottom = 4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BasicText(s.name, Modifier.weight(1f).press(label = "${s.name}, change the lift", sink = 0.99f) { state.editing = item.key to Field.NAME }, style = Type.name)
                     Row(
@@ -443,6 +461,19 @@ private fun LiftRow(item: SheetItem.Lift, ink: Color, dashed: Boolean, editing: 
             }
         }
     }
+}
+
+/** A name board on a station: this lift beats everything logged before it. It pops on as the station does. */
+@Composable
+fun BestPlate(modifier: Modifier = Modifier) {
+    val pop = remember { androidx.compose.animation.core.Animatable(0.6f) }
+    LaunchedEffect(Unit) { pop.animateTo(1f, androidx.compose.animation.core.tween(350, easing = Out)) }
+    BasicText(
+        caps("New best"),
+        modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value; alpha = (pop.value - 0.6f) / 0.4f; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f) }
+            .clip(RoundedCornerShape(4.dp)).background(Ink.porcelain).padding(start = 7.dp, end = 7.dp, top = 2.dp, bottom = 1.dp),
+        style = Type.label.copy(fontSize = 11.sp, lineHeight = 16.sp, letterSpacing = 0.16.em, fontWeight = androidx.compose.ui.text.font.FontWeight.W800, color = Ink.ground),
+    )
 }
 
 @Composable

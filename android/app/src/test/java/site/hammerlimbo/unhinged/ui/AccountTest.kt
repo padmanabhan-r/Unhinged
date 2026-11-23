@@ -75,7 +75,7 @@ class AccountTest {
         assertEquals(SAM, state.backup?.account)
         compose.onNodeWithText("Sam Rivera").assertExists()
         compose.onNodeWithText("sam@example.com").assertExists()
-        compose.onNodeWithText("Synced just now · 9 sessions").assertExists()
+        compose.onNodeWithText("Synced just now · ${sampleSessions(today, zone).size} sessions").assertExists()
         compose.onNodeWithText("On this device and in your account").assertExists()
         compose.onNodeWithText("SIGN OUT").assertExists()
         compose.onNodeWithText("DELETE MY ACCOUNT").assertExists()
@@ -86,7 +86,7 @@ class AccountTest {
         val state = settings(FakeCloud(signedIn = SAM))
         tap("SIGN OUT")
         assertNull(state.backup?.account)
-        assertEquals(9, state.storage.sessions.items.value.size)
+        assertEquals(sampleSessions(today, zone).size, state.storage.sessions.items.value.size)
         compose.onNodeWithText("CONTINUE WITH GOOGLE").assertExists()
     }
 
@@ -105,7 +105,7 @@ class AccountTest {
         tap("DELETE ACCOUNT")
         assertTrue(cloud.deleted)
         assertNull(state.backup?.account)
-        assertEquals(9, state.storage.sessions.items.value.size)
+        assertEquals(sampleSessions(today, zone).size, state.storage.sessions.items.value.size)
         compose.onNodeWithText("Delete your account?").assertDoesNotExist()
         compose.onNodeWithText("CONTINUE WITH GOOGLE").assertExists()
     }

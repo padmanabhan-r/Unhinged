@@ -35,5 +35,16 @@ class ReaderStatusTest {
         assertEquals(CloudProblem.QUOTA, cloudProblemOf(RuntimeException("You exceeded your current quota")))
         assertEquals(CloudProblem.APP_CHECK, cloudProblemOf(RuntimeException("401 Firebase App Check token is invalid")))
         assertEquals(CloudProblem.NETWORK, cloudProblemOf(java.net.UnknownHostException("Unable to resolve host")))
+        assertEquals(CloudProblem.QUOTA, cloudProblemOf(RuntimeException("HTTP 429 Too Many Requests")))
+        assertEquals(CloudProblem.QUOTA, cloudProblemOf(RuntimeException("RESOURCE_EXHAUSTED: rate limit reached")))
+    }
+
+    @Test
+    fun aServerErrorOnGenerateContentIsNotTheAllowanceUsedUp() {
+        val e = RuntimeException("ServerException: 503 Service Unavailable from https://firebasevertexai.googleapis.com/v1beta/projects/unhinged-log/locations/global/publishers/google/models/gemini-2.5-flash:generateContent")
+        assertEquals(null, cloudProblemOf(e))
+        assertFalse(QUOTA_ERROR.containsMatchIn(e.toString()))
+        // Nor is an id that happens to contain 429.
+        assertFalse(QUOTA_ERROR.containsMatchIn("request 14290 failed"))
     }
 }

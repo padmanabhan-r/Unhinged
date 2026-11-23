@@ -53,7 +53,7 @@ private sealed interface Import {
     data class Failed(val text: String) : Import
 }
 
-private val QUOTA = Regex("quota|429|exhausted", RegexOption.IGNORE_CASE)
+private val QUOTA = site.hammerlimbo.unhinged.core.QUOTA_ERROR
 
 /** The file's name and size, as the system reports them. */
 private fun describe(resolver: ContentResolver, uri: Uri): Pair<String?, Long> =

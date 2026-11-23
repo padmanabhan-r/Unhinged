@@ -7,6 +7,9 @@ import kotlin.math.roundToInt
 
 private val I = RegexOption.IGNORE_CASE
 private val SETS_REPS = Regex("(\\d{1,2})\\s*(?:x|×|\\*|by|sets? of)\\s*(\\d{1,3})", I)
+
+/** Sets of a timed hold: "plank 3x60s", "3 x 45 sec", "3x1 min". */
+private val SETS_HOLD = Regex("(\\d{1,2})\\s*(?:x|×|\\*|by|sets? of)\\s*(\\d{1,3}(?:\\.\\d+)?)\\s*(s|secs?|seconds?|min|mins?|minutes?)\\b", I)
 private val WEIGHT = Regex(
     "(?:@\\s*|\\bat\\s+|\\bwith\\s+|\\+\\s*)(\\d{1,3}(?:\\.\\d+)?)s?\\s*(kg|kgs|kilos|lb|lbs|pounds)?\\b|(\\d{1,3}(?:\\.\\d+)?)\\s*(kg|kgs|kilos|lb|lbs|pounds)\\b",
     I,
@@ -33,10 +36,14 @@ sealed interface Read {
 typealias LastWeight = (liftName: String) -> Double?
 
 private fun readLift(source: String, lastWeight: LastWeight): Station? {
-    val sr = SETS_REPS.find(source) ?: return null
+    val hold = SETS_HOLD.find(source)
+    val sr = hold ?: SETS_REPS.find(source) ?: return null
     val sets = sr.groupValues[1].toInt()
     // "60x8" is a weight and reps, not sixty sets: leave it for the model.
     if (sets < 1 || sets > 20) return null
+    // A hold in seconds, or in minutes; anything over half an hour is not a set.
+    val seconds = hold?.let { Math.round(it.groupValues[2].toDouble() * (if (it.groupValues[3].startsWith("m", ignoreCase = true)) 60 else 1)).toInt() }
+    if (seconds != null && (seconds < 1 || seconds > 1800)) return null
     var rest = source.replaceRange(sr.range, " ")
     val w = WEIGHT.find(rest)
     if (w != null) rest = rest.replaceRange(w.range, " ")
@@ -59,7 +66,7 @@ private fun readLift(source: String, lastWeight: LastWeight): Station? {
         kg = lastWeight(info.name)
         if (kg != null) guess += Guess.KG
     }
-    return Station(source = source, name = info.name, group = info.group, sets = sets, reps = sr.groupValues[2].toInt(), seconds = null, kg = kg, guess = guess)
+    return Station(source = source, name = info.name, group = info.group, sets = sets, reps = if (seconds == null) sr.groupValues[2].toInt() else null, seconds = seconds, kg = kg, guess = guess)
 }
 
 /** A stretch of time with no sets: a name and how long. "pilates 50 min", "ran 5k in 28 min", "badminton 1 hr". */
@@ -132,7 +139,7 @@ private fun merge(stations: List<Station>): List<Station> {
     val out = mutableListOf<Station>()
     for (st in stations) {
         val prev = out.lastOrNull()
-        if (prev != null && prev.name == st.name && prev.reps == st.reps && prev.kg == st.kg) out[out.lastIndex] = prev.copy(sets = prev.sets + st.sets)
+        if (prev != null && prev.name == st.name && prev.reps == st.reps && prev.seconds == st.seconds && prev.kg == st.kg) out[out.lastIndex] = prev.copy(sets = prev.sets + st.sets)
         else out += st
     }
     return out

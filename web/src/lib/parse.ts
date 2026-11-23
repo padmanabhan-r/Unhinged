@@ -8,6 +8,8 @@ export type { Station }
 export type LastWeight = (liftName: string) => number | null
 
 const SETS_REPS = /(\d{1,2})\s*(?:x|×|\*|by|sets? of)\s*(\d{1,3})/i
+/** Sets of a timed hold: "plank 3x60s", "3 x 45 sec", "3x1 min". */
+const SETS_HOLD = /(\d{1,2})\s*(?:x|×|\*|by|sets? of)\s*(\d{1,3}(?:\.\d+)?)\s*(s|secs?|seconds?|min|mins?|minutes?)\b/i
 const WEIGHT = /(?:@\s*|\bat\s+|\bwith\s+|\+\s*)(\d{1,3}(?:\.\d+)?)s?\s*(kg|kgs|kilos|lb|lbs|pounds)?\b|(\d{1,3}(?:\.\d+)?)\s*(kg|kgs|kilos|lb|lbs|pounds)\b/i
 /** A bare number left after the sets and reps is the weight: "bench 60 4x8". */
 const BARE = /(?:^|\s)(\d{1,3}(?:\.\d+)?)(?:\s|$)/
@@ -22,12 +24,15 @@ export type Read = { kind: 'lift'; station: Station } | { kind: 'class'; block: 
 const LB = 0.45359237
 
 function readLift(source: string, lastWeight: LastWeight): Station | null {
-  const sr = source.match(SETS_REPS)
+  const hold = source.match(SETS_HOLD)
+  const sr = hold ?? source.match(SETS_REPS)
   if (!sr) return null
   const sets = Number(sr[1])
   // "60x8" is a weight and reps, not sixty sets: leave it for the model.
   if (sets < 1 || sets > 20) return null
-  let rest = source.replace(SETS_REPS, ' ')
+  const seconds = hold ? Math.round(Number(hold[2]) * (/^m/i.test(hold[3]) ? 60 : 1)) : null
+  if (seconds !== null && (seconds < 1 || seconds > 1800)) return null
+  let rest = source.replace(hold ? SETS_HOLD : SETS_REPS, ' ')
   const w = rest.match(WEIGHT)
   if (w) rest = rest.replace(WEIGHT, ' ')
   const bare = w ? null : rest.match(BARE)
@@ -46,7 +51,7 @@ function readLift(source: string, lastWeight: LastWeight): Station | null {
     kg = lastWeight(info.name)
     if (kg !== null) guess.push('kg')
   }
-  return { source, name: info.name, group: info.group, sets, reps: Number(sr[2]), seconds: null, kg, guess }
+  return { source, name: info.name, group: info.group, sets, reps: seconds === null ? Number(sr[2]) : null, seconds, kg, guess }
 }
 
 /** A stretch of time with no sets: a name and how long. "pilates 50 min", "ran 5k in 28 min", "badminton 1 hr". */
@@ -125,7 +130,7 @@ function merge(stations: Station[]): Station[] {
   const out: Station[] = []
   for (const st of stations) {
     const prev = out[out.length - 1]
-    if (prev && prev.name === st.name && prev.reps === st.reps && prev.kg === st.kg) out[out.length - 1] = { ...prev, sets: prev.sets + st.sets }
+    if (prev && prev.name === st.name && prev.reps === st.reps && prev.seconds === st.seconds && prev.kg === st.kg) out[out.length - 1] = { ...prev, sets: prev.sets + st.sets }
     else out.push(st)
   }
   return out

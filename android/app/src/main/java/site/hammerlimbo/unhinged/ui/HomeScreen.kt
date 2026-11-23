@@ -75,6 +75,12 @@ fun HomeScreen(
     onTry: (String) -> Unit = {},
     /** Fills the app with the sample week. */
     onSample: () -> Unit = {},
+    /** Opens a line's page from its dial. */
+    onLine: ((site.hammerlimbo.unhinged.core.Line) -> Unit)? = null,
+    /** Opens History at a day, from the week's stations. */
+    onDay: ((LocalDate) -> Unit)? = null,
+    /** Count the dials up and draw the week's stations in: the first time Home is shown each day. */
+    count: Boolean = false,
 ) {
     val view = remember(suggestions, sessions, today) { todayView(suggestions, sessions, today, zone) }
     Column(modifier) {
@@ -101,7 +107,9 @@ fun HomeScreen(
                         }
                     }
                 }
-                Dials(sessions, null, today, zone, drop = false)
+                val u = remember(sessions, today) { site.hammerlimbo.unhinged.core.usual(sessions, today, zone) }
+                Dials(sessions, null, today, zone, drop = false, usual = u, showUsual = true, onOpen = onLine, motion = if (count) DialMotion.COUNT else DialMotion.STILL)
+                WeekStrip(sessions, today, zone, onDay, animate = count)
 
                 if (progress.attention.isNotEmpty()) {
                     Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp)) {

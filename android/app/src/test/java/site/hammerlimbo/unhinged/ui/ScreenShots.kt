@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.Test
@@ -151,6 +152,10 @@ class ScreenShots {
     @Test
     fun history() = shoot("history", AppState(seeded(), welcomed = true, tab = Tab.HISTORY))
 
+    /** Yesterday's bench beat everything before it: its New best plate stays on the History card. */
+    @Test
+    fun historyNewBest() = shoot("history-new-best", AppState(seeded(), welcomed = true, tab = Tab.HISTORY).also { it.historyDay = today.minusDays(1) })
+
     @Test
     fun home() = shoot("home", AppState(seeded(), welcomed = true))
 
@@ -170,6 +175,43 @@ class ScreenShots {
     /** First launch with the sample data: Home opens, with the sample labelled. */
     @Test
     fun homeSample() = shoot("home-sample", AppState(localStorage(MemoryTextStore()), welcomed = false).also { it.enter(true, today, zone) })
+
+    /** The sample, with a line's page opened from its dial (and a lift's from the line's). */
+    private fun sampleAt(prepare: (AppState) -> Unit = {}) = AppState(localStorage(MemoryTextStore()), welcomed = false).also {
+        it.enter(true, today, zone)
+        prepare(it)
+    }
+
+    @Test
+    fun lineStrength() = shoot("line-strength", sampleAt { it.openLine(Line.STRENGTH) })
+
+    @Test
+    fun lineStrengthScrolled() {
+        val state = sampleAt { it.openLine(Line.STRENGTH) }
+        compose.mainClock.autoAdvance = true
+        compose.setContent { App(state, today, zone) }
+        compose.mainClock.advanceTimeBy(2000)
+        // Down past the hero and the parts of the body, to push and pull and the weeks.
+        compose.onAllNodes(hasScrollAction())[0].performTouchInput { swipeUp(startY = bottom * 0.85f, endY = bottom * 0.2f, durationMillis = 600) }
+        compose.mainClock.advanceTimeBy(2000)
+        compose.onRoot().captureRoboImage("build/shots/line-strength-scrolled.png")
+    }
+
+    @Test
+    fun lineSportLastWeek() = shoot("line-sport-lastweek", sampleAt { it.openLine(Line.SPORT) })
+
+    @Test
+    fun liftBench() = shoot("lift-bench", sampleAt { it.openLine(Line.STRENGTH); it.openLift("Bench press") })
+
+    @Test
+    @Config(qualifiers = "w360dp-h780dp-420dpi", fontScale = 1.3f)
+    fun lineStrengthLargeFont() = shoot("line-strength-font130", sampleAt { it.openLine(Line.STRENGTH) })
+
+    /** A lift that beats everything before it: the New best plate on its station. */
+    @Test
+    fun logNewBest() = shoot("log-new-best", AppState(seeded(), welcomed = true, tab = Tab.LOG).also {
+        it.log.words = "bench 5x5 @65, rows 4x10 @50"
+    })
 
     /** Plan with the sample's session and the ways to change it. */
     @Test

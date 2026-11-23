@@ -1,6 +1,14 @@
 package site.hammerlimbo.unhinged.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -68,6 +76,12 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+/** A page behind a number on Home: a line's, or a lift's (with the line it was opened from, to go back to). */
+sealed interface Detail {
+    data class OfLine(val line: Line) : Detail
+    data class OfLift(val name: String, val line: Line?) : Detail
+}
 
 enum class Tab(val label: String, val icon: String) {
     HOME("Home", Icons.home), LOG("Log", Icons.log), PLAN("Plan", Icons.today), HISTORY("History", Icons.history),
@@ -205,7 +219,7 @@ class AppState(
             if (s != null) storage.suggestions.put(s)
             else if (!auto) planError = "That did not come back in a usable shape. Try again in a moment."
         } catch (e: Exception) {
-            if (!auto) planError = if (Regex("quota|429|exhausted", RegexOption.IGNORE_CASE).containsMatchIn(e.toString()))
+            if (!auto) planError = if (site.hammerlimbo.unhinged.core.QUOTA_ERROR.containsMatchIn(e.toString()))
                 "The free cloud allowance is used up for now. It resets daily."
             else "Could not reach the cloud. It will try again this evening while you are online."
         } finally {
@@ -228,6 +242,7 @@ class AppState(
         private set
 
     fun go(to: Tab) {
+        detail = null
         aiOpen = false
         if (log.revise != null || log.plan != null || log.draft != null) log = LogState()
         status = null
@@ -242,6 +257,41 @@ class AppState(
         }
         tab = Tab.HOME
         welcomed = true
+    }
+
+    /** A line's page or a lift's page, opened from Home over it; null for Home itself. */
+    var detail by mutableStateOf<Detail?>(null)
+        private set
+
+    /** Opens a line's page from its dial. */
+    fun openLine(line: Line) {
+        aiOpen = false
+        detail = Detail.OfLine(line)
+    }
+
+    /** Opens a lift's page; back returns to the line it was opened from. */
+    fun openLift(name: String) {
+        detail = Detail.OfLift(name, (detail as? Detail.OfLine)?.line ?: (detail as? Detail.OfLift)?.line)
+    }
+
+    /** Back from a page: a lift's goes to its line, a line's to Home. */
+    fun detailBack() {
+        detail = (detail as? Detail.OfLift)?.line?.let { Detail.OfLine(it) }
+    }
+
+    /** A day to open History at, from the week's stations on Home. Cleared once History has scrolled to it. */
+    var historyDay by mutableStateOf<LocalDate?>(null)
+
+    fun openDay(day: LocalDate) {
+        go(Tab.HISTORY)
+        historyDay = day
+    }
+
+    /** Whether Home counts its dials up now: only the first time it is shown each day. */
+    fun countToday(today: LocalDate): Boolean {
+        if (notes.read("counted.v1") == today.toString()) return false
+        notes.write("counted.v1", today.toString())
+        return true
     }
 
     /** Whether the tour is open again, from Settings, over the screen the person was on. Nothing is cleared by it. */
@@ -340,6 +390,7 @@ class AppState(
 
 private val DATE = DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = ZoneId.systemDefault()) {
     val sessions by state.storage.sessions.items.collectAsState()
@@ -429,12 +480,35 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
                 val key = remember(progress) { site.hammerlimbo.unhinged.core.summaryKey(site.hammerlimbo.unhinged.core.progressFacts(progress)) }
                 // The line at the top is phrased again only when the facts behind it change, and only while Home is shown.
                 LaunchedEffect(key) { state.refreshSummary(progress) }
-                HomeScreen(
-                    sessions, suggestions, today, zone, progress,
-                    summary = state.summary?.takeIf { it.key == key },
-                    onLog = { state.go(Tab.LOG) }, onPlan = { state.go(Tab.PLAN) }, modifier = screen,
-                    onLogNow = state::logNow, onTry = state::tryWords, onSample = { state.enter(true, today, zone) },
-                )
+                // The phone's back gesture leaves a page the way its back arrow does.
+                BackHandler(enabled = state.detail != null) { state.detailBack() }
+                // Home and the pages behind its numbers. A dial grows into its line's dial and back (shared bounds,
+                // 320 ms); everything else cross-fades in 220 ms. With animations off, both are immediate.
+                SharedTransitionLayout(screen) {
+                    AnimatedContent(
+                        state.detail,
+                        transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(220)) },
+                        label = "detail",
+                    ) { d ->
+                        CompositionLocalProvider(LocalShared provides this@SharedTransitionLayout, LocalShown provides this) {
+                            when (d) {
+                                null -> {
+                                    // The dials count up the first time Home is shown each day, and are drawn still after that.
+                                    val count = remember { state.countToday(today) }
+                                    HomeScreen(
+                                        sessions, suggestions, today, zone, progress,
+                                        summary = state.summary?.takeIf { it.key == key },
+                                        onLog = { state.go(Tab.LOG) }, onPlan = { state.go(Tab.PLAN) }, modifier = Modifier.fillMaxSize(),
+                                        onLogNow = state::logNow, onTry = state::tryWords, onSample = { state.enter(true, today, zone) },
+                                        onLine = state::openLine, onDay = state::openDay, count = count,
+                                    )
+                                }
+                                is Detail.OfLine -> LinePage(d.line, sessions, today, zone, onBack = state::detailBack, onLift = state::openLift, modifier = Modifier.fillMaxSize())
+                                is Detail.OfLift -> LiftPage(d.name, sessions, zone, onBack = state::detailBack, modifier = Modifier.fillMaxSize())
+                            }
+                        }
+                    }
+                }
             }
             Tab.LOG -> key(state.log) { LogScreen(state.log, sessions, today, zone, onSave = state::save, onCancel = state::cancel, modifier = screen, learned = state.learned, onLearn = state::learn, reading = state.reading, onReport = state::report, onNote = { words, id -> val n = state.keepNote(words, id); scope.launch { state.refineNote(n) } }, micAgreed = state.micAgreed, onMicAgree = state::agreeToMic, onDraft = state::keepDraft) }
             Tab.PLAN -> TodayScreen(
@@ -454,7 +528,7 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
                 onEdit = { s -> state.draft(s, LocalDate.parse(s.forDay)) },
                 onType = { day -> state.draft(null, day) },
             )
-            Tab.HISTORY -> HistoryScreen(sessions, today, zone, state.status, onEdit = state::revise, onDelete = state::deleteSession, onRestore = state::restoreSession, modifier = screen, notes = bodyNotes, onDeleteNote = { state.private.bodyNotes.remove(it.id) })
+            Tab.HISTORY -> HistoryScreen(sessions, today, zone, state.status, onEdit = state::revise, onDelete = state::deleteSession, onRestore = state::restoreSession, modifier = screen, notes = bodyNotes, onDeleteNote = { state.private.bodyNotes.remove(it.id) }, focusDay = state.historyDay, onFocused = { state.historyDay = null })
         }
 
         Bottom(state.tab, state::go)

@@ -39,6 +39,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import site.hammerlimbo.unhinged.core.ActiveNiggle
 import site.hammerlimbo.unhinged.core.BodyNote
@@ -84,6 +86,9 @@ fun HistoryScreen(
     /** Notes about the body, kept on this phone. */
     notes: List<BodyNote> = emptyList(),
     onDeleteNote: ((BodyNote) -> Unit)? = null,
+    /** A day to open at, from the week's stations on Home; [onFocused] is called once it is in view. */
+    focusDay: LocalDate? = null,
+    onFocused: () -> Unit = {},
 ) {
     var deleted by remember { mutableStateOf<Session?>(null) }
     // The offer to undo stays for a few seconds, then the delete stands.
@@ -94,12 +99,30 @@ fun HistoryScreen(
         }
     }
     val groups = remember(sessions, zone) { byDay(sessions, zone) }
+    // Which lifts in each session beat everything logged before it: their New best plate stays on the card.
+    val bests = remember(sessions) { site.hammerlimbo.unhinged.core.bestsBySession(sessions) }
     // Notes saved alone, with no session, are listed above the days.
     val loose = remember(notes, sessions) { notes.filter { n -> n.sessionId == null || sessions.none { it.id == n.sessionId } }.sortedByDescending { it.at } }
 
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    // Opened at a day: its heading is brought to the top. Its place is counted the way the list below is built.
+    LaunchedEffect(focusDay) {
+        val day = focusDay ?: return@LaunchedEffect
+        var i = if (status != null && deleted == null) 1 else 0
+        if (loose.isNotEmpty()) i += 1 + loose.size
+        for (g in groups) {
+            if (g.day == day) {
+                list.scrollToItem(i)
+                break
+            }
+            i += 1 + g.sessions.size
+        }
+        onFocused()
+    }
+
     Column(modifier) {
         // A lazy list: only the cards on screen are composed, however long the history grows.
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)) {
+        LazyColumn(Modifier.weight(1f), state = list, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)) {
             if (status != null && deleted == null) {
                 item(key = "status") {
                     SlideIn { BasicText(status, Modifier.padding(bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = Type.row) }
@@ -127,7 +150,7 @@ fun HistoryScreen(
                 }
                 items(group.sessions, key = { it.id }, contentType = { "session" }) { s ->
                     Column(Modifier.animateItem()) {
-                        SessionCard(s, zone, notes.filter { it.sessionId == s.id }, onDeleteNote, onEdit = { onEdit(s) }, onDelete = {
+                        SessionCard(s, zone, notes.filter { it.sessionId == s.id }, onDeleteNote, bests[s.id].orEmpty(), onEdit = { onEdit(s) }, onDelete = {
                             onDelete(s)
                             deleted = s
                         })
@@ -155,7 +178,7 @@ fun HistoryScreen(
 }
 
 @Composable
-private fun SessionCard(s: Session, zone: ZoneId, notes: List<BodyNote>, onDeleteNote: ((BodyNote) -> Unit)?, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun SessionCard(s: Session, zone: ZoneId, notes: List<BodyNote>, onDeleteNote: ((BodyNote) -> Unit)?, bests: Set<String>, onEdit: () -> Unit, onDelete: () -> Unit) {
     Column(Modifier.fillMaxWidth().card().padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 0.dp)) {
         Row(Modifier.padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             // Every line the session touches, each with its own colour.
@@ -179,7 +202,7 @@ private fun SessionCard(s: Session, zone: ZoneId, notes: List<BodyNote>, onDelet
         for (n in notes) NoteLine(n, null, onDeleteNote, Modifier.padding(top = 8.dp, end = 8.dp))
         VSpace(8.dp)
         for (st in s.stations) {
-            ListRow(st.name, fmtWork(st.sets, st.reps, st.seconds), if (st.kg == null) "bodyweight" else "${fmtKg(st.kg)} kg", numberMiddle = true)
+            ListRow(st.name, fmtWork(st.sets, st.reps, st.seconds), if (st.kg == null) "bodyweight" else "${fmtKg(st.kg)} kg", numberMiddle = true, best = st.name.lowercase() in bests)
         }
         for (c in s.classes) ListRow(c.name, c.line.label, fmtMinutes(c.minutes), numberMiddle = false)
         Box(Modifier.padding(top = 8.dp, end = 8.dp).fillMaxWidth().height(1.dp).background(Ink.rule))
@@ -192,9 +215,22 @@ private fun SessionCard(s: Session, zone: ZoneId, notes: List<BodyNote>, onDelet
 }
 
 @Composable
-private fun ListRow(name: String, middle: String, right: String, numberMiddle: Boolean) {
+private fun ListRow(name: String, middle: String, right: String, numberMiddle: Boolean, best: Boolean = false) {
     Row(Modifier.fillMaxWidth().padding(end = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        BasicText(name, Modifier.weight(1f), style = Type.row)
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            BasicText(name, Modifier.weight(1f, fill = false), style = Type.row)
+            if (best) {
+                HSpace(8.dp)
+                // The New best plate from the Log sheet, small, after the lift's name.
+                BasicText(
+                    caps("New best"),
+                    Modifier.clip(RoundedCornerShape(4.dp)).background(Ink.porcelain).padding(start = 5.dp, end = 5.dp, top = 1.dp),
+                    style = Type.label.copy(fontSize = 9.5.sp, lineHeight = 14.sp, letterSpacing = 0.16.em, fontWeight = FontWeight.W800, color = Ink.ground),
+                    maxLines = 1, softWrap = false,
+                )
+            }
+            HSpace(8.dp)
+        }
         if (numberMiddle) BasicText(middle, style = Type.listNum) else Label(middle)
         BasicText(right, Modifier.width(96.dp), style = Type.listNum.copy(textAlign = TextAlign.End))
     }

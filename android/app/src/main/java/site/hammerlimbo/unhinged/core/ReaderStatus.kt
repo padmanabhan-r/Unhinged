@@ -35,11 +35,18 @@ fun readerState(device: DeviceModel?, online: Boolean, problem: CloudProblem?, c
     return ReaderState.CLOUD
 }
 
+/**
+ * An error that says the cloud allowance is used up. Whole words only: every Firebase AI error carries a URL ending
+ * in ":generateContent", which a bare "rate" would match, so any failure would read as the allowance used up.
+ * The same pattern as web/src/lib/readerStatus.ts.
+ */
+val QUOTA_ERROR = Regex("""quota|\b429\b|resource.?exhausted|rate.?limit|too many requests""", RegexOption.IGNORE_CASE)
+
 /** What a failed cloud call says about the cloud. */
 fun cloudProblemOf(error: Throwable): CloudProblem? {
     val t = error.toString()
     return when {
-        Regex("quota|429|exhausted|rate", RegexOption.IGNORE_CASE).containsMatchIn(t) -> CloudProblem.QUOTA
+        QUOTA_ERROR.containsMatchIn(t) -> CloudProblem.QUOTA
         Regex("app.?check|401|unauthenticated", RegexOption.IGNORE_CASE).containsMatchIn(t) -> CloudProblem.APP_CHECK
         Regex("unknownhost|unable to resolve|network|timeout|connect", RegexOption.IGNORE_CASE).containsMatchIn(t) -> CloudProblem.NETWORK
         else -> null
