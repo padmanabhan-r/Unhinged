@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react'
+import { against, GLYPH, roundUsual, type Usual } from '../lib/depth'
 import { LINE_NAME, LINES } from '../lib/format'
 import { lineDials, weekRange, weekTotals } from '../lib/insights'
 import type { Line } from '../lib/lifts'
@@ -17,6 +19,9 @@ export function Dials({
   active,
   offset = 0,
   drop = true,
+  usual,
+  onOpen,
+  count = false,
 }: {
   sessions: Session[]
   active: Line | null
@@ -24,6 +29,12 @@ export function Dials({
   offset?: number
   /** Whether the active line's route runs down from its dial. */
   drop?: boolean
+  /** The usual week, shown under each dial; null while there is not enough history yet. Left out: not shown. */
+  usual?: Usual | null
+  /** Makes each dial a button that opens its line. */
+  onOpen?: (line: Line) => void
+  /** Count the numbers up from zero as the rings sweep (the first time Home is shown each day). */
+  count?: boolean
 }) {
   const [ref, w] = useWidth<HTMLDivElement>(412)
   const { start, end } = weekRange(new Date(), offset)
@@ -52,7 +63,8 @@ export function Dials({
               style={{ ['--ink' as string]: `var(--${line})` }}
               aria-label={`${LINE_NAME[line]}: ${d.value} ${d.unit === 'min' ? 'minutes' : unit}, on ${d.days} of 7 days`}
             >
-              <div className="ring" aria-hidden="true">
+              <Wrap line={line} onOpen={onOpen} label={`${LINE_NAME[line]}, ${d.value} ${d.unit === 'min' ? 'minutes' : unit} this week. Open ${LINE_NAME[line]}`}>
+              <div className="ring" aria-hidden="true" style={{ viewTransitionName: onOpen ? `dial-${line}` : undefined }}>
                 <svg viewBox="0 0 74 74">
                   <circle cx="37" cy="37" r={R} className="groove" />
                   {d.filled > 0 && (
@@ -60,13 +72,27 @@ export function Dials({
                   )}
                 </svg>
                 <div className="in">
-                  <b>{d.value}</b>
+                  <b>
+                    <Count to={d.value} run={count} />
+                  </b>
                   <small>{unit}</small>
                 </div>
               </div>
               <span className="dname" aria-hidden="true">
                 {LINE_NAME[line]}
               </span>
+              {usual !== undefined && (
+                <span className="dusual" aria-hidden="true">
+                  {usual ? (
+                    <>
+                      Usual {roundUsual(usual.line[line], line)} <i>{GLYPH[against(d.value, usual.line[line])]}</i>
+                    </>
+                  ) : (
+                    'Usual soon'
+                  )}
+                </span>
+              )}
+              </Wrap>
             </li>
           )
         })}
@@ -88,4 +114,37 @@ export function Dials({
       )}
     </div>
   )
+}
+
+/** A dial as a button when it opens its line, otherwise as it is. */
+function Wrap({ line, onOpen, label, children }: { line: Line; onOpen?: (line: Line) => void; label: string; children: React.ReactNode }) {
+  if (!onOpen) return <>{children}</>
+  return (
+    <button className="dialbtn" aria-label={label} onClick={() => onOpen(line)}>
+      {children}
+    </button>
+  )
+}
+
+const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** A number that counts up from zero on the rings' sweep curve, once, when asked to. */
+export function Count({ to, run, ms = 700 }: { to: number; run: boolean; ms?: number }) {
+  const [shown, setShown] = useState(() => (run && !reduced() ? 0 : to))
+  useEffect(() => {
+    if (!run || reduced()) return setShown(to)
+    let frame = 0
+    const start = performance.now()
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - start) / ms)
+      // The same ease-out as the rings: fast at first, settling at the end.
+      const e = 1 - Math.pow(1 - k, 4)
+      setShown(Math.round(to * e))
+      if (k < 1) frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [to])
+  return <>{shown}</>
 }

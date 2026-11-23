@@ -8,6 +8,7 @@ import { ReportButton } from './ReportButton'
 import { readWithModel, transcribe, warmReader, type Served } from '../lib/ai'
 import { agreeToMic, MAX_SECONDS, micAgreed, Recorder, toBase64, wavFrom } from '../lib/voice'
 import { firebaseConfigured } from '../lib/firebase'
+import { newBests } from '../lib/depth'
 import { useShowWhere } from '../lib/showWhere'
 import { cloudProblemOf, STATE_TEXT, useReaderStatus, type CloudProblem } from '../lib/readerStatus'
 import { readParts, sessionLine, type Read } from '../lib/parse'
@@ -234,6 +235,10 @@ export function Log({
   // Something added by hand has no name until the user gives it one; it is not part of the session yet.
   const stations = items.flatMap((it) => (it.kind === 'lift' && it.shown.name ? [it.shown] : []))
   const classes = items.flatMap((it) => (it.kind === 'class' && it.shown.name ? [it.shown] : []))
+  // Lifts on the sheet that beat everything logged before (a first time is not a best: there is nothing to beat).
+  const bests = new Set(
+    newBests({ id: revise?.id ?? 'sheet', at: revise?.at ?? new Date().toISOString(), words: '', line: 'strength', stations, classes: [], readBy: 'rules' }, sessions).map((n) => n.toLowerCase()),
+  )
   // What still needs a glance: a weight on a lift, or the line of an activity the app does not know.
   const questions = items.map((it) =>
     !it.shown.name ? null : it.kind === 'lift' ? openQuestion(it.shown, it.edit) : it.shown.unsure ? ('line' as const) : null,
@@ -534,6 +539,7 @@ export function Log({
               key={it.key}
               style={ink('strength')}
               item={it}
+              best={bests.has(it.shown.name.toLowerCase()) && !isEditing}
               question={isEditing || q === 'line' ? null : q}
               dashed={dashed}
               editing={isEditing ? editing.field : null}
@@ -743,6 +749,7 @@ function StationRow({
   onPatch,
   onDone,
   onRemove,
+  best = false,
   onReport,
 }: {
   item: LiftItem
@@ -755,18 +762,21 @@ function StationRow({
   onPatch: (e: Edit) => void
   onDone: (typedName: string) => void
   onRemove: () => void
+  /** This lift beats everything logged before it. */
+  best?: boolean
   onReport?: (r: Omit<Report, 'id' | 'at'>) => void
 }) {
   const showWhere = useShowWhere()
   const s = item.shown
   const kgOpen = question === 'kg-guess' || question === 'kg-missing'
   return (
-    <div className={`row stn${dashed ? ' dashed' : ''}`} style={style}>
+    <div className={`row stn${dashed ? ' dashed' : ''}${best ? ' best' : ''}`} style={style}>
       <Rail kind={question || !s.name ? 'open' : 'station'} ticks={s.name ? s.sets : 0} />
       {editing ? (
         <Editor station={s} focus={editing} onPatch={onPatch} onDone={onDone} onRemove={onRemove} />
       ) : (
         <div className="stnbody">
+          {best && <span className="bestplate">New best</span>}
           <div className="r1">
             <h2>
               <button className="tap" onClick={() => onEdit('name')} aria-label={`${s.name}, change the lift`}>

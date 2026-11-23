@@ -4097,3 +4097,841 @@ button {
   border-radius: 50%;
   background: var(--porcelain);
 }
+
+/* ================================================================ depth */
+
+/* Dials that open their line, with the usual week under each. */
+.dialbtn {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  border-radius: 14px;
+  transition: transform 0.12s var(--out);
+}
+
+.dialbtn:active {
+  transform: scale(0.95);
+}
+
+.dialbtn:hover .ring .groove {
+  stroke: var(--rule-lift);
+}
+
+.dusual {
+  margin-top: -3px;
+  font-family: var(--cond);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 13px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--porcelain-3);
+}
+
+.dusual i,
+.utag i {
+  font-style: normal;
+  color: var(--ink, var(--line));
+}
+
+.ring b {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The week as seven stations. */
+.weekstrip {
+  margin: 14px 0 4px;
+}
+
+.weekstrip ol {
+  position: relative;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.weekstrip ol::before {
+  content: '';
+  position: absolute;
+  left: calc(100% / 14);
+  right: calc(100% / 14);
+  top: 15px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--porcelain-3);
+  opacity: 0.6;
+}
+
+.weekstrip li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+
+.weekstrip button,
+.weekstrip li > span[role='img'] {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+}
+
+.ws {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  animation: pop-svg 0.4s var(--out) both;
+}
+
+.ws.on {
+  box-shadow: 0 0 0 3px var(--enamel);
+}
+
+.ws.past {
+  border: 3px solid var(--porcelain-3);
+  background: var(--enamel);
+}
+
+.ws.today {
+  border: 3px solid var(--porcelain);
+  background: var(--enamel);
+}
+
+.ws.future {
+  border: 2px dashed var(--porcelain-3);
+  background: var(--enamel);
+}
+
+.weekstrip b {
+  font-family: var(--cond);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--porcelain-2);
+}
+
+.weekstrip li.today b {
+  color: var(--porcelain);
+}
+
+.weekstrip small {
+  margin-top: -4px;
+  font-family: var(--cond);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--porcelain-3);
+}
+
+/* A detail page: the line's colour runs down its left edge, and each section is a station on it. */
+.detail {
+  position: relative;
+  padding: 4px 16px 0 44px;
+  animation: slide 0.32s var(--out) both;
+}
+
+.detail::before {
+  content: '';
+  position: absolute;
+  left: 18px;
+  top: 64px;
+  bottom: 0;
+  width: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.dhead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  align-items: center;
+  gap: 4px;
+  margin: 0 -16px 0 -44px;
+  padding: 8px 16px 8px 8px;
+  background: linear-gradient(var(--enamel) 70%, rgba(11, 14, 20, 0));
+}
+
+.dhead h2 {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 30px;
+}
+
+.back {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--porcelain);
+}
+
+.back:hover {
+  background: rgba(244, 241, 232, 0.08);
+}
+
+.dweek,
+.dsec h3,
+.utag,
+.dlast,
+.lmeta,
+.chartkey,
+.lhero small,
+.chg {
+  font-family: var(--cond);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.dweek {
+  font-size: 13px;
+  color: var(--porcelain-2);
+}
+
+.dhero {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 14px 0 8px;
+}
+
+.bigdial {
+  position: relative;
+  flex: none;
+  width: 156px;
+  height: 156px;
+}
+
+.bigdial svg {
+  width: 100%;
+  height: 100%;
+}
+
+.bigdial circle {
+  fill: none;
+  stroke-width: 6;
+}
+
+.bigdial .groove {
+  stroke: var(--ring);
+}
+
+.bigdial .arc {
+  stroke: var(--line);
+  stroke-linecap: round;
+  animation: sweep 0.9s var(--out) both;
+}
+
+.bigdial .in {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+
+.bigdial b {
+  font-family: var(--cond);
+  font-size: 52px;
+  font-weight: 800;
+  line-height: 50px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bigdial small {
+  font-family: var(--cond);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--porcelain-2);
+}
+
+.dfacts {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dfacts p {
+  font-size: 16px;
+  line-height: 22px;
+  color: var(--porcelain-2);
+}
+
+.dfacts p b {
+  color: var(--porcelain);
+}
+
+.dfacts .dsentence {
+  color: var(--porcelain);
+  text-wrap: pretty;
+}
+
+.utag {
+  font-size: 12px;
+  color: var(--porcelain-2);
+}
+
+.dsec {
+  position: relative;
+  padding-top: 26px;
+}
+
+.dsec h3 {
+  position: relative;
+  font-size: 13px;
+  color: var(--porcelain-2);
+}
+
+/* The section's station on the page's rail. */
+.dsec h3::before {
+  content: '';
+  position: absolute;
+  left: -33px;
+  top: -2px;
+  width: 16px;
+  height: 16px;
+  border: 4px solid var(--enamel);
+  border-radius: 50%;
+  background: var(--porcelain);
+}
+
+.drows {
+  list-style: none;
+  margin-top: 8px;
+}
+
+.drows li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: 'name val' 'usual last';
+  align-items: baseline;
+  row-gap: 2px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.drows li:last-child {
+  border-bottom: 0;
+}
+
+.dname2 {
+  grid-area: name;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 24px;
+}
+
+.dval {
+  grid-area: val;
+  font-family: var(--cond);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 26px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dval small {
+  margin-left: 4px;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--porcelain-2);
+}
+
+.drows .utag {
+  grid-area: usual;
+}
+
+.dlast {
+  grid-area: last;
+  justify-self: end;
+  font-size: 12px;
+  color: var(--porcelain-3);
+}
+
+.balance {
+  margin-top: 12px;
+}
+
+.balance .track {
+  position: relative;
+  height: 18px;
+  border-radius: 9px;
+  background: var(--rule);
+  overflow: hidden;
+}
+
+.balance .even {
+  position: absolute;
+  left: 40%;
+  width: 20%;
+  top: 0;
+  bottom: 0;
+  background: rgba(244, 241, 232, 0.08);
+}
+
+.balance .side {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  background: var(--strength);
+  transition: width 0.7s var(--out);
+}
+
+.balance .push {
+  right: 50%;
+  border-radius: 6px 0 0 6px;
+}
+
+.balance .pull {
+  left: 50%;
+  opacity: 0.55;
+  border-radius: 0 6px 6px 0;
+}
+
+.balance i {
+  position: absolute;
+  left: calc(50% - 1px);
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--porcelain);
+}
+
+.balance p {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-family: var(--cond);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.balance em {
+  font-style: normal;
+  color: var(--porcelain-3);
+}
+
+.mix {
+  display: flex;
+  gap: 3px;
+  height: 14px;
+  margin-top: 12px;
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.mix span {
+  background: var(--line);
+}
+
+.chart {
+  margin-top: 10px;
+}
+
+.chart svg {
+  display: block;
+  overflow: visible;
+}
+
+.chart .band rect {
+  fill: rgba(244, 241, 232, 0.07);
+  animation: fade 0.4s 0.5s both;
+}
+
+.chart .band line {
+  stroke: var(--porcelain-3);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+  animation: fade 0.4s 0.5s both;
+}
+
+.chart .bar rect {
+  fill: var(--line);
+  opacity: 0.45;
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: grow 0.6s var(--out) both;
+  animation-delay: inherit;
+}
+
+.chart .bar.now rect {
+  opacity: 1;
+}
+
+.chart .bar {
+  animation: none;
+}
+
+.chart text {
+  fill: var(--porcelain);
+  font-family: var(--cond);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.chart text.axis {
+  fill: var(--porcelain-3);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+
+.chartkey {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--porcelain-3);
+}
+
+.chartkey i {
+  display: inline-block;
+  width: 16px;
+  height: 3px;
+  margin-right: -4px;
+  background: var(--strength);
+}
+
+.chartkey .k2 {
+  background: repeating-linear-gradient(90deg, var(--porcelain-2) 0 4px, transparent 4px 7px);
+}
+
+.chartkey .k3 {
+  width: 10px;
+  height: 3px;
+  background: var(--porcelain-2);
+}
+
+.kgline,
+.estline {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: runout 0.9s var(--out) both;
+}
+
+.kgline {
+  stroke: var(--strength);
+  stroke-width: 5;
+}
+
+.estline {
+  stroke: var(--porcelain-2);
+  stroke-width: 2;
+  stroke-dasharray: 0.012 0.012;
+  animation: fade 0.5s 0.6s both;
+}
+
+.kgstop {
+  fill: var(--porcelain);
+  stroke: var(--enamel);
+  stroke-width: 3;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pop-svg 0.35s var(--out) both;
+}
+
+.chart .tick {
+  fill: var(--porcelain-2);
+}
+
+.chart .vlabel {
+  font-size: 15px;
+}
+
+.chart .vlabel.est {
+  fill: var(--porcelain-2);
+  font-size: 13px;
+}
+
+.liftrows,
+.bests,
+.lsessions {
+  list-style: none;
+  margin-top: 8px;
+}
+
+.liftrows button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: 'name chev' 'meta chev';
+  align-items: center;
+  width: 100%;
+  padding: 11px 0;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  background: none;
+  text-align: left;
+  color: inherit;
+}
+
+.liftrows li:last-child button {
+  border-bottom: 0;
+}
+
+.liftrows button:hover .dname2 {
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 4px;
+}
+
+.liftrows svg {
+  grid-area: chev;
+  color: var(--porcelain-3);
+}
+
+.lmeta {
+  grid-area: meta;
+  font-size: 12px;
+  color: var(--porcelain-2);
+}
+
+.lhero {
+  display: flex;
+  align-items: flex-end;
+  gap: 28px;
+  padding: 18px 0 6px;
+}
+
+.lhero small {
+  display: block;
+  font-size: 12px;
+  color: var(--porcelain-2);
+}
+
+.lhero b {
+  font-family: var(--cond);
+  font-size: 46px;
+  font-weight: 800;
+  line-height: 48px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lhero b span {
+  margin: 0 4px 0 2px;
+  font-size: 16px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--porcelain-2);
+}
+
+.lhero .est b {
+  font-size: 30px;
+  color: var(--porcelain-2);
+}
+
+.bests li,
+.lsessions li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.bests li:last-child,
+.lsessions li:last-child {
+  border-bottom: 0;
+}
+
+.lsessions .lmeta {
+  flex: none;
+  width: 64px;
+}
+
+.lsessions .dname2 {
+  flex: 1;
+  font-size: 16px;
+}
+
+.chg {
+  font-size: 12px;
+  color: var(--porcelain-2);
+}
+
+.chg.up {
+  color: var(--porcelain);
+}
+
+.chg.same {
+  color: var(--porcelain-3);
+}
+
+.unlock {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px dashed var(--rule-lift);
+  border-radius: 14px;
+}
+
+.unlock ol {
+  list-style: none;
+  display: flex;
+  gap: 6px;
+}
+
+.unlock li {
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--porcelain-3);
+  border-radius: 50%;
+}
+
+.unlock li.on {
+  border-color: var(--line);
+  background: var(--line);
+}
+
+.unlock p,
+.dempty {
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--porcelain-2);
+}
+
+.dempty {
+  margin-top: 10px;
+}
+
+.dfoot {
+  height: 32px;
+}
+
+/* The dial grows into the page's dial, and back. */
+::view-transition-group(*) {
+  animation-duration: 0.32s;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detail,
+  .ws,
+  .chart .bar rect,
+  .kgline,
+  .estline,
+  .kgstop,
+  .bigdial .arc {
+    animation: none;
+  }
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.stepper button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--porcelain-2);
+}
+
+.stepper button svg {
+  width: 18px;
+  height: 18px;
+}
+
+.stepper button:disabled {
+  opacity: 0.25;
+}
+
+.stepper .dweek {
+  min-width: 78px;
+  text-align: center;
+}
+
+/* A new best: a name board on the station, and one pulse of its stop. */
+.bestplate {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 2px 7px 1px;
+  border-radius: 4px;
+  background: var(--porcelain);
+  color: var(--enamel);
+  font-family: var(--cond);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  line-height: 16px;
+  text-transform: uppercase;
+  animation: pop-svg 0.35s var(--out) both;
+}
+
+.row.best .rail .dot {
+  animation:
+    pop 0.45s var(--out) both,
+    bestpulse 0.42s var(--out) 0.45s both;
+}
+
+.row.best .rail .dot::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border: 3px solid var(--strength);
+  border-radius: 50%;
+  animation: bestring 0.7s var(--out) 0.45s both;
+}
+
+@keyframes bestpulse {
+  50% {
+    scale: 1.25;
+  }
+}
+
+@keyframes bestring {
+  from {
+    opacity: 1;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 2.2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bestplate,
+  .row.best .rail .dot,
+  .row.best .rail .dot::after {
+    animation: none;
+  }
+
+  .row.best .rail .dot::after {
+    display: none;
+  }
+}

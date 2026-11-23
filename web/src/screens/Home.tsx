@@ -5,7 +5,10 @@ import { fmtKg, fmtWork } from '../lib/format'
 import type { Session, Suggestion } from '../lib/model'
 import { factsKey, progress, progressFacts, progressLine } from '../lib/progress'
 import { todayView } from '../lib/today'
+import { usual } from '../lib/depth'
+import type { Line } from '../lib/lifts'
 import { Dials } from './Dials'
+import { WeekStrip } from './Detail'
 import { Insights } from './Insights'
 import { ArrowIcon } from './Log'
 import { useShowWhere } from '../lib/showWhere'
@@ -65,6 +68,8 @@ export function Home({
   onPlan,
   onTry,
   onSample,
+  onLine,
+  onDay,
 }: {
   sessions: Session[]
   suggestions: Suggestion[]
@@ -74,8 +79,24 @@ export function Home({
   onTry?: (line: string) => void
   /** Fills an empty log with the labelled sample data. */
   onSample?: () => void
+  /** Opens a line's page from its dial. */
+  onLine?: (line: Line) => void
+  /** Opens History at a day. */
+  onDay?: (day: string) => void
 }) {
   const p = useMemo(() => progress(sessions, new Date()), [sessions])
+  const u = useMemo(() => usual(sessions, new Date()), [sessions])
+  // The dials count up the first time Home is shown each day, and are drawn still after that.
+  const [count] = useState(() => {
+    const today = new Date().toDateString()
+    try {
+      if (localStorage.getItem('unhinged.counted.v1') === today) return false
+      localStorage.setItem('unhinged.counted.v1', today)
+    } catch {
+      return false
+    }
+    return true
+  })
   const facts = progressFacts(p)
   const key = factsKey(facts)
   const [written, setWritten] = useState<Written | null>(readWritten)
@@ -175,7 +196,8 @@ export function Home({
                 </span>
               )}
             </section>
-            <Dials sessions={sessions} active={null} drop={false} />
+            <Dials sessions={sessions} active={null} drop={false} usual={u} onOpen={onLine} count={count} />
+            <WeekStrip sessions={sessions} now={new Date()} onDay={onDay} />
             {p.attention.length > 0 && (
               <section className="attention" aria-label="Needs attention">
                 <h3>Needs attention</h3>

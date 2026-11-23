@@ -184,7 +184,8 @@ export function bestLifts(sessions: Session[]): Best[] {
   return [...best.values()].sort((a, b) => b.at.localeCompare(a.at) || a.name.localeCompare(b.name))
 }
 
-function beats(a: Best, b: Best): boolean {
+/** Whether effort `a` beats effort `b` of the same lift. */
+export function beats(a: Best, b: Best): boolean {
   // A weighted effort always outranks an unweighted one of the same lift.
   if (a.by === 'kg' || b.by === 'kg') {
     const ak = a.by === 'kg' ? a.kg! : -1

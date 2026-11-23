@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom'
 import { useEffect, useRef, useState } from 'react'
 import { fmtDate } from './lib/format'
 import { learn, loadLearned } from './lib/learned'
@@ -20,6 +21,8 @@ import { Log } from './screens/Log'
 import { PlanScreen } from './screens/Plan'
 import { Settings } from './screens/Settings'
 import { Tour } from './screens/Tour'
+import { LinePage, LiftPage } from './screens/Detail'
+import type { Line } from './lib/lifts'
 
 type Tab = 'home' | 'log' | 'plan' | 'history'
 
@@ -60,6 +63,8 @@ export default function App() {
   const [status, setStatus] = useState<string | null>(null)
   const [plan, setPlan] = useState<Suggestion | null>(null)
   const [aiOpen, setAiOpen] = useState(false)
+  // A line's page or a lift's page, opened from Home; the lift remembers the line it was opened from.
+  const [detail, setDetail] = useState<{ line: Line; lift: string | null } | { line: null; lift: string } | null>(null)
   // The tour, opened again from Settings.
   const [tourOpen, setTourOpen] = useState(false)
   const [planning, setPlanning] = useState(false)
@@ -151,7 +156,16 @@ export default function App() {
     if (revise && isSampleSession(revise)) setRevise(null)
   }
 
+  /** Moves between Home and a detail page with a view transition where the browser has them. */
+  const shift = (next: typeof detail) => {
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown }
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (doc.startViewTransition && !reduced) doc.startViewTransition(() => flushSync(() => setDetail(next)))
+    else setDetail(next)
+  }
+
   const go = (t: Tab) => {
+    setDetail(null)
     setAiOpen(false)
     setRevise(null)
     setPlan(null)
@@ -211,8 +225,23 @@ export default function App() {
             onTour={() => setTourOpen(true)}
           />
         )}
-        {!aiOpen && tab === 'home' && (
+        {!aiOpen && detail?.lift != null && (
+          <LiftPage key={detail.lift} name={detail.lift} sessions={sessions} onBack={() => shift(detail.line ? { line: detail.line, lift: null } : null)} />
+        )}
+        {!aiOpen && detail && detail.lift === null && detail.line && (
+          <LinePage
+            key={detail.line}
+            line={detail.line}
+            sessions={sessions}
+            now={new Date()}
+            onBack={() => shift(null)}
+            onLift={(name) => setDetail({ line: detail.line!, lift: name })}
+          />
+        )}
+        {!aiOpen && !detail && tab === 'home' && (
           <Home
+            onLine={(line) => shift({ line, lift: null })}
+            onDay={() => go('history')}
             sessions={sessions}
             suggestions={suggestions}
             onLog={() => go('log')}
