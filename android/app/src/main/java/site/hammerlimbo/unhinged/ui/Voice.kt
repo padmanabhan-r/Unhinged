@@ -219,7 +219,7 @@ fun VoiceEntry(
         }
         val line = when (mic) {
             Mic.RECORDING -> "Listening, 0:${secs.toString().padStart(2, '0')}. ${if (held) "Let go" else "Tap the mic"} to finish."
-            Mic.WRITING -> "Writing it down in the cloud"
+            Mic.WRITING -> if (LocalShowWhere.current) "Writing it down in the cloud" else "Writing it down"
             else -> note
         }
         if (line != null) {

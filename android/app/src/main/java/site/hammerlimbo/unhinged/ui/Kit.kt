@@ -45,6 +45,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+/**
+ * Whether each answer says where it was made ("Read on this phone", "Written in the cloud"). People using the app
+ * do not need it, so it is off; the switch is under Developer details, for demos and testing. Privacy, the mic's
+ * consent and anything that stops a line being read are said whatever this is.
+ */
+val LocalShowWhere = androidx.compose.runtime.staticCompositionLocalOf { false }
+
 val CardShape = RoundedCornerShape(14.dp)
 val ControlShape = RoundedCornerShape(12.dp)
 

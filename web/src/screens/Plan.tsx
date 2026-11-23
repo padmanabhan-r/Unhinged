@@ -9,6 +9,7 @@ import { draftDay, todayView, toStation } from '../lib/today'
 import { dayLabel } from '../lib/week'
 import { Dials } from './Dials'
 import { ArrowIcon, LockIcon, Rail } from './Log'
+import { useShowWhere } from '../lib/showWhere'
 
 const fmtWhen = (d: Date) =>
   `${d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
@@ -68,6 +69,7 @@ export function PlanScreen({
   onPlanRemove?: (p: Plan) => void
 }) {
   const now = new Date()
+  const showWhere = useShowWhere()
   const view = todayView(suggestions, sessions, now)
   const niggles = activeNiggles(notes, now)
   const importer = onPlanSave && onPlanRemove ? <PlanImport plan={plan} onSave={onPlanSave} onRemove={onPlanRemove} onReport={onReport} /> : null
@@ -152,9 +154,9 @@ export function PlanScreen({
         <div className="row tight">
           <Rail kind="pass" />
           <p className="source">
-            {s.servedBy === 'cloud' ? <CloudIcon /> : s.servedBy === 'on-device' ? <PhoneIcon /> : s.servedBy === 'you' ? <PencilIcon /> : <TagIcon />}
+            {s.servedBy === 'you' ? <PencilIcon /> : s.servedBy === 'sample' ? <TagIcon /> : showWhere ? s.servedBy === 'cloud' ? <CloudIcon /> : <PhoneIcon /> : <SparkIcon />}
             <span>
-              {SERVED[s.servedBy]}
+              {showWhere || s.servedBy === 'you' || s.servedBy === 'sample' ? SERVED[s.servedBy] : 'Suggested'}
               {s.servedBy !== 'sample' && `, ${fmtWhen(new Date(s.at))}`}
             </span>
             {onReport && (s.servedBy === 'cloud' || s.servedBy === 'on-device') && (
@@ -341,6 +343,12 @@ const TagIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
     <path d="M3.500 12.500V4.500h8l9 9-8 8Z" />
     <circle cx="8" cy="9" r="1.200" fill="currentColor" />
+  </svg>
+)
+
+const SparkIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 3.500 13.900 10.100 20.500 12 13.900 13.900 12 20.500 10.100 13.900 3.500 12 10.100 10.100Z" />
   </svg>
 )
 

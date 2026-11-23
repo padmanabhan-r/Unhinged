@@ -171,6 +171,15 @@ class AppState(
         private set
 
     /** Whether the person has agreed to voice recordings being sent to the cloud to be written down. Asked once. */
+    /** Whether answers say where they were made. Off unless switched on under Developer details. */
+    var showWhere by mutableStateOf(notes.read("showWhere.v1") == "yes")
+        private set
+
+    fun setShowWhereOn(on: Boolean) {
+        notes.write("showWhere.v1", if (on) "yes" else "")
+        showWhere = on
+    }
+
     var micAgreed by mutableStateOf(notes.read("mic.v1") == "yes")
         private set
 
@@ -301,6 +310,8 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
         if (shouldPlan(suggestions, sessions, java.time.LocalDateTime.now(zone))) state.writeTomorrow(today, zone, auto = true)
     }
 
+    // Whether answers say where they were made, for every screen below.
+    androidx.compose.runtime.CompositionLocalProvider(LocalShowWhere provides state.showWhere) {
     // On a tablet the phone layout is kept at a readable width and centred, rather than stretched edge to edge.
     Box(
         Modifier.fillMaxSize()
@@ -343,7 +354,7 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
         // The keyboard is allowed for once, by the bottom area below, not by each screen.
         val screen = Modifier.weight(1f)
         if (state.aiOpen) {
-            SettingsScreen(state.reading, onClose = { state.aiOpen = false }, modifier = screen, backup = state.backup, devOpen = state.devOpen)
+            SettingsScreen(state.reading, onClose = { state.aiOpen = false }, modifier = screen, backup = state.backup, devOpen = state.devOpen, onShowWhere = state::setShowWhereOn)
             Bottom(state.tab, state::go)
             return@Column
         }
@@ -381,6 +392,7 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
         }
 
         Bottom(state.tab, state::go)
+    }
     }
     }
 }

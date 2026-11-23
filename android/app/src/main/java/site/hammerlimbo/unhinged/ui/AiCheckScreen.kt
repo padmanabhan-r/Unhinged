@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import site.hammerlimbo.unhinged.BuildConfig
@@ -92,6 +93,8 @@ fun SettingsScreen(
     backup: site.hammerlimbo.unhinged.sync.Backup? = null,
     /** Opens the developer details, for rendering them in a test. */
     devOpen: Boolean = false,
+    /** Turns the labels saying where each answer was made on or off. */
+    onShowWhere: (Boolean) -> Unit = {},
 ) {
     val uri = androidx.compose.ui.platform.LocalUriHandler.current
     var dev by remember { mutableStateOf(devOpen) }
@@ -145,7 +148,32 @@ fun SettingsScreen(
         }
 
         TextAction(if (dev) "Hide developer details" else "Developer details", Modifier.padding(top = 28.dp).offset(x = (-8).dp)) { dev = !dev }
-        if (dev) DeveloperDetails(model)
+        if (dev) {
+            ShowWhereSwitch(LocalShowWhere.current, onShowWhere)
+            DeveloperDetails(model)
+        }
+    }
+}
+
+/** The one switch under Developer details: labels on every answer saying where it was made. */
+@Composable
+private fun ShowWhereSwitch(on: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.padding(top = 8.dp, bottom = 12.dp).fillMaxWidth().card()
+            .press(role = androidx.compose.ui.semantics.Role.Switch, label = "Show where each answer was made") { onChange(!on) }
+            .semantics { stateDescription = if (on) "On" else "Off" }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            BasicText("Show where each answer was made", style = Type.row)
+            BasicText("On this phone or in the cloud, on every reading, summary and session", Modifier.padding(top = 3.dp), style = Type.body)
+        }
+        HSpace(14.dp)
+        val knob by androidx.compose.animation.core.animateDpAsState(if (on) 20.dp else 0.dp, label = "knob")
+        Box(Modifier.size(width = 48.dp, height = 28.dp).clip(RoundedCornerShape(14.dp)).background(if (on) Ink.mobility else Ink.ruleLift)) {
+            Box(Modifier.padding(start = 3.dp + knob, top = 3.dp).size(22.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Ink.porcelain))
+        }
     }
 }
 

@@ -8,6 +8,7 @@ import { todayView } from '../lib/today'
 import { Dials } from './Dials'
 import { Insights } from './Insights'
 import { ArrowIcon } from './Log'
+import { useShowWhere } from '../lib/showWhere'
 
 // The last summary a model wrote, kept so it is only asked for again when the facts behind it change.
 const KEY = 'unhinged.summary.v1'
@@ -51,6 +52,7 @@ export function Home({ sessions, suggestions, onLog, onPlan }: { sessions: Sessi
   const facts = progressFacts(p)
   const key = factsKey(facts)
   const [written, setWritten] = useState<Written | null>(readWritten)
+  const showWhere = useShowWhere()
 
   // A model phrases the facts: on this device when it can, in the cloud otherwise. Until it answers, and
   // whenever it cannot, the sentence written by code stands.
@@ -87,7 +89,7 @@ export function Home({ sessions, suggestions, onLog, onPlan }: { sessions: Sessi
             <section className="homesum" aria-live="polite">
               <h3>How you&rsquo;re doing</h3>
               <p key={model ? 'model' : 'code'}>{model?.text ?? progressLine(p)}</p>
-              {model && <span className={`servedtag ${model.served}`}>{model.served === 'on-device' ? 'Written on this device' : 'Written in the cloud'}</span>}
+              {model && showWhere && <span className={`servedtag ${model.served}`}>{model.served === 'on-device' ? 'Written on this device' : 'Written in the cloud'}</span>}
             </section>
             <Dials sessions={sessions} active={null} drop={false} />
             {p.attention.length > 0 && (

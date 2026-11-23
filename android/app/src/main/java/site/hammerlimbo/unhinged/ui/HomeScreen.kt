@@ -75,7 +75,7 @@ fun HomeScreen(
                         summary?.text ?: progressLine(progress).orEmpty(),
                         style = Type.bodyBright.copy(fontSize = 19.sp, lineHeight = 26.sp, fontWeight = FontWeight.W600),
                     )
-                    if (summary != null) {
+                    if (summary != null && LocalShowWhere.current) {
                         Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(if (summary.served == "on-device") Icons.phone else Icons.cloud, Ink.porcelain2, 16.dp, stroke = 2f)
                             HSpace(6.dp)

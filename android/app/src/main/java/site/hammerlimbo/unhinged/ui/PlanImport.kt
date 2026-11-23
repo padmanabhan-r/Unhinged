@@ -141,7 +141,7 @@ fun PlanBox(
             val p = s.plan
             val what = if (p.from == "pdf") "PDF" else "photo"
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Label("Read in the cloud from your $what", Modifier.weight(1f), bright = true)
+                Label(if (LocalShowWhere.current) "Read in the cloud from your $what" else "Read from your $what", Modifier.weight(1f), bright = true)
                 if (onReport != null) ReportControl({ reason ->
                     onReport(Report(UUID.randomUUID().toString(), Instant.now().toString(), "plan", reason, "A $what of a plan", (listOf(p.title) + planLines(p)).joinToString("; "), "cloud"))
                 })
@@ -169,7 +169,7 @@ fun PlanBox(
             BasicText("Have a plan on paper or as a PDF? Import it, and each evening’s session follows it.", style = Type.body)
         }
         if (s is Import.Reading) {
-            Label("Reading your plan in the cloud", Modifier.semantics { liveRegion = LiveRegionMode.Polite }, bright = true)
+            Label(if (LocalShowWhere.current) "Reading your plan in the cloud" else "Reading your plan", Modifier.semantics { liveRegion = LiveRegionMode.Polite }, bright = true)
         } else if (inline && plan == null) {
             Btn("Import a plan (photo or PDF)", Modifier.fillMaxWidth().heightIn(min = 52.dp), onClick = pick)
         } else {

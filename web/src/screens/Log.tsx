@@ -8,6 +8,7 @@ import { ReportButton } from './ReportButton'
 import { readWithModel, transcribe, warmReader, type Served } from '../lib/ai'
 import { agreeToMic, MAX_SECONDS, micAgreed, Recorder, toBase64, wavFrom } from '../lib/voice'
 import { firebaseConfigured } from '../lib/firebase'
+import { useShowWhere } from '../lib/showWhere'
 import { cloudProblemOf, STATE_TEXT, useReaderStatus, type CloudProblem } from '../lib/readerStatus'
 import { readParts, sessionLine, type Read } from '../lib/parse'
 import {
@@ -70,6 +71,9 @@ const HOLD_MS = 400
 
 type Item = LiftItem | ClassItem
 
+/** Reader states that stop a line being read: said whether or not answers show where they were made. */
+const LIMITED = new Set(['offline-rules', 'quota-rules', 'blocked'])
+
 export function Log({
   sessions,
   onSave,
@@ -104,6 +108,7 @@ export function Log({
   onNote?: (words: string, sessionId?: string) => void
 }) {
   const [words, setWords] = useState('')
+  const showWhere = useShowWhere()
   const [edits, setEdits] = useState<Record<string, Edit>>({})
   const [classEdits, setClassEdits] = useState<Record<string, ClassEdit>>({})
   const [added, setAdded] = useState<Array<{ key: string; kind: Item['kind'] }>>([])
@@ -443,16 +448,19 @@ export function Log({
             <div className="row">
               <Rail kind={revise || plan || draft ? 'pass' : 'origin'} />
               <div className="words">
-                <small>{spoken ? 'You said, written down in the cloud' : revise || plan || draft ? 'You added' : 'You typed'}</small>
+                <small>{spoken ? (showWhere ? 'You said, written down in the cloud' : 'You said') : revise || plan || draft ? 'You added' : 'You typed'}</small>
                 <p>{words.trim()}</p>
               </div>
             </div>
-            <div className="row tight">
-              <Rail kind="pass" />
-              <p className="source">
-                <PhoneIcon /> {STATE_TEXT[status.state]}
-              </p>
-            </div>
+            {/* Where the reading happens is said only when it limits what can be read, or when asked for. */}
+            {(showWhere || LIMITED.has(status.state)) && (
+              <div className="row tight">
+                <Rail kind="pass" />
+                <p className="source">
+                  <PhoneIcon /> {STATE_TEXT[status.state]}
+                </p>
+              </div>
+            )}
           </>
         )}
 
@@ -685,7 +693,7 @@ export function Log({
             </p>
           ) : mic === 'writing' ? (
             <p className="micline on" role="status">
-              Writing it down in the cloud
+              {showWhere ? 'Writing it down in the cloud' : 'Writing it down'}
             </p>
           ) : micNote ? (
             <p className="micline" role="status">
@@ -1263,6 +1271,8 @@ const MinusIcon = () => (
 
 /** Which path read a station the rules could not: shown on the station itself. */
 function ServedTag({ served }: { served: Served }) {
+  const showWhere = useShowWhere()
+  if (!showWhere) return null
   return <span className={`servedtag ${served}`}>{served === 'on-device' ? 'Read on this device' : 'Read in the cloud'}</span>
 }
 

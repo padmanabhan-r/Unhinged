@@ -209,4 +209,16 @@ class LogStateTest {
         assertNull(app.log.draft)
         assertEquals(2, storage.suggestions.items.value.size)
     }
+
+    @Test
+    fun answersDoNotSayWhereTheyWereMadeUnlessSwitchedOnAndTheSwitchIsRemembered() {
+        val notes = MemoryTextStore()
+        val app = AppState(localStorage(MemoryTextStore()), welcomed = true, notes = notes)
+        assertEquals(false, app.showWhere)
+        app.setShowWhereOn(true)
+        assertEquals(true, app.showWhere)
+        assertEquals(true, AppState(localStorage(MemoryTextStore()), welcomed = true, notes = notes).showWhere)
+        app.setShowWhereOn(false)
+        assertEquals(false, AppState(localStorage(MemoryTextStore()), welcomed = true, notes = notes).showWhere)
+    }
 }

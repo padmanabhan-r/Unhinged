@@ -239,12 +239,13 @@ fun LogScreen(
             if (parts.isNotEmpty()) {
                 RouteRow(ink, if (starting) Stop.PASS else Stop.ORIGIN) {
                     Column(Modifier.padding(bottom = 12.dp).fillMaxWidth().card().padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 12.dp)) {
-                        Label(if (state.spoken) "You said, written down in the cloud" else if (starting) "You added" else "You typed")
+                        Label(if (state.spoken) (if (LocalShowWhere.current) "You said, written down in the cloud" else "You said") else if (starting) "You added" else "You typed")
                         VSpace(3.dp)
                         BasicText(state.words.trim(), style = Type.words)
                     }
                 }
-                RouteRow(ink, Stop.PASS) {
+                // Where the reading happens is said only when it limits what can be read, or when asked for.
+                if (LocalShowWhere.current || status in LIMITED) RouteRow(ink, Stop.PASS) {
                     Row(Modifier.padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.phone, Ink.porcelain2, 16.dp, stroke = 2f)
                         HSpace(6.dp)
@@ -719,6 +720,9 @@ private fun keyboardUp(): Boolean = WindowInsets.isImeVisible
 /** A hairline along the top edge, separating the dock and the navigation from the screen. */
 fun Modifier.topRule(): Modifier = this.drawBehind { drawRect(Ink.rule, size = Size(size.width, 1.dp.toPx())) }
 
+/** Reader states that stop a line being read: said whether or not answers show where they were made. */
+private val LIMITED = setOf(site.hammerlimbo.unhinged.core.ReaderState.OFFLINE_RULES, site.hammerlimbo.unhinged.core.ReaderState.QUOTA_RULES, site.hammerlimbo.unhinged.core.ReaderState.BLOCKED)
+
 /**
  * How long typing must pause before an unfinished line is sent to the model. Long enough that a pause mid-sentence
  * does not send half a line; a line finished with Done, by closing the keyboard or by the mic goes at once.
@@ -728,6 +732,11 @@ private const val MODEL_PAUSE_MS = 2000L
 /** Which path read a station the rules could not: shown on the station itself. */
 @Composable
 private fun ServedTag(served: Served, modifier: Modifier = Modifier) {
+    // Hidden unless asked for under Developer details; the space it takes in its row is kept.
+    if (!LocalShowWhere.current) {
+        Box(modifier)
+        return
+    }
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(7.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (served == Served.ON_DEVICE) Ink.mobility else Ink.cardio))
         HSpace(6.dp)

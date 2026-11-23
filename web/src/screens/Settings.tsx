@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ask, deviceStatus, prepareDevice, type Answer, type DeviceStatus } from '../lib/ai'
 import { firebaseConfigured } from '../lib/firebase'
 import { useSettingsInfo, type Mode } from '../lib/settings'
+import { setShowWhere, useShowWhere } from '../lib/showWhere'
 import { useBackup, type BackupState } from '../lib/sync'
 
 const LINE = 'bench 4x8 @60'
@@ -111,6 +112,7 @@ function DeveloperDetails() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { settings, remote, fetchedAt } = useSettingsInfo()
+  const showWhere = useShowWhere()
 
   useEffect(() => {
     void deviceStatus().then(setStatus)
@@ -148,6 +150,13 @@ function DeveloperDetails() {
 
   return (
     <section className="devdetails" aria-label="Developer details">
+      <label className="devswitch">
+        <span>
+          Show where each answer was made
+          <small>On this device or in the cloud, on every reading, summary and session</small>
+        </span>
+        <input type="checkbox" role="switch" checked={showWhere} onChange={(e) => setShowWhere(e.target.checked)} />
+      </label>
       <Rows
         rows={[
           ['On this device', status ? STATUS[status] : 'Checking'],

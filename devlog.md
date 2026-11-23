@@ -18,7 +18,7 @@
 - **Firebase AI Logic features used:** hybrid inference in three modes (PREFER_ON_DEVICE for reading shorthand, ONLY_ON_DEVICE for notes about the body, PREFER_IN_CLOUD for tomorrow's session), cloud-only calls with audio, image and PDF input, JSON schema output, App Check enforcement
 - **On-device and cloud models:** Chrome's built-in model on the web (on our Mac, with the built-in AI flag the event's FAQ names turned on, Chrome's files name it `gemma4-2b-it`; `v3Nano` is also present) and the phone's AICore model on Android; `gemini-3.5-flash-lite` in the cloud (free tier)
 - **Started:** 2026-11-18T09:49:15+05:30
-- **Last updated:** 2026-11-23T14:20:00+05:30
+- **Last updated:** 2026-11-23T14:45:00+05:30
 
 ## Log
 
@@ -707,4 +707,19 @@ Screenshots retaken for Home, Plan and Settings; two prompt fixes found while ta
   is for tomorrow and to give a reason that names no day; the next answer was "Pull exercises have rested longest
   this week." (both platforms).
 - **Tests:** `npm test` ran, 177 passed. `./gradlew :app:testDebugUnitTest` ran, 160 passed (19 skipped).
+
+### 2026-11-23 - notes (32)
+Where an answer was made is hidden from users; one switch brings it back for demos.
+
+- **Decision (product):** "Read on this phone", "Written in the cloud" and the reader's state line were there for
+  judges, not for people logging a workout. They are now hidden by default on both platforms. Settings, Developer
+  details has one switch, "Show where each answer was made", that brings every label back (stations, Home's line,
+  tomorrow's session, a plan read from a photo, the mic's "written down in the cloud"). Always said, switch or not:
+  notes about the body stay on the device, speaking sends a recording to the cloud, and a reader state that stops a
+  line being read (offline with no device model, the cloud allowance used up, the cloud refusing the app). A session
+  a model wrote now reads "Suggested"; one the person set still reads "Set by you". The README's screenshots were
+  taken with the switch on, and say so.
+- **Tests:** `npm test` ran, 177 passed. `./gradlew :app:testDebugUnitTest` ran, 161 passed (19 skipped).
+- **Android build:** 0.2.9 (11), with this, the summary facts leading with what looks off, and the planner's reason
+  naming no day.
 

@@ -16,7 +16,7 @@
 ![Event](https://img.shields.io/badge/%23BuildHybridAI-2026-f2a900?style=flat-square&labelColor=0b0e14)
 ![Platforms](https://img.shields.io/badge/platforms-Web_%7C_Android-2f6bff?style=flat-square&labelColor=0b0e14)
 ![Status](https://img.shields.io/badge/status-live_on_Google_Play-1f9d55?style=flat-square&labelColor=0b0e14)
-![Tests](https://img.shields.io/badge/tests-177_web_%7C_160_Android_%7C_11_rules-1f9d55?style=flat-square&labelColor=0b0e14)
+![Tests](https://img.shields.io/badge/tests-177_web_%7C_161_Android_%7C_11_rules-1f9d55?style=flat-square&labelColor=0b0e14)
 [![Release](https://img.shields.io/badge/release-v0.2.7-f4f1e8?style=flat-square&labelColor=0b0e14)](https://github.com/padmanabhan-r/Unhinged/releases/tag/v0.2.7)
 [![Live](https://img.shields.io/badge/live-unhinged--log.web.app-2f6bff?style=flat-square&labelColor=0b0e14)](https://unhinged-log.web.app)
 ![Licence](https://img.shields.io/badge/licence-Apache--2.0-f4f1e8?style=flat-square&labelColor=0b0e14)
@@ -64,7 +64,8 @@ web app and the Android app as they stand today. Every line goes through Firebas
 schema, on the device where it can and in the cloud where it cannot; plain code reads clean shorthand instantly while
 it does, and stands in when no model can be asked. What you say about your
 body is read on the device only and never leaves it. Tomorrow's session, a spoken line and a photographed plan are
-read in the cloud, and every answer says where it came from.
+read in the cloud. Where each answer was made is plumbing a person logging a workout does not need, so it is
+hidden; one switch under Settings, Developer details, labels every answer with it, for a demo or a judge.
 
 ## The problem
 
@@ -88,8 +89,8 @@ a notes app that cannot add anything up.
    eight on bench at sixty, then 20 min on the bike": once the line is finished (Done or Enter, the keyboard closed,
    the mic stopped, or two seconds without typing), it goes through Firebase AI Logic (on
    the device where it can run, in the cloud where it cannot) and comes back in one fixed schema: what the line is for
-   (logging, a note, a question) and each lift or activity with its sets, reps, weight or minutes. Each station says
-   where it was read. The rules show clean shorthand instantly meanwhile, and a line with nothing to log says why.
+   (logging, a note, a question) and each lift or activity with its sets, reps, weight or minutes. With "Show where
+   each answer was made" on, each station says where it was read. The rules show clean shorthand instantly meanwhile, and a line with nothing to log says why.
 5. **What you say about your body stays on the device.** "left knee felt twingy", "weighed 72.4" and "felt heavy"
    are split off the line before anything is read, shown apart with a lock, and kept in their own store. Only the
    on-device model ever reads them, and only when the app's own check finds one. The cloud never sees them.
@@ -111,7 +112,7 @@ a notes app that cannot add anything up.
    set.
 9. **Home opens on how you are doing.** A sentence on the week so far: the facts are counted in code (active days
    against last week, sets and minutes against a usual week), and a model phrases them, on the device where it can
-   and in the cloud where it cannot, marked where it was written. With no model to ask, a sentence written by code
+   and in the cloud where it cannot (labelled as such when the switch is on). With no model to ask, a sentence written by code
    stands. Under it, the dials, then **Needs attention**: a part of the body left more than a week, push far ahead
    of pull, a week well above your usual, seven days with no rest, or two weeks on one line only. These are
    observations, never advice. Then the next session, and the week map: Strength carries push, pull, legs and core
@@ -133,11 +134,12 @@ a notes app that cannot add anything up.
     what you noted and when. It does not diagnose and does not advise, and "Gone now" stops it.
 12. **Bring your own plan.** Import a training plan from a photo or a PDF. It is read in the cloud, shown for you
     to check, and saved only when you say so. Each evening's session then picks the day of it that suits.
-13. **It always says where reading happens.** On the device, the device model still downloading, no device model,
-    offline, the free cloud allowance used up, or the cloud refusing the app: the Log screen says which, and what
-    still works. A line that cannot be read yet stays on the route until it can. Settings keeps to what a person
-    needs (where their data is kept, the cloud copy, the terms); the model names, inference modes, Remote Config and
-    a one-tap check sit under a small "Developer details" at the bottom.
+13. **It says what a person needs to know, and keeps the plumbing folded away.** Offline with no device model, the
+    free cloud allowance used up, or the cloud refusing the app: the Log screen says so, and what still works. A line
+    that cannot be read yet stays on the route until it can. That notes about the body stay on the device, and that
+    speaking sends a recording to the cloud, are always said. Settings keeps to where data is kept, the cloud copy and
+    the terms; the model names, inference modes, Remote Config, a one-tap check and the switch that labels every
+    answer with where it was made sit under a small "Developer details" at the bottom.
 14. **Anything a model wrote can be reported.** Every station the model read, every written session and every
     imported plan has a Report control (Wrong or Inappropriate). The report reaches us with what the model was
     given and what it said.
@@ -160,7 +162,8 @@ a notes app that cannot add anything up.
 
 On a wide screen the app stops being a phone column: navigation on the left, the screen in use in the middle, and
 on the right the week's map, or every session by day while Home is open. The web screenshots here are from Chrome
-on a Mac, with the browser's built-in model doing the reading and writing.
+on a Mac, with the browser's built-in model doing the reading and writing, and "Show where each answer was made"
+switched on so each answer says where it was made.
 
 <img src="assets/screens/web-desktop.jpg" width="100%" alt="The desktop layout in Chrome on a Mac: navigation on the left with Home, Log, Plan and History; in the middle Home, with a summary written on this device, the four dials, Needs attention and tomorrow's session; on the right the sessions by day, today's bench press and overhead press first." />
 
@@ -188,7 +191,7 @@ Measured between 20 and 22 November 2026.
 | Tomorrow's session with that plan | Came back as the plan's next day, with the person's own weights, in 2.4 s | Sample week, plan stored |
 | A setting changed in the Firebase console | Reached the open app in about **4 s** and changed the planner's answer, with no build and no reload | A prompt published with `firebase deploy --only remoteconfig` while the app was open |
 | A session saved with the cloud copy cut off | Waited in the queue on the device and reached Firestore **0.4 s** after reconnecting | Firestore's network switched off, a session saved, switched back on |
-| Tests | 177 pass on the web, 160 on Android, 11 on the Firestore rules in the emulator | `npm test`; `./gradlew :app:testDebugUnitTest`; `npm run test:rules` |
+| Tests | 177 pass on the web, 161 on Android, 11 on the Firestore rules in the emulator | `npm test`; `./gradlew :app:testDebugUnitTest`; `npm run test:rules` |
 | Cold start on a phone | 499 ms | OnePlus 11R, Android 16, release-speed build, `adb shell am start -W` |
 | Frame time on a phone at 120 Hz | 50th percentile 8 ms, 90th 16 ms, 99th 26 ms; 3.1% of 581 frames slow | Same phone and build, every screen with scrolling and typing, `adb shell dumpsys gfxinfo` |
 | One prompt through Firebase AI Logic | Chrome on a Mac, on the device: **587 ms**. Same prompt in the cloud (`gemini-3.5-flash-lite`): 2,285 ms on the Mac, 3,395 ms on a phone with no on-device model | The app's one-tap check (Settings, Developer details), on unhinged-log.web.app and the Android debug build |

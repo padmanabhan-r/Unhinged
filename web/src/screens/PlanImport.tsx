@@ -5,6 +5,7 @@ import type { Plan, Report } from '../lib/model'
 import { kindOf, photoToJpeg, planLines } from '../lib/planImport'
 import { toBase64 } from '../lib/voice'
 import { ReportButton } from './ReportButton'
+import { useShowWhere } from '../lib/showWhere'
 
 type State = { kind: 'idle' } | { kind: 'reading' } | { kind: 'review'; plan: Plan } | { kind: 'error'; text: string }
 
@@ -26,6 +27,7 @@ export function PlanImport({
   onReport?: (r: Omit<Report, 'id' | 'at'>) => void
 }) {
   const [state, setState] = useState<State>({ kind: 'idle' })
+  const showWhere = useShowWhere()
   const input = useRef<HTMLInputElement>(null)
 
   const read = async (file: File) => {
@@ -64,7 +66,9 @@ export function PlanImport({
     return (
       <section className="planbox review" aria-label="The plan that was read">
         <p className="source">
-          <span className="servedtag cloud">Read in the cloud from your {p.from === 'pdf' ? 'PDF' : 'photo'}</span>
+          <span className={showWhere ? 'servedtag cloud' : 'servedtag plain'}>
+            Read {showWhere ? 'in the cloud ' : ''}from your {p.from === 'pdf' ? 'PDF' : 'photo'}
+          </span>
           {onReport && (
             <ReportButton onReport={(reason) => onReport({ kind: 'plan', reason, input: `A ${p.from === 'pdf' ? 'PDF' : 'photo'} of a plan`, output: [p.title, ...planLines(p)].join('; '), served: 'cloud' })} />
           )}
@@ -102,7 +106,7 @@ export function PlanImport({
       )}
       {state.kind === 'reading' ? (
         <p className="readingnow" role="status">
-          Reading your plan in the cloud
+          {showWhere ? 'Reading your plan in the cloud' : 'Reading your plan'}
         </p>
       ) : (
         <div className="planacts">
