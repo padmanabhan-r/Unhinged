@@ -18,7 +18,7 @@
 - **Firebase AI Logic features used:** hybrid inference in three modes (PREFER_ON_DEVICE for reading shorthand, ONLY_ON_DEVICE for notes about the body, PREFER_IN_CLOUD for tomorrow's session), cloud-only calls with audio, image and PDF input, JSON schema output, App Check enforcement
 - **On-device and cloud models:** Chrome's built-in model on the web (on our Mac, with the built-in AI flag the event's FAQ names turned on, Chrome's files name it `gemma4-2b-it`; `v3Nano` is also present) and the phone's AICore model on Android; `gemini-3.5-flash-lite` in the cloud (free tier)
 - **Started:** 2026-11-18T09:49:15+05:30
-- **Last updated:** 2026-11-23T14:05:00+05:30
+- **Last updated:** 2026-11-23T14:20:00+05:30
 
 ## Log
 
