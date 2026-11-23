@@ -118,32 +118,57 @@ fun LogScreen(
     val scope = rememberCoroutineScope()
     val status = rememberReaderState(reading)
 
-    // Parts the rules could not read go to the model once typing pauses. Each part is asked once.
-    LaunchedEffect(parts, reading, status.modelCanRead) {
-        if (reading == null || !reading.available || !status.modelCanRead) return@LaunchedEffect
-        val waiting = parts.filter { it.unread && state.model[it.workout] == null }
-        if (waiting.isEmpty()) return@LaunchedEffect
+    // The whole line goes to the model once typing pauses, in whatever words it was typed or said: on this phone
+    // when it has a model, in the cloud when it does not. Its answer, in one fixed shape, replaces what the rules
+    // read straight away. A line already read is not asked again.
+    val input = state.input
+    LaunchedEffect(input, reading, status.modelCanRead) {
+        if (reading == null || !reading.available || !status.modelCanRead || input.isBlank()) return@LaunchedEffect
+        val had = state.line?.takeIf { it.input == input }?.state
+        if (had is ModelState.Done || had == ModelState.Pending) return@LaunchedEffect
         delay(MODEL_PAUSE_MS)
-        for (p in waiting) {
-            state.model[p.workout] = ModelState.Pending
-            scope.launch {
-                state.model[p.workout] = try {
-                    val r = reading.read(p.workout, p.source, learned)
-                    r.read?.let { ModelState.Done(it, r.served) } ?: ModelState.Failed()
-                } catch (e: Exception) {
-                    ModelState.Failed(cloudProblemOf(e))
-                }
+        val words = state.words.trim()
+        state.line = LineRead(input, ModelState.Pending)
+        // Not tied to this effect: the answer is kept even if the screen recomposes, and dropped if the words moved on.
+        scope.launch {
+            val answer = try {
+                val r = reading.read(words, words, learned)
+                ModelState.Done(r.read.orEmpty(), r.served, r.intent)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ModelState.Failed(cloudProblemOf(e))
             }
+            if (state.line?.input == input) state.line = LineRead(input, answer)
         }
     }
 
     val readWithServed = state.reading(parts)
     val read = readWithServed.map { it.first }
     val servedBy = readWithServed.firstNotNullOfOrNull { it.second }
-    val pending = parts.filter { it.unread && state.model[it.workout] == ModelState.Pending }
-    val failed = parts.filter { it.unread && state.model[it.workout] is ModelState.Failed && it.read.isEmpty() }
-    // Parts that cannot be read until there is a signal or a phone model: kept, and said so.
-    val waitingForModel = if (status.modelCanRead) emptyList() else parts.filter { it.unread && it.read.isEmpty() && state.model[it.workout] == null }
+    val answer = state.current
+    val rulesRead = parts.any { it.read.isNotEmpty() }
+    val hasWorkout = input.isNotBlank()
+    val readingNow = hasWorkout && answer == ModelState.Pending
+    // Why nothing is on the route for words that are there: the model could not be asked, or found nothing to log.
+    val emptyWhy: String? = when {
+        !hasWorkout || read.isNotEmpty() || readingNow -> null
+        answer is ModelState.Failed -> when (answer.why) {
+            CloudProblem.APP_CHECK -> "The cloud did not accept this app, so this could not be read. Add it by hand below."
+            CloudProblem.NETWORK -> "Could not reach the cloud. Add it by hand below, or try again with a signal."
+            CloudProblem.QUOTA -> "Cloud allowance used up for today. Add it by hand below."
+            null -> "Could not read this. Add it by hand below."
+        }
+        answer is ModelState.Done -> when (answer.intent) {
+            site.hammerlimbo.unhinged.core.Intent.QUESTION -> "That reads as a question. This screen logs what you did; Today suggests what to do next."
+            site.hammerlimbo.unhinged.core.Intent.NOTE -> "Nothing to log in that, only how you feel."
+            site.hammerlimbo.unhinged.core.Intent.LOG -> "That reads as a workout, but there is nothing to count yet. Add the sets and reps, or the time: chest day 1 hr."
+            else -> "No workout found in that. Try: bench 4x8 @60, or badminton 1 hr."
+        }
+        reading == null || !reading.available -> "No workout found in that. Try: bench 4x8 @60, or badminton 1 hr."
+        !status.modelCanRead -> if (status.name.startsWith("OFFLINE")) "Read when there is a signal, or add it by hand below." else "Can not be read right now. Add it by hand below."
+        else -> null
+    }
     val items = state.itemsServed(readWithServed, learned)
     // Each station is drawn on its own line: a lift on Strength, an activity on the line it rides. The route
     // starts in the colour of its first station, under that line's dial, and changes colour where the line does.
@@ -241,37 +266,20 @@ fun LogScreen(
                 }
             }
 
-            for (p in pending) {
-                key("pending" + p.workout) {
+            if (readingNow) {
+                key("reading") {
                     RouteRow(tailInk, Stop.OPEN, dashed = true) {
                         Column(Modifier.padding(bottom = 18.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
-                            BasicText(p.source, style = Type.words.copy(color = Ink.porcelain2))
-                            Breathing { Label("Reading", bright = true) }
+                            Breathing { Label(if (rulesRead) "Checking the whole line" else "Reading", bright = true) }
                         }
                     }
                 }
             }
-            for (p in waitingForModel) {
-                key("waiting" + p.workout) {
+            emptyWhy?.let { why ->
+                key("why") {
                     RouteRow(tailInk, Stop.OPEN, dashed = true) {
-                        Column(Modifier.padding(bottom = 18.dp)) {
-                            BasicText(p.source, style = Type.words.copy(color = Ink.porcelain2))
-                            Label(if (status.name.startsWith("OFFLINE")) "Read when there is a signal, or add it by hand below." else "Can not be read right now. Add it by hand below.")
-                        }
-                    }
-                }
-            }
-            for (p in failed) {
-                key("failed" + p.workout) {
-                    RouteRow(tailInk, Stop.OPEN, dashed = true) {
-                        Column(Modifier.padding(bottom = 18.dp)) {
-                            BasicText(p.source, style = Type.words.copy(color = Ink.porcelain2))
-                            Label(when ((state.model[p.workout] as? ModelState.Failed)?.why) {
-                                CloudProblem.APP_CHECK -> "The cloud did not accept this app. Add it by hand below."
-                                CloudProblem.NETWORK -> "Could not reach the cloud. Add it by hand below."
-                                CloudProblem.QUOTA -> "Cloud allowance used up for today. Add it by hand below."
-                                null -> "Could not read this. Add it by hand below."
-                            })
+                        Column(Modifier.padding(bottom = 18.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
+                            BasicText(why, style = Type.bodyBright)
                         }
                     }
                 }
@@ -670,8 +678,8 @@ fun WordsField(value: String, placeholder: String, onChange: (String) -> Unit) {
 /** A hairline along the top edge, separating the dock and the navigation from the screen. */
 fun Modifier.topRule(): Modifier = this.drawBehind { drawRect(Ink.rule, size = Size(size.width, 1.dp.toPx())) }
 
-/** How long typing must pause before an unread part is sent to the model. */
-private const val MODEL_PAUSE_MS = 650L
+/** How long typing must pause before the line is sent to the model. */
+private const val MODEL_PAUSE_MS = 900L
 
 /** Which path read a station the rules could not: shown on the station itself. */
 @Composable

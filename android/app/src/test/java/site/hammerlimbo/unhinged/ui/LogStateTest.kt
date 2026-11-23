@@ -35,6 +35,21 @@ class LogStateTest {
     }
 
     @Test
+    fun theModelsReadingOfTheWholeLineReplacesTheRulesOnceItAnswers() {
+        val log = LogState().apply { words = "did four sets of eight on bench at sixty, squats 5x5 @80" }
+        val parts = log.parts({ null })
+        // Before the model answers: what the rules read straight away.
+        assertEquals(listOf("Squat"), log.reading(parts).map { (it.first as site.hammerlimbo.unhinged.core.Read.Lift).station.name })
+        val bench = site.hammerlimbo.unhinged.core.Read.Lift(site.hammerlimbo.unhinged.core.Station(log.words, "Bench press", site.hammerlimbo.unhinged.core.Group.PUSH, 4, 8, null, 60.0))
+        val squat = site.hammerlimbo.unhinged.core.Read.Lift(site.hammerlimbo.unhinged.core.Station(log.words, "Squat", site.hammerlimbo.unhinged.core.Group.LEGS, 5, 5, null, 80.0))
+        log.line = LineRead(log.input, ModelState.Done(listOf(bench, squat), site.hammerlimbo.unhinged.ai.Served.CLOUD, site.hammerlimbo.unhinged.core.Intent.LOG))
+        assertEquals(listOf("Bench press", "Squat"), log.reading(parts).map { (it.first as site.hammerlimbo.unhinged.core.Read.Lift).station.name })
+        // An answer for words since changed is not shown.
+        log.words += ", plank 3x60s"
+        assertEquals(listOf("Squat", "Plank"), log.reading(log.parts({ null })).map { (it.first as site.hammerlimbo.unhinged.core.Read.Lift).station.name })
+    }
+
+    @Test
     fun hasNothingToSaveUntilSomethingIsOnTheSheet() {
         val log = LogState()
         assertNull(log.build(log.sheet().second, false))

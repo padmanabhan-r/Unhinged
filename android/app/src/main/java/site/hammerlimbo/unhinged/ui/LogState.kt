@@ -47,10 +47,11 @@ sealed interface SheetItem {
     data class Class(override val key: String, val shown: ClassBlock, val edit: ClassEdit?, override val byHand: ByHand?, val asking: Boolean, val served: Served? = null) : SheetItem
 }
 
-/** What the model made of one part of the words the rules could not read. */
+/** What the model made of the whole line. */
 sealed interface ModelState {
     data object Pending : ModelState
-    data class Done(val read: List<Read>, val served: Served) : ModelState
+    /** [intent] is what the model judged the line was for; [read] may be empty when it found nothing to log. */
+    data class Done(val read: List<Read>, val served: Served, val intent: site.hammerlimbo.unhinged.core.Intent? = null) : ModelState
     /** [why] is what the cloud said was wrong, or null when the answer simply did not fit. */
     data class Failed(val why: site.hammerlimbo.unhinged.core.CloudProblem? = null) : ModelState
 }
@@ -79,15 +80,25 @@ class LogState(
 
     fun read(lastWeight: LastWeight, learned: Learned = emptyMap()): List<Read> = readLine(words, lastWeight, learned)
 
-    /** What the model made of each part the rules could not read, by the part's workout text. */
-    val model = mutableStateMapOf<String, ModelState>()
+    /** What the model made of the line, and the exact text it was given (the line with any body note removed). */
+    var line by mutableStateOf<LineRead?>(null)
+
+    /** What is sent to the model for the words as they stand: never a body note. */
+    val input: String get() = site.hammerlimbo.unhinged.core.modelInput(words.trim())
+
+    /** The model's answer for the words as they stand, or null while there is none. */
+    val current: ModelState? get() = line?.takeIf { it.input == input }?.state
 
     fun parts(lastWeight: LastWeight, learned: Learned = emptyMap()): List<Part> = readParts(words, lastWeight, learned)
 
-    /** The reading: the rules' for each part, or the model's where the rules could not read it. */
-    fun reading(parts: List<Part>): List<Pair<Read, Served?>> = parts.flatMap { p ->
-        val m = if (p.unread) model[p.workout] else null
-        if (m is ModelState.Done) m.read.map { it to m.served } else p.read.map { it to null }
+    /**
+     * The reading: the model's for the whole line once it has answered with something to log; until then, or
+     * when it cannot be asked, what the rules read straight away.
+     */
+    fun reading(parts: List<Part>): List<Pair<Read, Served?>> {
+        val m = current
+        if (m is ModelState.Done && m.read.isNotEmpty()) return m.read.map { it to m.served }
+        return parts.flatMap { p -> p.read.map { it to null } }
     }
 
     fun items(read: List<Read>, learned: Learned = emptyMap()): List<SheetItem> = itemsServed(read.map { it to null }, learned)
@@ -182,7 +193,7 @@ class LogState(
         savedNote = true
         spoken = false
         words = ""
-        edits.clear(); classEdits.clear(); added.clear(); model.clear()
+        edits.clear(); classEdits.clear(); added.clear(); line = null
         editing = null
     }
 
@@ -191,10 +202,13 @@ class LogState(
         savedNote = noted
         spoken = false
         words = ""
-        edits.clear(); classEdits.clear(); added.clear(); model.clear()
+        edits.clear(); classEdits.clear(); added.clear(); line = null
         editing = null
     }
 }
+
+/** The model's answer and the text it was given, so an answer for words since changed is not shown. */
+data class LineRead(val input: String, val state: ModelState)
 
 fun activeLine(items: List<SheetItem>): Line? {
     val stations = items.filterIsInstance<SheetItem.Lift>().map { it.shown }.filter { it.name.isNotEmpty() }

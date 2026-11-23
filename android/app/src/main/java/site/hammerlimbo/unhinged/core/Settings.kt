@@ -103,7 +103,7 @@ fun settingsFrom(raw: Map<String, String?>): Settings {
 }
 
 /** A short tag that changes when the reading instructions or the model change, so old cached readings are not reused. */
-fun readingTag(s: Settings): String = "${s.cloudModel}\n${s.readingInstructions}".hashCode().toUInt().toString(36)
+fun readingTag(s: Settings): String = "${s.cloudModel}\n${s.readingInstructions}\n$READING_RULES".hashCode().toUInt().toString(36)
 
 /** The settings in use right now, and where they came from. */
 object AppSettings {

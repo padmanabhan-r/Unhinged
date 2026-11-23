@@ -11,18 +11,35 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.math.roundToInt
 
-// The model reads the parts of a line the rules could not: other word orders, typos, spoken numbers,
-// a different weight on each set, pounds. Its answer is checked and tidied here in code; nothing it says
-// is used until it fits this shape. Kept in step with web/src/lib/modelReader.ts.
+// The model reads the whole line as it was typed or said, in any wording, and answers in one fixed shape:
+// what the person meant (logging a workout, a note, a question) and each lift or activity in it. Its answer is
+// checked and tidied here in code; nothing it says is used until it fits this shape. Kept in step with
+// web/src/lib/modelReader.ts.
+
+/** What the person meant by the line, as the model judged it. */
+enum class Intent(val key: String) { LOG("log"), NOTE("note"), QUESTION("question"), UNCLEAR("unclear") }
+
+/** The model's judgement of what the line is for, or null when it did not say. */
+fun intentOf(json: JsonElement?): Intent? =
+    (json as? JsonObject)?.str("intent")?.let { k -> Intent.entries.firstOrNull { it.key == k.trim().lowercase() } }
 
 /**
- * The prompt sent with each part: the instructions (the same words as the web app; they can be changed from
- * Remote Config), then the app's own lift names, the shape of the answer, and the entry.
+ * Said in code, not in Remote Config, because the app depends on it: the four intents, and how a session with
+ * no counts is written. The instructions before it can still be changed from Remote Config.
+ */
+const val READING_RULES = "Say what the entry is for in \"intent\": \"log\" when it says what they did, \"note\" when it is only about how they or their body feel, \"question\" when it asks something, \"unclear\" otherwise. " +
+    "A session given only by muscle or type and time (\"chest day for an hour\", \"legs 45 min\") is one activity with its minutes. " +
+    "For an activity give its line: \"strength\", \"cardio\", \"sport\" or \"mobility\"; for a lift give line null."
+
+/**
+ * The prompt sent with a line: the instructions (the same words as the web app; they can be changed from
+ * Remote Config), the intents, the app's own lift names, the shape of the answer, and the entry.
  */
 fun readingPrompt(text: String, instructions: String = DEFAULT_SETTINGS.readingInstructions): String = listOf(
     instructions,
+    READING_RULES,
     "Lift names to use when they fit: ${LIFT_NAMES.joinToString(", ")}.",
-    "Answer with JSON only, in this shape: {\"items\":[{\"kind\":\"lift\",\"name\":\"\",\"sets\":0,\"reps\":0,\"seconds\":null,\"weight\":0,\"unit\":\"kg\",\"minutes\":null}]}",
+    "Answer with JSON only, in this shape: {\"intent\":\"log\",\"items\":[{\"kind\":\"lift\",\"name\":\"\",\"sets\":0,\"reps\":0,\"seconds\":null,\"weight\":0,\"unit\":\"kg\",\"minutes\":null,\"line\":null}]}",
     "Entry: $text",
 ).joinToString("\n")
 
@@ -61,7 +78,12 @@ fun fromModel(json: JsonElement?, source: String, learned: Learned = emptyMap())
             val minutes = o.int("minutes") ?: continue
             if (minutes !in 1..600) continue
             val (info, known) = findClass(name, learned)
-            out += Read.Class(ClassBlock(source, info.name, minutes, info.line, unsure = !known))
+            // An activity the app does not know rides on the line the model gave it, so nothing is asked.
+            val said = o.str("line")?.let { l -> Line.entries.firstOrNull { it.name.equals(l.trim(), ignoreCase = true) } }
+            out += Read.Class(
+                if (known || said == null) ClassBlock(source, info.name, minutes, info.line, unsure = !known)
+                else ClassBlock(source, info.name, minutes, said),
+            )
             continue
         }
         val sets = o.int("sets") ?: 1

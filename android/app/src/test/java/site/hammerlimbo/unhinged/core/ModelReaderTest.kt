@@ -53,6 +53,34 @@ class ModelReaderTest {
     }
 
     @Test
+    fun aBodyPartOnItsOwnIsAWorkoutNotANote() {
+        assertEquals(Split("chest day", "felt great"), splitNote("chest day felt great"))
+        assertEquals(Split("back and biceps 45 min", ""), splitNote("back and biceps 45 min"))
+        assertEquals(Split("weighted pull ups 3x8 @10", ""), splitNote("weighted pull ups 3x8 @10"))
+        assertEquals(Split("", "left knee"), splitNote("left knee"))
+        assertEquals(Split("", "my lower back was sore"), splitNote("my lower back was sore"))
+        assertEquals(Split("squats", "hurt my knee"), splitNote("squats hurt my knee"))
+        assertEquals(Split("", "shoulder twingy"), splitNote("shoulder twingy"))
+    }
+
+    @Test
+    fun readsWhatTheLineIsFor() {
+        assertEquals(Intent.LOG, intentOf(parseModelText("""{"intent":"log","items":[]}""")))
+        assertEquals(Intent.QUESTION, intentOf(parseModelText("""{"intent":"Question","items":[]}""")))
+        assertNull(intentOf(parseModelText("""{"items":[]}""")))
+        assertTrue(readingPrompt("x").contains("\"intent\""))
+    }
+
+    @Test
+    fun anActivityTheAppDoesNotKnowRidesTheLineTheModelGave() {
+        val r = read("""{"kind":"activity","name":"chest workout","sets":null,"reps":null,"seconds":null,"weight":null,"unit":null,"minutes":60,"line":"strength"}""")!!.single() as Read.Class
+        assertEquals(ClassBlock("x", "Chest workout", 60, Line.STRENGTH), r.block)
+        // Without a line from the model, the app asks.
+        val asked = read("""{"kind":"activity","name":"chest workout","sets":null,"reps":null,"seconds":null,"weight":null,"unit":null,"minutes":60}""")!!.single() as Read.Class
+        assertTrue(asked.block.unsure)
+    }
+
+    @Test
     fun marksThePartsTheRulesCannotRead() {
         val parts = readParts("four sets of eight on bench at sixty, ohp 3x10 @30 felt heavy, bench 60x8, 65x6, 70x4")
         assertEquals(listOf(true, false, false), parts.map { it.unread })

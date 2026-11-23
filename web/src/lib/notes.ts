@@ -1,17 +1,21 @@
 // Body notes ride along in the same line as the workout: "bench 4x8 @60 felt heavy, shoulder twingy".
 // They are health-adjacent, so they are split off here, kept on the device, and never sent to the cloud.
 
-/** Words that start a note about the body or how it felt. Matched as whole words or word starts. */
+/**
+ * Words that start a note about the body or how it felt. Whole words only, so "weighted pull ups" or "pulldown"
+ * are not taken for a note. A few stems take any ending.
+ */
 const MARKERS = [
-  'felt', 'feel', 'feeling', 'feels', 'sore', 'pain', 'painful', 'hurt', 'hurts', 'hurting', 'ache', 'aching', 'achy',
-  'tight', 'twing', 'twinge', 'niggle', 'niggly', 'tweak', 'tweaked', 'injur', 'pulled', 'strain', 'strained', 'sprain',
-  'tired', 'exhausted', 'knackered', 'dizzy', 'sick', 'ill', 'weigh', 'weighed', 'bodyweight is', 'slept',
+  'felt', 'feel', 'feels', 'feeling', 'sore', 'soreness', 'pain', 'pains', 'painful', 'hurt', 'hurts', 'hurting',
+  'ache', 'aches', 'aching', 'achy', 'tight', 'tightness', 'twing\\w*', 'twinge\\w*', 'niggle\\w*', 'tweak\\w*',
+  'injur\\w*', 'pulled', 'strain', 'strained', 'sprain', 'sprained', 'tired', 'exhausted', 'knackered', 'dizzy', 'sick',
+  'ill', 'weigh', 'weighed', 'weighing', 'bodyweight is', 'slept',
 ]
 
-const MARKER = new RegExp(`\\b(?:${MARKERS.join('|')})`, 'i')
+const MARKER = new RegExp(`\\b(?:${MARKERS.join('|')})\\b`, 'i')
 
-/** Body parts: a clause that is only a body part and a feeling ("shoulder twingy") is a note. */
-const BODY = /\b(?:knee|knees|shoulder|shoulders|back|lower back|neck|elbow|elbows|wrist|wrists|hip|hips|ankle|ankles|hamstring|hamstrings|calf|calves|quad|quads|chest|groin|foot|feet)\b/i
+/** Body parts, on their own. */
+const BODY = /^(?:knee|knees|shoulder|shoulders|back|neck|elbow|elbows|wrist|wrists|hip|hips|ankle|ankles|hamstring|hamstrings|calf|calves|quad|quads|chest|groin|foot|feet)$/i
 
 /** Words that lead into a note and go with it: body parts, sides, and small linking words. */
 const LEAD = /^(?:knee|knees|shoulder|shoulders|back|neck|elbow|elbows|wrist|wrists|hip|hips|ankle|ankles|hamstring|hamstrings|calf|calves|quad|quads|chest|groin|foot|feet|lower|upper|left|right|my|the|a|an|bit|little|slightly|very|really|quite|was|is|were|are|got|getting|and|but|so|still|kind|of)$/i
@@ -26,6 +30,7 @@ export interface Split {
 /**
  * Splits one comma-separated part of the user's words into the workout and any note about the body.
  * "bench 4x8 @60 felt heavy" gives "bench 4x8 @60" and "felt heavy"; "shoulder twingy" is all note.
+ * A body part on its own is not a note: "chest day" and "back and biceps" are workouts.
  */
 export function splitNote(part: string): Split {
   const text = part.trim()
@@ -35,15 +40,11 @@ export function splitNote(part: string): Split {
     const words = text.slice(0, m.index).trim().split(/\s+/).filter(Boolean)
     while (words.length && LEAD.test(words[words.length - 1])) words.pop()
     const workout = words.join(' ')
-    const note = text.slice(workout.length).trim()
-    // What is left with no number in it and a body part is still a note, not a lift.
-    if (!/\d/.test(workout) && BODY.test(workout)) return { workout: '', note: text }
-    return { workout, note }
+    return { workout, note: text.slice(workout.length).trim() }
   }
-  // A body part with no numbers in it is a note, not a lift: "left knee", "shoulder twingy".
-  if (BODY.test(text) && !/\d/.test(text) && !/\b(?:press|raise|curl|row|squat|extension|fly|flies|deadlift)\b/i.test(text)) {
-    return { workout: '', note: text }
-  }
+  // Only a body part and small words, with nothing done: "left knee", "my lower back".
+  const words = text.split(/\s+/).filter(Boolean)
+  if (words.length && words.every((w) => LEAD.test(w)) && words.some((w) => BODY.test(w))) return { workout: '', note: text }
   return { workout: text, note: '' }
 }
 

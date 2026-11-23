@@ -44,8 +44,40 @@ data class Answer(val text: String, val served: Served, val ms: Long)
 /** What was said, written down in the cloud, or an empty string when nothing could be made out. */
 data class Heard(val text: String, val ms: Long)
 
-/** What the model read from one part of a line, which path answered, and how long it took. */
-data class ModelReading(val read: List<site.hammerlimbo.unhinged.core.Read>?, val served: Served, val ms: Long)
+/** What the model read from a line, what it judged the line was for, which path answered, and how long it took. */
+data class ModelReading(
+    val read: List<site.hammerlimbo.unhinged.core.Read>?,
+    val served: Served,
+    val ms: Long,
+    val intent: site.hammerlimbo.unhinged.core.Intent? = null,
+)
+
+/**
+ * The shape every reading must take, enforced by the cloud model. The on-device model is given the same shape in
+ * the prompt, and every answer is checked in code either way. Kept in step with READING_SCHEMA in the web app.
+ */
+private val READING_SCHEMA: com.google.firebase.ai.type.Schema = com.google.firebase.ai.type.Schema.let { S ->
+    S.obj(
+        mapOf(
+            "intent" to S.enumeration(listOf("log", "note", "question", "unclear")),
+            "items" to S.array(
+                S.obj(
+                    mapOf(
+                        "kind" to S.enumeration(listOf("lift", "activity")),
+                        "name" to S.string(),
+                        "sets" to S.integer(nullable = true),
+                        "reps" to S.integer(nullable = true),
+                        "seconds" to S.integer(nullable = true),
+                        "weight" to S.double(nullable = true),
+                        "unit" to S.enumeration(listOf("kg", "lb", "none"), nullable = true),
+                        "minutes" to S.integer(nullable = true),
+                        "line" to S.enumeration(listOf("strength", "cardio", "sport", "mobility"), nullable = true),
+                    ),
+                ),
+            ),
+        ),
+    )
+}
 
 /**
  * One model for short reading jobs: on the phone when it can, in the cloud when it cannot.
@@ -96,8 +128,9 @@ class ReadingModel(
         Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
             modelName = cloudModel,
             generationConfig = generationConfig {
-                maxOutputTokens = 400
+                maxOutputTokens = 600
                 responseMimeType = "application/json"
+                responseSchema = READING_SCHEMA
             },
             onDeviceConfig = OnDeviceConfig(
                 mode = mode.inference(),
@@ -108,8 +141,8 @@ class ReadingModel(
     }
 
     /**
-     * Reads one part of a line that the rules could not. Body notes are removed before anything is sent,
-     * because the answer may come from the cloud. Null readings when the model's answer does not fit.
+     * Reads a whole line as typed or said. Body notes are removed before anything is sent, because the answer may
+     * come from the cloud. Null readings when the model's answer does not fit; the intent says what the line was for.
      */
     @OptIn(PublicPreviewAPI::class)
     suspend fun read(workout: String, source: String, learned: site.hammerlimbo.unhinged.core.Learned = emptyMap()): ModelReading {
@@ -121,7 +154,7 @@ class ReadingModel(
         val cacheAs = "${readingTag(now)} $input"
         budget.cached(cacheAs)?.let { c ->
             traced("model_read", "cache") {}
-            return ModelReading(site.hammerlimbo.unhinged.core.fromModel(c.json, source, learned), if (c.onDevice) Served.ON_DEVICE else Served.CLOUD, 0)
+            return ModelReading(site.hammerlimbo.unhinged.core.fromModel(c.json, source, learned), if (c.onDevice) Served.ON_DEVICE else Served.CLOUD, 0, site.hammerlimbo.unhinged.core.intentOf(c.json))
         }
         // A cloud call needs a share of today's allowance. With the share spent, a phone that has the model
         // reads on the phone only; one that does not cannot read this line today.
@@ -159,8 +192,9 @@ class ReadingModel(
         }
         val json = site.hammerlimbo.unhinged.core.parseModelText(r.text.orEmpty())
         val read = site.hammerlimbo.unhinged.core.fromModel(json, source, learned)
-        if (json != null && !read.isNullOrEmpty()) budget.remember(cacheAs, json, served == Served.ON_DEVICE)
-        return ModelReading(read, served, ms)
+        val intent = site.hammerlimbo.unhinged.core.intentOf(json)
+        if (json != null && (!read.isNullOrEmpty() || intent != null)) budget.remember(cacheAs, json, served == Served.ON_DEVICE)
+        return ModelReading(read, served, ms, intent)
     }
 
     /**
