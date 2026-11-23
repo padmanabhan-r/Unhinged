@@ -23,8 +23,8 @@ import {
   type ClassEdit,
   type Edit,
 } from '../lib/sheet'
-import { toStation } from '../lib/today'
-import { lastWeightFrom } from '../lib/week'
+import { fromSheet, toClass, toStation, type Draft } from '../lib/today'
+import { dayKey, lastWeightFrom } from '../lib/week'
 import { Dials } from './Dials'
 
 type Field = 'name' | 'sets' | 'work' | 'kg'
@@ -75,6 +75,8 @@ export function Log({
   onSave,
   revise,
   plan,
+  draft,
+  onDraft,
   onCancel,
   learned = {},
   onLearn,
@@ -87,6 +89,10 @@ export function Log({
   revise?: Session
   /** A suggested session being started. Its lifts start on the sheet, to be checked and saved as done. */
   plan?: Suggestion
+  /** A session for today or tomorrow being typed or changed by the person: saved as that day's session, not as done. */
+  draft?: Draft
+  /** Keeps what the sheet holds as the drafted day's session. */
+  onDraft?: (s: Suggestion) => void
   onCancel?: () => void
   /** The lines the user has chosen for activities the app did not know. */
   learned?: Learned
@@ -203,7 +209,9 @@ export function Log({
     if (edit?.removed) return
     items.push({ kind: 'class', key, shown: applyClassEdit(from, edit, learned), edit, byHand: hand ? 'added' : classChangedByHand(edit) ? 'changed' : null, served })
   }
-  plan?.lifts.forEach((l, i) => pushLift(`plan#${i}`, toStation(l), false))
+  const startFrom = plan ?? draft?.from ?? undefined
+  startFrom?.lifts.forEach((l, i) => pushLift(`plan#${i}`, toStation(l), false))
+  startFrom?.activities?.forEach((a, i) => pushClass(`plan-act#${i}`, toClass(a), false))
   revise?.stations.forEach((st, i) => pushLift(`saved-lift#${i}`, st, false))
   revise?.classes.forEach((c, i) => pushClass(`saved-class#${i}`, c, false))
   read.forEach(({ r, served }, i) => {
@@ -349,6 +357,15 @@ export function Log({
   }
 
   const save = () => {
+    // A session being planned is kept as that day's session. What was said about the body is still a note.
+    if (draft) {
+      const planned = fromSheet(stations, classes, draft, new Date(), crypto.randomUUID())
+      if (!planned) return
+      if (notes.length) onNote?.(notes.join(', '))
+      onDraft?.(planned)
+      clear()
+      return
+    }
     // A line that is only about the body is kept as a note with no session.
     if (!count && notes.length) {
       onNote?.(notes.join(', '))
@@ -384,7 +401,7 @@ export function Log({
       <main className="page log" style={ink(first)}>
         <Dials sessions={sessions} active={first} />
 
-        {items.length === 0 && parts.length === 0 && !revise && !plan && (
+        {items.length === 0 && parts.length === 0 && !revise && !plan && !draft && (
           <div className="row start">
             <Rail kind="origin" />
             <div className="hint">
@@ -408,12 +425,25 @@ export function Log({
           </div>
         )}
 
+        {draft && (
+          <div className="row">
+            <Rail kind="origin" />
+            <div className="words revising">
+              <small>{draftWord(draft)} session</small>
+              <p className="plain">{draft.from ? 'Change anything, then save.' : 'Type it the way you would text it, then save.'}</p>
+              <button className="change" onClick={onCancel}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+
         {parts.length > 0 && (
           <>
             <div className="row">
-              <Rail kind={revise || plan ? 'pass' : 'origin'} />
+              <Rail kind={revise || plan || draft ? 'pass' : 'origin'} />
               <div className="words">
-                <small>{spoken ? 'You said, written down in the cloud' : revise || plan ? 'You added' : 'You typed'}</small>
+                <small>{spoken ? 'You said, written down in the cloud' : revise || plan || draft ? 'You added' : 'You typed'}</small>
                 <p>{words.trim()}</p>
               </div>
             </div>
@@ -452,7 +482,7 @@ export function Log({
           </div>
         )}
 
-        {!revise && !plan && parts.length === 0 && items.length > 0 && (
+        {!revise && !plan && !draft && parts.length === 0 && items.length > 0 && (
           <div className="row tight">
             <Rail kind="origin" />
             <p className="source byhand">Entered by hand</p>
@@ -594,7 +624,7 @@ export function Log({
             className="field"
             rows={1}
             value={words}
-            placeholder={revise || plan ? 'Add to this session' : 'Say what you did'}
+            placeholder={draft ? 'Type the session you want' : revise || plan ? 'Add to this session' : 'Say what you did'}
             aria-label="Say what you did"
             autoFocus
             enterKeyHint="done"
@@ -667,10 +697,10 @@ export function Log({
             </p>
           )}
         </div>
-        <button className="save" disabled={!count && !notes.length} onClick={save}>
+        <button className="save" disabled={draft ? !count : !count && !notes.length} onClick={save}>
           <span className="roundel" aria-hidden="true" />
           <span>
-            {revise ? 'Save changes' : !count && notes.length ? 'Save note' : 'Save session'}
+            {draft ? `Save as ${draftWord(draft).toLowerCase()} session` : revise ? 'Save changes' : !count && notes.length ? 'Save note' : 'Save session'}
             {open > 0 ? `, ${open} to check` : ''}
           </span>
           <ArrowIcon />
@@ -679,6 +709,9 @@ export function Log({
     </>
   )
 }
+
+/** "Today's" or "Tomorrow's", for the day a session is being planned for. */
+const draftWord = (d: Draft) => (d.forDay === dayKey(new Date()) ? 'Today’s' : 'Tomorrow’s')
 
 function savedSummary(s: Session): string {
   const parts: string[] = []

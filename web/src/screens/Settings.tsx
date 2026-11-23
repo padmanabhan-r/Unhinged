@@ -34,19 +34,83 @@ const COPY: Record<BackupState, string> = {
 
 const clock = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
+/** Rows of a label above its value: they stay readable at any text size. */
+function Rows({ rows }: { rows: Array<[string, string]> }) {
+  return (
+    <dl className="acrows">
+      {rows.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
 /**
- * Where the reading happens, and a one-tap check. Shows whether this browser can read on the device,
- * starts the one-time model download when the person asks for it, and runs one prompt through
- * Firebase AI Logic with a badge saying which path answered.
+ * What a person needs: where their data is kept, the cloud copy, and the terms. How the reading works (models,
+ * modes, Remote Config and a one-tap check) is folded away under Developer details at the bottom.
  */
-export function AiCheck({ onClose, onBackupOn, onBackupErase }: { onClose: () => void; onBackupOn?: () => void; onBackupErase?: () => void }) {
+export function Settings({ onClose, onBackupOn, onBackupErase }: { onClose: () => void; onBackupOn?: () => void; onBackupErase?: () => void }) {
+  const backup = useBackup()
+  const [dev, setDev] = useState(false)
+  const copy = COPY[backup.state] + (backup.sessions !== null && backup.state !== 'off' ? `, ${backup.sessions} ${backup.sessions === 1 ? 'session' : 'sessions'}` : '')
+
+  return (
+    <main className="page aicheck">
+      <div className="acbar">
+        <h2>Settings</h2>
+        <button className="change" onClick={onClose}>
+          Close
+        </button>
+      </div>
+
+      <h3 className="aclabel">Your data</h3>
+      <Rows
+        rows={[
+          ['Your log', 'On this device'],
+          ['Notes about your body', 'This device only, never sent'],
+          ['Cloud copy', copy],
+        ]}
+      />
+      {backup.state === 'off' && onBackupOn && (
+        <>
+          <p className="acnote">A private backup of your sessions under an anonymous ID. Notes about your body are never copied.</p>
+          <button className="btn wide" onClick={onBackupOn}>
+            Keep a cloud copy
+          </button>
+        </>
+      )}
+      {backup.state !== 'off' && backup.state !== 'unavailable' && onBackupErase && (
+        <button className="btn wide" disabled={backup.state === 'erasing'} onClick={onBackupErase}>
+          {backup.state === 'erasing' ? 'Erasing the cloud copy' : 'Stop and erase the cloud copy'}
+        </button>
+      )}
+
+      <h3 className="aclabel">About</h3>
+      <p className="acfoot">For adults (18+). Unhinged keeps a log of what you tell it and does not give medical advice.</p>
+      <p className="acfoot">
+        <a href="/privacy">Privacy policy</a>
+        <span className="acversion">Version {__APP_VERSION__}</span>
+      </p>
+
+      <button className="change devtoggle" aria-expanded={dev} onClick={() => setDev((v) => !v)}>
+        Developer details
+      </button>
+      {dev && <DeveloperDetails />}
+    </main>
+  )
+}
+
+/** Where the reading happens, and a one-tap check through Firebase AI Logic with a badge saying which path answered. */
+function DeveloperDetails() {
   const [status, setStatus] = useState<DeviceStatus | null>(null)
   const [progress, setProgress] = useState<number | null>(null)
   const [answer, setAnswer] = useState<Answer | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { settings, remote, fetchedAt } = useSettingsInfo()
-  const backup = useBackup()
 
   useEffect(() => {
     void deviceStatus().then(setStatus)
@@ -83,40 +147,16 @@ export function AiCheck({ onClose, onBackupOn, onBackupErase }: { onClose: () =>
   }
 
   return (
-    <main className="page aicheck">
-      <div className="acbar">
-        <h2>Where the reading happens</h2>
-        <button className="change" onClick={onClose}>
-          Close
-        </button>
-      </div>
-      <p className="acintro">
-        Your words are read on this device when it can, so it is instant, private and works with no signal. When it
-        cannot, they go to the cloud. Every answer says which.
-      </p>
-
-      <dl className="acrows">
-        <div>
-          <dt>On this device</dt>
-          <dd>{status ? STATUS[status] : 'Checking'}</dd>
-        </div>
-        <div>
-          <dt>In the cloud</dt>
-          <dd>{firebaseConfigured ? settings.cloudModel : 'Not set up in this build'}</dd>
-        </div>
-        <div>
-          <dt>Your words are read</dt>
-          <dd>{FIRST[settings.readingMode]}</dd>
-        </div>
-        <div>
-          <dt>Tomorrow is written</dt>
-          <dd>{FIRST[settings.planMode]}</dd>
-        </div>
-        <div>
-          <dt>These settings</dt>
-          <dd>{remote ? `From Firebase Remote Config${fetchedAt ? `, fetched ${clock(fetchedAt)}` : ''}` : 'Built in'}</dd>
-        </div>
-      </dl>
+    <section className="devdetails" aria-label="Developer details">
+      <Rows
+        rows={[
+          ['On this device', status ? STATUS[status] : 'Checking'],
+          ['In the cloud', firebaseConfigured ? settings.cloudModel : 'Not set up in this build'],
+          ['Words are read', FIRST[settings.readingMode]],
+          ['Tomorrow is written', FIRST[settings.planMode]],
+          ['These settings', remote ? `From Firebase Remote Config${fetchedAt ? `, fetched ${clock(fetchedAt)}` : ''}` : 'Built in'],
+        ]}
+      />
 
       {status === 'downloading' && (progress === null || progress >= 1) && (
         <p className="acnote">Downloading the on-device model in the background. Until it is ready, the cloud answers.</p>
@@ -134,9 +174,7 @@ export function AiCheck({ onClose, onBackupOn, onBackupErase }: { onClose: () =>
 
       {answer && (
         <div className="acanswer" role="status">
-          <span className={`served ${answer.served}`}>
-            {answer.served === 'on-device' ? 'Read on this device' : 'Read in the cloud'}
-          </span>
+          <span className={`served ${answer.served}`}>{answer.served === 'on-device' ? 'Read on this device' : 'Read in the cloud'}</span>
           <p>{answer.text}</p>
           <small>{answer.ms} ms</small>
         </div>
@@ -146,46 +184,6 @@ export function AiCheck({ onClose, onBackupOn, onBackupErase }: { onClose: () =>
           {error}
         </p>
       )}
-
-      <h2 className="achead">Where your log is kept</h2>
-      <dl className="acrows">
-        <div>
-          <dt>On this device</dt>
-          <dd>Always</dd>
-        </div>
-        <div>
-          <dt>Notes about your body</dt>
-          <dd>This device only</dd>
-        </div>
-        <div>
-          <dt>Cloud copy</dt>
-          <dd>
-            {COPY[backup.state]}
-            {backup.sessions !== null && backup.state !== 'off' ? `, ${backup.sessions} ${backup.sessions === 1 ? 'session' : 'sessions'}` : ''}
-          </dd>
-        </div>
-      </dl>
-      {backup.state === 'off' && onBackupOn && (
-        <>
-          <p className="acnote">
-            A cloud copy keeps your sessions and suggested sessions in your own private space in Firebase, under an anonymous
-            ID with no name or email, so they are not lost with this browser. Notes about your body are never copied.
-          </p>
-          <button className="btn wide" onClick={onBackupOn}>
-            Keep a cloud copy
-          </button>
-        </>
-      )}
-      {backup.state !== 'off' && backup.state !== 'unavailable' && onBackupErase && (
-        <button className="btn wide" disabled={backup.state === 'erasing'} onClick={onBackupErase}>
-          {backup.state === 'erasing' ? 'Erasing the cloud copy' : 'Stop and erase the cloud copy'}
-        </button>
-      )}
-
-      <p className="acfoot">
-        For adults (18+). Unhinged keeps a log of what you tell it and does not give medical advice. Notes you type about your
-        body never leave this device; anything you say into the mic is sent to the cloud to be written down. <a href="/privacy">How your data is handled</a>
-      </p>
-    </main>
+    </section>
   )
 }

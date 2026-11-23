@@ -37,7 +37,8 @@ const EMPTY: Record<Exclude<Line, 'strength'>, string> = {
  * tick; Cardio, Sport and Mobility carry whatever was done on them. Every number here is counted in
  * code from saved sessions (see lib/insights.ts).
  */
-export function Insights({ sessions }: { sessions: Session[] }) {
+/** The week map and best lifts. `embedded` puts it inside Home, which shows this week's dials above it. */
+export function Insights({ sessions, embedded = false }: { sessions: Session[]; embedded?: boolean }) {
   const [offset, setOffset] = useState(0)
   const [allBests, setAllBests] = useState(false)
   const now = new Date()
@@ -52,7 +53,7 @@ export function Insights({ sessions }: { sessions: Session[] }) {
   const minutes = LINES.reduce((n, l) => n + week.minutes[l], 0)
 
   return (
-    <main className="page insights">
+    <Shell className={embedded ? 'insights embedded' : 'page insights'} embedded={embedded}>
       <div className="weekbar">
         <button aria-label="Earlier week" disabled={!hasEarlier} onClick={() => setOffset((o) => o - 1)}>
           <Chevron dir="left" />
@@ -73,7 +74,7 @@ export function Insights({ sessions }: { sessions: Session[] }) {
         {sessions.length === 0 && <span>Log something and this map fills in.</span>}
       </p>
 
-      <Dials key={`d${offset}`} sessions={sessions} active={null} offset={offset} drop={false} />
+      {(!embedded || offset !== 0) && <Dials key={`d${offset}`} sessions={sessions} active={null} offset={offset} drop={false} />}
 
       {/* Re-keyed by week so the ticks count in again when the week changes. */}
       <div className="map" key={offset}>
@@ -224,7 +225,7 @@ export function Insights({ sessions }: { sessions: Session[] }) {
           </>
         )}
       </section>
-    </main>
+    </Shell>
   )
 }
 
@@ -254,3 +255,14 @@ const Chevron = ({ dir }: { dir: 'left' | 'right' }) => (
     <path d={dir === 'left' ? 'M13.500 4.500 7 11l6.500 6.500' : 'M8.500 4.500 15 11l-6.500 6.500'} />
   </svg>
 )
+
+/** A page of its own, or a section inside another page. */
+function Shell({ embedded, className, children }: { embedded: boolean; className: string; children: React.ReactNode }) {
+  return embedded ? (
+    <section className={className} aria-label="The week">
+      {children}
+    </section>
+  ) : (
+    <main className={className}>{children}</main>
+  )
+}

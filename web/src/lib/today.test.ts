@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Session, Suggestion } from './model'
-import { todayView, toStation } from './today'
+import { draftDay, fromSheet, toClass, todayView, toStation } from './today'
 
 const NOW = new Date(2026, 10, 20, 12)
 const suggestion = (id: string, forDay: string, at = '2026-11-19T15:30:00.000Z'): Suggestion => ({
@@ -37,5 +37,32 @@ describe('toStation', () => {
     expect(toStation({ name: 'Plank', group: 'core', sets: 3, reps: null, seconds: 45, kg: null })).toEqual({
       source: '', name: 'Plank', group: 'core', sets: 3, reps: null, seconds: 45, kg: null, guess: [],
     })
+  })
+})
+
+describe('fromSheet', () => {
+  const bench = toStation({ name: 'Bench press', group: 'push', sets: 4, reps: 8, seconds: null, kg: 60 })
+  const ride = toClass({ name: 'Cycling', minutes: 20, line: 'cardio' })
+  const at = new Date(2026, 10, 20, 12)
+
+  it('keeps the sheet as the session for that day, set by the person', () => {
+    expect(fromSheet([bench], [ride], { from: null, forDay: draftDay(at) }, at, 'x')).toEqual({
+      id: 'x',
+      forDay: '2026-11-21',
+      at: at.toISOString(),
+      servedBy: 'you',
+      line: 'strength',
+      lifts: [{ name: 'Bench press', group: 'push', sets: 4, reps: 8, seconds: null, kg: 60 }],
+      activities: [{ name: 'Cycling', minutes: 20, line: 'cardio' }],
+      why: 'Set by you.',
+      adjusted: [],
+    })
+  })
+  it('says it was edited when it started from a written session, and keeps that session’s day', () => {
+    const from = { id: 'a', forDay: '2026-11-20', at: at.toISOString(), servedBy: 'cloud' as const, line: 'cardio' as const, lifts: [], why: 'Ride.' }
+    expect(fromSheet([], [ride], { from, forDay: from.forDay }, at, 'y')).toMatchObject({ forDay: '2026-11-20', line: 'cardio', why: 'Edited by you.', servedBy: 'you' })
+  })
+  it('keeps nothing from an empty sheet', () => {
+    expect(fromSheet([], [], { from: null, forDay: '2026-11-21' }, at, 'z')).toBeNull()
   })
 })

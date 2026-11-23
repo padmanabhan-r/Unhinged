@@ -1,4 +1,4 @@
-import type { PlannedLift, Session, Station, Suggestion } from './model'
+import type { ClassBlock, PlannedLift, Session, Station, Suggestion } from './model'
 import { dayKey } from './week'
 
 /** What the Today screen has to show. */
@@ -33,4 +33,36 @@ export function todayView(suggestions: Suggestion[], sessions: Session[], now: D
 /** A planned lift laid on the confirm sheet, ready to be checked and saved as done. */
 export function toStation(l: PlannedLift): Station {
   return { source: '', name: l.name, group: l.group, sets: l.sets, reps: l.reps, seconds: l.seconds, kg: l.kg, guess: [] }
+}
+
+/** A planned activity laid on the sheet, the same way. */
+export function toClass(a: NonNullable<Suggestion['activities']>[number]): ClassBlock {
+  return { source: '', name: a.name, minutes: a.minutes, line: a.line }
+}
+
+/** A session being written or changed by the person: the one it started from, if any, and the day it is for. */
+export interface Draft {
+  from: Suggestion | null
+  forDay: string
+}
+
+/** The day a new session is drafted for when it does not start from one: tomorrow. */
+export const draftDay = (now: Date) => dayKey(tomorrowOf(now))
+
+/**
+ * What the sheet holds, kept as the session for that day, set by the person. Null with nothing on the sheet.
+ */
+export function fromSheet(stations: Station[], classes: ClassBlock[], draft: Draft, now: Date, id: string): Suggestion | null {
+  if (!stations.length && !classes.length) return null
+  return {
+    id,
+    forDay: draft.forDay,
+    at: now.toISOString(),
+    servedBy: 'you',
+    line: stations.length ? 'strength' : classes[0].line,
+    lifts: stations.map((st) => ({ name: st.name, group: st.group, sets: st.sets, reps: st.reps, seconds: st.seconds, kg: st.kg })),
+    activities: classes.map((c) => ({ name: c.name, minutes: c.minutes, line: c.line })),
+    why: draft.from ? 'Edited by you.' : 'Set by you.',
+    adjusted: [],
+  }
 }

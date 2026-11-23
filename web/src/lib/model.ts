@@ -72,7 +72,8 @@ export interface Suggestion {
   forDay: string
   /** ISO timestamp of when it was prepared. */
   at: string
-  servedBy: 'on-device' | 'cloud' | 'sample'
+  /** Who wrote it: a model on the device or in the cloud, the sample data, or the person ('you'). */
+  servedBy: 'on-device' | 'cloud' | 'sample' | 'you'
   line: Line
   lifts: PlannedLift[]
   /** A run, a game or a class suggested instead of, or as well as, lifts. */

@@ -5,7 +5,7 @@ import type { BodyNote, Plan, Report, Session, Suggestion } from '../lib/model'
 import { PlanImport } from './PlanImport'
 import { ReportButton } from './ReportButton'
 import { linesOf } from '../lib/parse'
-import { todayView, toStation } from '../lib/today'
+import { draftDay, todayView, toStation } from '../lib/today'
 import { dayLabel } from '../lib/week'
 import { Dials } from './Dials'
 import { ArrowIcon, LockIcon, Rail } from './Log'
@@ -17,14 +17,20 @@ const SERVED: Record<Suggestion['servedBy'], string> = {
   cloud: 'Written in the cloud',
   'on-device': 'Written on this phone',
   sample: 'Sample session',
+  you: 'Set by you',
 }
 
-/** The session suggested for today, or for tomorrow once today is logged. Stored, so it reads with no signal. */
-export function Today({
+/**
+ * The next session: today's until something is logged today, then tomorrow's. Stored, so it reads with no
+ * signal. Written each evening by a model, or edited, typed or imported by the person.
+ */
+export function PlanScreen({
   suggestions,
   sessions,
   onStart,
   onLog,
+  onEdit,
+  onType,
   onPlan,
   planning,
   planError,
@@ -40,6 +46,10 @@ export function Today({
   sessions: Session[]
   onStart: (s: Suggestion) => void
   onLog: () => void
+  /** Opens a session on the sheet to change it. */
+  onEdit: (s: Suggestion) => void
+  /** Opens an empty sheet to type a session for this day (the day of the session shown, else tomorrow). */
+  onType: (forDay: string) => void
   /** Writes tomorrow's session now, or undefined when there is no model to ask. */
   onPlan?: () => void
   planning?: boolean
@@ -61,6 +71,16 @@ export function Today({
   const view = todayView(suggestions, sessions, now)
   const niggles = activeNiggles(notes, now)
   const importer = onPlanSave && onPlanRemove ? <PlanImport plan={plan} onSave={onPlanSave} onRemove={onPlanRemove} onReport={onReport} /> : null
+  const change = (s?: Suggestion) => (
+    <ChangePlan
+      onEdit={s ? () => onEdit(s) : undefined}
+      onType={() => onType(s?.forDay ?? draftDay(now))}
+      importer={importer}
+      onPlan={sessions.some((x) => !x.sample) ? onPlan : undefined}
+      planning={planning}
+      error={planError}
+    />
+  )
 
   if (view.kind !== 'plan') {
     return (
@@ -79,22 +99,20 @@ export function Today({
                   </li>
                 ))}
               </ul>
-              <p>Tomorrow&rsquo;s session is written in the evening, while you are online, and kept here for the gym.</p>
-              <PlanButton onPlan={onPlan} planning={planning} error={planError} has={sessions.some((x) => !x.sample)} />
+              <p>Tomorrow&rsquo;s session is written this evening. Or set it yourself.</p>
               <Remembered niggles={niggles} now={now} onEased={onEased} />
-              {importer}
+              {change()}
             </div>
           ) : (
             <div className="quiet">
-              <h2>{view.hasHistory ? 'Nothing written for today' : 'No session yet'}</h2>
+              <h2>Nothing planned yet</h2>
               <p>
                 {view.hasHistory
-                  ? 'A session for the next day is written each evening from what you have logged, while you are online. It is kept here, so it reads in the gym with no signal.'
-                  : 'Log what you do for a few days. Each evening a session for the next day is written from it and kept here, so it reads in the gym with no signal.'}
+                  ? 'Each evening a session for the next day is written from what you have logged. Or set one yourself.'
+                  : 'Log a few workouts and a session for the next day is written each evening. Or set one yourself.'}
               </p>
-              <PlanButton onPlan={onPlan} planning={planning} error={planError} has={sessions.some((x) => !x.sample)} />
               <Remembered niggles={niggles} now={now} onEased={onEased} />
-              {importer}
+              {change()}
             </div>
           )}
         </main>
@@ -134,12 +152,12 @@ export function Today({
         <div className="row tight">
           <Rail kind="pass" />
           <p className="source">
-            {s.servedBy === 'cloud' ? <CloudIcon /> : s.servedBy === 'on-device' ? <PhoneIcon /> : <TagIcon />}
+            {s.servedBy === 'cloud' ? <CloudIcon /> : s.servedBy === 'on-device' ? <PhoneIcon /> : s.servedBy === 'you' ? <PencilIcon /> : <TagIcon />}
             <span>
               {SERVED[s.servedBy]}
               {s.servedBy !== 'sample' && `, ${fmtWhen(new Date(s.at))}`}
             </span>
-            {onReport && s.servedBy !== 'sample' && (
+            {onReport && (s.servedBy === 'cloud' || s.servedBy === 'on-device') && (
               <ReportButton
                 onReport={(reason) =>
                   onReport({
@@ -147,7 +165,7 @@ export function Today({
                     reason,
                     input: 'Counts from the last 28 days',
                     output: [s.why, ...s.lifts.map((l) => `${l.name} ${fmtWork(l)}`), ...(s.activities ?? []).map((a) => `${a.name} ${a.minutes} min`)].join('; '),
-                    served: s.servedBy,
+                    served: s.servedBy === 'cloud' ? 'cloud' : 'on-device',
                   })
                 }
               />
@@ -220,18 +238,15 @@ export function Today({
             <Remembered niggles={niggles} now={now} onEased={onEased} />
           </div>
         )}
-        {importer && (
-          <div className="row tight">
-            <Rail kind="pass" />
-            {importer}
-          </div>
-        )}
-
-        <div className="row tail">
+        <div className="row tight">
           <Rail kind="pass" />
           <p className="tally">
             {[s.lifts.length ? `${s.lifts.length} ${s.lifts.length === 1 ? 'lift' : 'lifts'}, ${sets} sets` : '', (s.activities ?? []).length ? `${(s.activities ?? []).map((a) => a.name).join(', ')}` : ''].filter(Boolean).join(' and ')}
           </p>
+        </div>
+        <div className="row tail">
+          <Rail kind="pass" />
+          {change(s)}
         </div>
         </div>
       </main>
@@ -329,20 +344,55 @@ const TagIcon = () => (
   </svg>
 )
 
-/** Writes tomorrow's session now, instead of waiting for the evening. Needs a connection and something logged. */
-function PlanButton({ onPlan, planning, error, has }: { onPlan?: () => void; planning?: boolean; error?: string | null; has: boolean }) {
-  if (!onPlan || !has) return null
+const PencilIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 20h4L19 9l-4-4L4 16Z" />
+    <path d="M13.500 6.500l4 4" />
+  </svg>
+)
+
+/**
+ * The ways to set the next session: change the one shown, type one, import a plan from a photo or a PDF, or
+ * have it written now. "Write it for me" needs a model and something logged.
+ */
+function ChangePlan({
+  onEdit,
+  onType,
+  importer,
+  onPlan,
+  planning,
+  error,
+}: {
+  onEdit?: () => void
+  onType: () => void
+  importer: React.ReactNode
+  onPlan?: () => void
+  planning?: boolean
+  error?: string | null
+}) {
   return (
-    <div className="planbtn">
-      <button className="btn wide" disabled={planning} onClick={onPlan}>
-        {planning ? 'Writing tomorrow’s session' : 'Write tomorrow’s session now'}
+    <section className="changeplan" aria-label="Change the plan">
+      <h3>Change the plan</h3>
+      {onEdit && (
+        <button className="btn wide" onClick={onEdit}>
+          Edit this session
+        </button>
+      )}
+      <button className="btn wide" onClick={onType}>
+        Type your own
       </button>
+      {importer}
+      {onPlan && (
+        <button className="btn wide" disabled={planning} onClick={onPlan}>
+          {planning ? 'Writing it…' : 'Write it for me'}
+        </button>
+      )}
       {error && (
         <p className="acerror" role="alert">
           {error}
         </p>
       )}
-    </div>
+    </section>
   )
 }
 

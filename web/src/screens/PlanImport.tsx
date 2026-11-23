@@ -91,16 +91,14 @@ export function PlanImport({
   }
 
   return (
-    <section className="planbox" aria-label="Your plan">
+    <section className={plan ? 'planbox' : 'planbox bare'} aria-label="Your plan">
       {picker}
-      {plan ? (
+      {plan && (
         <>
           <h3>Your plan: {plan.title}</h3>
           <Days plan={plan} />
           <p className="plansmall">Each evening&rsquo;s session follows it.</p>
         </>
-      ) : (
-        <p>Have a plan on paper or as a PDF? Import it, and each evening&rsquo;s session follows it.</p>
       )}
       {state.kind === 'reading' ? (
         <p className="readingnow" role="status">
@@ -108,8 +106,8 @@ export function PlanImport({
         </p>
       ) : (
         <div className="planacts">
-          <button className="btn" onClick={() => input.current?.click()}>
-            {plan ? 'Replace it' : 'Import a plan'}
+          <button className={plan ? 'btn' : 'btn wide'} onClick={() => input.current?.click()}>
+            {plan ? 'Replace it' : 'Import a plan (photo or PDF)'}
           </button>
           {plan && (
             <button className="btn" onClick={() => onRemove(plan)}>

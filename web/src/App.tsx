@@ -12,14 +12,16 @@ import { localStorageFor, privateStorageFor } from './lib/storage'
 import { sendReport, startBackup, turnBackupOffAndErase, turnBackupOn } from './lib/sync'
 import { useCollection } from './lib/useCollection'
 import { useMedia } from './lib/useMedia'
-import { AiCheck } from './screens/AiCheck'
+import type { Draft } from './lib/today'
 import { History } from './screens/History'
+import { Home } from './screens/Home'
 import { Insights } from './screens/Insights'
 import { Log } from './screens/Log'
-import { Today } from './screens/Today'
+import { PlanScreen } from './screens/Plan'
+import { Settings } from './screens/Settings'
 import { Welcome } from './screens/Welcome'
 
-type Tab = 'log' | 'today' | 'history' | 'insights'
+type Tab = 'home' | 'log' | 'plan' | 'history'
 
 // Where records live. Screens only see the interface, so a synced store can replace this.
 const storage = localStorageFor(localStorage)
@@ -34,8 +36,10 @@ const WELCOMED = 'unhinged.welcomed.v1'
 const WIDE = '(min-width: 1040px)'
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>('log')
+  const [tab, setTab] = useState<Tab>('home')
   const [revise, setRevise] = useState<Session | null>(null)
+  // A session for today or tomorrow being typed or changed on the Log screen.
+  const [draft, setDraft] = useState<Draft | null>(null)
   const [status, setStatus] = useState<string | null>(null)
   const [plan, setPlan] = useState<Suggestion | null>(null)
   const [aiOpen, setAiOpen] = useState(false)
@@ -112,8 +116,8 @@ export default function App() {
       const now = new Date()
       for (const s of sampleSessions(now)) void storage.sessions.put(s)
       void storage.suggestions.put(sampleSuggestion(now))
-      setTab('today')
     }
+    setTab('home')
     setWelcomed(true)
   }
 
@@ -129,6 +133,7 @@ export default function App() {
     setAiOpen(false)
     setRevise(null)
     setPlan(null)
+    setDraft(null)
     setStatus(null)
     setTab(t)
   }
@@ -150,8 +155,8 @@ export default function App() {
       <header className="head">
         <h1 className="wordmark">Unhinged</h1>
         <span className="date">{fmtDate(new Date())}</span>
-        <button className="aibtn" aria-label="Where the reading happens" aria-expanded={aiOpen} onClick={() => setAiOpen((v) => !v)}>
-          <ChipIcon />
+        <button className="aibtn" aria-label="Settings" aria-expanded={aiOpen} onClick={() => setAiOpen((v) => !v)}>
+          <GearIcon />
         </button>
       </header>
       {hasSample && (
@@ -164,23 +169,31 @@ export default function App() {
       )}
       <div className="stage">
         {aiOpen && (
-          <AiCheck
+          <Settings
             onClose={() => setAiOpen(false)}
             onBackupOn={() => turnBackupOn(storage, localStorage)}
             onBackupErase={() => void turnBackupOffAndErase(localStorage)}
           />
         )}
+        {!aiOpen && tab === 'home' && <Home sessions={sessions} suggestions={suggestions} onLog={() => go('log')} onPlan={() => go('plan')} />}
         {!aiOpen && tab === 'log' && (
           <Log
-            key={revise?.id ?? plan?.id ?? 'new'}
+            key={revise?.id ?? plan?.id ?? (draft ? `draft-${draft.from?.id ?? 'new'}` : 'new')}
             sessions={sessions}
             revise={revise ?? undefined}
             plan={plan ?? undefined}
+            draft={draft ?? undefined}
+            onDraft={(s) => {
+              // One session per day: the one set here takes the place of any other for that day.
+              for (const old of storage.suggestions.current().filter((x) => x.forDay === s.forDay)) void storage.suggestions.remove(old.id)
+              void storage.suggestions.put(s)
+              go('plan')
+            }}
             learned={learned}
             onLearn={(name, line) => setLearned((cur) => learn(localStorage, cur, name, line))}
             onReport={report}
             onNote={keepNote}
-            onCancel={() => go(plan ? 'today' : 'history')}
+            onCancel={() => go(plan || draft ? 'plan' : 'history')}
             onSave={(s) => {
               void storage.sessions.put(s)
               setPlan(null)
@@ -210,12 +223,19 @@ export default function App() {
             onDeleteNote={(n) => void privateStore.bodyNotes.remove(n.id)}
           />
         )}
-        {!aiOpen && tab === 'insights' && <Insights sessions={sessions} />}
-        {!aiOpen && tab === 'today' && (
-          <Today
+        {!aiOpen && tab === 'plan' && (
+          <PlanScreen
             suggestions={suggestions}
             sessions={sessions}
             onLog={() => go('log')}
+            onEdit={(s) => {
+              go('log')
+              setDraft({ from: s, forDay: s.forDay })
+            }}
+            onType={(forDay) => {
+              go('log')
+              setDraft({ from: null, forDay })
+            }}
           onPlan={firebaseConfigured ? () => writeTomorrow(false) : undefined}
           planning={planning}
           planError={planError}
@@ -246,8 +266,8 @@ export default function App() {
         )}
       </div>
       {wide && (
-        <aside className="side" aria-label={tab === 'insights' ? 'History' : 'This week'}>
-          {tab === 'insights' ? (
+        <aside className="side" aria-label={tab === 'home' ? 'History' : 'This week'}>
+          {tab === 'home' ? (
             <History
               sessions={sessions}
               status={null}
@@ -274,10 +294,10 @@ export default function App() {
 
 function Nav({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
   const items: Array<[Tab, string, React.ReactNode]> = [
+    ['home', 'Home', <path key="p" d="M4 10.500 12 4l8 6.500V19a1.500 1.500 0 0 1-1.500 1.500h-4V15h-5v5.500h-4A1.500 1.500 0 0 1 4 19Z" />],
     ['log', 'Log', <path key="p" d="M9 3v4.5M9 16.5V21M15 9.5h5M15 14.5h5M13.400 12a4.400 4.400 0 1 1-8.800 0 4.400 4.400 0 0 1 8.800 0Z" />],
-    ['today', 'Today', <path key="p" d="M6.500 5h11A2.500 2.500 0 0 1 20 7.500V18a2.500 2.500 0 0 1-2.500 2.500h-11A2.500 2.500 0 0 1 4 18V7.500A2.500 2.500 0 0 1 6.500 5ZM4 10h16M8.500 3v4M15.500 3v4" />],
+    ['plan', 'Plan', <path key="p" d="M6.500 5h11A2.500 2.500 0 0 1 20 7.500V18a2.500 2.500 0 0 1-2.500 2.500h-11A2.500 2.500 0 0 1 4 18V7.500A2.500 2.500 0 0 1 6.500 5ZM4 10h16M8.500 3v4M15.500 3v4" />],
     ['history', 'History', <path key="p" d="M20.600 12a8.600 8.600 0 1 1-17.200 0 8.600 8.600 0 0 1 17.200 0ZM12 7.400V12l3.200 2" />],
-    ['insights', 'Insights', <path key="p" d="M6 20v-6M12 20V5M18 20V10" />],
   ]
   return (
     <nav className="nav" aria-label="Main">
@@ -295,10 +315,10 @@ function Nav({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
   )
 }
 
-const ChipIcon = () => (
+const GearIcon = () => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <rect x="6" y="6" width="12" height="12" rx="2.5" />
-    <path d="M9.5 3v3M14.5 3v3M9.5 18v3M14.5 18v3M3 9.5h3M3 14.5h3M18 9.5h3M18 14.5h3" />
+    <path d="M18.89 9.30 L21.42 10.13 L21.42 13.87 L18.89 14.70 L18.78 14.97 L19.98 17.33 L17.33 19.98 L14.97 18.78 L14.70 18.89 L13.87 21.42 L10.13 21.42 L9.30 18.89 L9.03 18.78 L6.67 19.98 L4.02 17.33 L5.22 14.97 L5.11 14.70 L2.58 13.87 L2.58 10.13 L5.11 9.30 L5.22 9.03 L4.02 6.67 L6.67 4.02 L9.03 5.22 L9.30 5.11 L10.13 2.58 L13.87 2.58 L14.70 5.11 L14.97 5.22 L17.33 4.02 L19.98 6.67 L18.78 9.03Z" />
+    <circle cx="12" cy="12" r="3.200" />
   </svg>
 )
 

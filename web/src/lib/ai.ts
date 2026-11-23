@@ -15,6 +15,7 @@ import { fromModel, intentOf, modelInput, parseModelText, READING_SCHEMA, readin
 import { NOTE_SCHEMA, notePrompt } from './bodyNotes'
 import type { Plan, Session, Suggestion } from './model'
 import { IMPORT_SCHEMA, toPlan } from './planImport'
+import { summaryPrompt, tidySummary } from './progress'
 import { DEFAULTS, readingTag, settings } from './settings'
 import { digest, PLAN_SCHEMA, planPrompt, toSuggestion, tomorrowOf } from './tomorrow'
 import type { LastWeight, Read } from './parse'
@@ -396,4 +397,44 @@ export async function planTomorrow(sessions: Session[], now = new Date(), plan: 
   recordModelCall('model_plan', served, started, Date.now() - started)
   if (served === 'cloud' && kv) spendCloudCall(kv, now)
   return toSuggestion(parseModelText(result.response.text()), sessions, tomorrowOf(now), served, new Date())
+}
+
+/**
+ * Phrases how the person is doing, from facts counted in code (lib/progress.ts): on the device when it can, in
+ * the cloud otherwise. Returns null when no model can answer or the answer is not usable; the screen then keeps
+ * the sentence written by code. The facts never include anything about the body.
+ */
+export async function writeSummary(facts: string): Promise<{ text: string; served: Served } | null> {
+  if (!firebaseApp()) return null
+  const kv = typeof localStorage === 'undefined' ? null : localStorage
+  let mode: InferenceMode = InferenceMode.PREFER_ON_DEVICE
+  // With today's cloud share spent, only a device with the model can still write it.
+  if (kv && cloudCallsLeft(kv, new Date(), settings().cloudCallsPerDay) === 0) {
+    if ((await deviceStatus()) !== 'available') return null
+    mode = InferenceMode.ONLY_ON_DEVICE
+  }
+  const m = modelFor(`summary|${mode}`, (model) => ({
+    mode,
+    inCloudParams: { model, generationConfig: { maxOutputTokens: 100 } },
+    onDeviceParams: { createOptions: EXPECT },
+  }))
+  if (!m) return null
+  let started = Date.now()
+  try {
+    const result = await inTurn(() => {
+      started = Date.now()
+      return m.generateContent(summaryPrompt(facts))
+    })
+    const served: Served = result.response.inferenceSource === InferenceSource.ON_DEVICE ? 'on-device' : 'cloud'
+    recordModelCall('model_summary', served, started, Date.now() - started)
+    if (served === 'cloud') {
+      noteCloudResult(null)
+      if (kv) spendCloudCall(kv)
+    }
+    const text = tidySummary(result.response.text())
+    return text ? { text, served } : null
+  } catch (e) {
+    noteCloudResult(e)
+    return null
+  }
 }
