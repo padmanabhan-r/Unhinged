@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readerState, STATE_TEXT } from './readerStatus'
+import { cloudProblemOf, readerState, STATE_TEXT } from './readerStatus'
 
 describe('readerState', () => {
   it('prefers the device, and says when the cloud reads instead', () => {
@@ -25,5 +25,13 @@ describe('readerState', () => {
   })
   it('has a line of text for every state', () => {
     for (const t of Object.values(STATE_TEXT)) expect(t.length).toBeGreaterThan(5)
+  })
+})
+
+describe('cloudProblemOf, beyond quota words', () => {
+  it('does not read the method name in a URL as a rate limit', () => {
+    expect(cloudProblemOf(new Error('FirebaseError: [AI/fetch-error] Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/x/models/gemini:generateContent: [503 ] Service Unavailable'))).not.toBe('quota')
+    expect(cloudProblemOf(new Error('[429 ] Resource has been exhausted (e.g. check quota).'))).toBe('quota')
+    expect(cloudProblemOf(new Error('Rate limit exceeded'))).toBe('quota')
   })
 })

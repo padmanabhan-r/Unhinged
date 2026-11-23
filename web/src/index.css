@@ -2201,12 +2201,12 @@ button {
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--porcelain-3);
+  color: rgba(244, 241, 232, 0.56);
   transition: color 0.2s var(--out);
 }
 
 .nav button:hover {
-  color: var(--porcelain-2);
+  color: var(--porcelain);
 }
 
 .nav .cur,

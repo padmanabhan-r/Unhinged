@@ -363,7 +363,8 @@ export default function App() {
           )}
         </aside>
       )}
-      <Nav tab={tab} onTab={go} settingsOpen={aiOpen} onSettings={() => setAiOpen((v) => !v)} />
+      {/* Writing a session for a day is part of Plan, and changing a saved one is part of History. */}
+      <Nav tab={draft || plan ? 'plan' : revise ? 'history' : tab} onTab={go} settingsOpen={aiOpen} onSettings={() => setAiOpen((v) => !v)} />
     </div>
   )
 }

@@ -17,7 +17,7 @@ const emit = () => listeners.forEach((f) => f())
 /** What a failed cloud call says about the cloud. */
 export function cloudProblemOf(error: unknown): CloudProblem {
   const text = String(error)
-  return /quota|429|exhausted|rate/i.test(text) ? 'quota' : /app.?check|401|unauthenticated/i.test(text) ? 'app-check' : /fetch|network|offline|failed to/i.test(text) ? 'network' : null
+  return /quota|\b429\b|resource.?exhausted|rate.?limit|too many requests/i.test(text) ? 'quota' : /app.?check|401|unauthenticated/i.test(text) ? 'app-check' : /fetch|network|offline|failed to/i.test(text) ? 'network' : null
 }
 
 /** Records what a failed cloud call says about the cloud. A success clears it. */
