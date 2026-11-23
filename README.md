@@ -6,6 +6,7 @@
 
 ### No plan. Still counts.
 
+[![Get it on Google Play](https://img.shields.io/badge/Get_it_on-Google_Play-1f9d55?style=for-the-badge&labelColor=0b0e14)](https://play.google.com/store/apps/details?id=site.hammerlimbo.unhinged)
 [![Open the web app](https://img.shields.io/badge/Open_the_web_app-unhinged--log.web.app-e23b2e?style=for-the-badge&labelColor=0b0e14)](https://unhinged-log.web.app)
 [![Devlog](https://img.shields.io/badge/Devlog-build_history-f4f1e8?style=for-the-badge&labelColor=0b0e14)](devlog.md)
 [![Product brief](https://img.shields.io/badge/Product_brief-what_it_is-e23b2e?style=for-the-badge&labelColor=0b0e14)](PRODUCT.md)
@@ -14,7 +15,7 @@
 
 ![Event](https://img.shields.io/badge/%23BuildHybridAI-2026-f2a900?style=flat-square&labelColor=0b0e14)
 ![Platforms](https://img.shields.io/badge/platforms-Web_%7C_Android-2f6bff?style=flat-square&labelColor=0b0e14)
-![Status](https://img.shields.io/badge/status-in_development-f2a900?style=flat-square&labelColor=0b0e14)
+![Status](https://img.shields.io/badge/status-live_on_Google_Play-1f9d55?style=flat-square&labelColor=0b0e14)
 ![Tests](https://img.shields.io/badge/tests-176_web_%7C_159_Android_%7C_11_rules-1f9d55?style=flat-square&labelColor=0b0e14)
 [![Release](https://img.shields.io/badge/release-v0.2.7-f4f1e8?style=flat-square&labelColor=0b0e14)](https://github.com/padmanabhan-r/Unhinged/releases/tag/v0.2.7)
 [![Live](https://img.shields.io/badge/live-unhinged--log.web.app-2f6bff?style=flat-square&labelColor=0b0e14)](https://unhinged-log.web.app)
@@ -39,6 +40,9 @@
     </td>
   </tr>
 </table>
+
+<a href="https://play.google.com/store/apps/details?id=site.hammerlimbo.unhinged"><img src="assets/store/play-qr.png" width="132" alt="QR code that opens Unhinged - The Workout Tracker on Google Play" /></a><br />
+<sub>Scan to install on Android, from Google Play</sub>
 
 ![React](https://img.shields.io/badge/React-19-61dafb?style=flat-square&labelColor=0b0e14)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7-3178c6?style=flat-square&labelColor=0b0e14)
@@ -299,8 +303,8 @@ copy, and first launch with sample data that is labelled and removed in one tap.
 
 - **Phone runs.** Every feature on the OnePlus 11R and the Galaxy S25, with the on-device model on the S25, logged
   with path, latency and quality.
-- **Google Play.** The first production release (0.2.7) is in review; the team installs builds from the internal
-  testing track meanwhile.
+- **Google Play.** Live since 23 Nov 2026 (0.2.7, reviewed the same day). Newer builds go to the internal testing
+  track first, then out as updates.
 - **One log on two devices.** Sign in with Google, and the cloud copy becomes sync between the web and the phone.
 - **Tomorrow's session read aloud.** Cloud text to speech through Firebase AI Logic.
 

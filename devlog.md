@@ -5,7 +5,7 @@
 - **Team:** padmanabhan-r and Sharmila
 - **What it does:** A workout tracker for those with no structured workout: type or say what you did in your own words and get it back as structured sets on four lines, with tomorrow's session written each evening. Notes about your body stay on the device.
 - **Problem:** People with no structured workout routine do not fit trackers that assume a programme and a form.
-- **Status:** working on the web (hosted) and built for Android (on Google Play's internal testing track, where the team installs it; 0.2.7 on 23 Nov; the first production release, 0.2.7, sent for review on 23 Nov)
+- **Status:** working on the web (hosted) and live on Google Play (0.2.7 in production since 23 Nov; 0.2.8 on internal testing)
 - **Live app:** https://unhinged-log.web.app (web)
 - **Demo:** not recorded
 - **Repo:** private
@@ -18,7 +18,7 @@
 - **Firebase AI Logic features used:** hybrid inference in three modes (PREFER_ON_DEVICE for reading shorthand, ONLY_ON_DEVICE for notes about the body, PREFER_IN_CLOUD for tomorrow's session), cloud-only calls with audio, image and PDF input, JSON schema output, App Check enforcement
 - **On-device and cloud models:** Chrome's built-in model on the web (on our Mac, with the built-in AI flag the event's FAQ names turned on, Chrome's files name it `gemma4-2b-it`; `v3Nano` is also present) and the phone's AICore model on Android; `gemini-3.5-flash-lite` in the cloud (free tier)
 - **Started:** 2026-11-18T09:49:15+05:30
-- **Last updated:** 2026-11-23T14:00:00+05:30
+- **Last updated:** 2026-11-23T14:05:00+05:30
 
 ## Log
 
@@ -678,4 +678,14 @@ The first real test on two phones: Home first, a plan you can change, and a quie
   checked against each other (wording, thresholds, screenshots).
 - **Tests:** `npm test` ran, 176 passed. `./gradlew :app:testDebugUnitTest` ran, 159 passed (19 skipped).
 - **Hosted URL:** https://unhinged-log.web.app, redeployed with Home, Plan and Settings. Android 0.2.8 (10) built.
+
+### 2026-11-23 - notes (30)
+Live on Google Play.
+
+- **Google Play:** 9 (0.2.7) passed Google's first review and went live in production at 13:26 IST, about half
+  an hour after it was sent: https://play.google.com/store/apps/details?id=site.hammerlimbo.unhinged , listed as
+  "Unhinged - The Workout Tracker" by HammerLimbo with its icon and screenshots. 10 (0.2.8) went to the internal
+  testing track at 13:59.
+- **QR code:** `assets/store/play-qr.png`, decoded to check it opens the listing, is now on the cover image
+  (`render-gallery.sh live`) and in the README, with a Google Play button.
 
