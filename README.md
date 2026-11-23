@@ -11,13 +11,13 @@
 [![Devlog](https://img.shields.io/badge/Devlog-build_history-f4f1e8?style=for-the-badge&labelColor=0b0e14)](devlog.md)
 [![Product brief](https://img.shields.io/badge/Product_brief-what_it_is-e23b2e?style=for-the-badge&labelColor=0b0e14)](PRODUCT.md)
 [![Privacy](https://img.shields.io/badge/Privacy-what_leaves_the_device-1f9d55?style=for-the-badge&labelColor=0b0e14)](https://unhinged-log.web.app/privacy)
-[![Android APK](https://img.shields.io/badge/Android_APK-v0.2.9-f2a900?style=for-the-badge&labelColor=0b0e14)](https://github.com/padmanabhan-r/Unhinged/releases/tag/v0.2.9)
+[![Android APK](https://img.shields.io/badge/Android_APK-v0.3.0-f2a900?style=for-the-badge&labelColor=0b0e14)](https://github.com/padmanabhan-r/Unhinged/releases/tag/v0.3.0)
 
 ![Event](https://img.shields.io/badge/%23BuildHybridAI-2026-f2a900?style=flat-square&labelColor=0b0e14)
 ![Platforms](https://img.shields.io/badge/platforms-Web_%7C_Android-2f6bff?style=flat-square&labelColor=0b0e14)
 ![Status](https://img.shields.io/badge/status-live_on_Google_Play-1f9d55?style=flat-square&labelColor=0b0e14)
-![Tests](https://img.shields.io/badge/tests-177_web_%7C_161_Android_%7C_11_rules-1f9d55?style=flat-square&labelColor=0b0e14)
-[![Release](https://img.shields.io/badge/release-v0.2.9-f4f1e8?style=flat-square&labelColor=0b0e14)](https://github.com/padmanabhan-r/Unhinged/releases/tag/v0.2.9)
+![Tests](https://img.shields.io/badge/tests-209_web_%7C_282_Android_%7C_11_rules-1f9d55?style=flat-square&labelColor=0b0e14)
+[![Release](https://img.shields.io/badge/release-v0.3.0-f4f1e8?style=flat-square&labelColor=0b0e14)](https://github.com/padmanabhan-r/Unhinged/releases/tag/v0.3.0)
 [![Live](https://img.shields.io/badge/live-unhinged--log.web.app-2f6bff?style=flat-square&labelColor=0b0e14)](https://unhinged-log.web.app)
 ![Licence](https://img.shields.io/badge/licence-Apache--2.0-f4f1e8?style=flat-square&labelColor=0b0e14)
 
@@ -65,7 +65,8 @@ schema, on the device where it can and in the cloud where it cannot; plain code 
 it does, and stands in when no model can be asked. What you say about your
 body is read on the device only and never leaves it. Tomorrow's session, a spoken line and a photographed plan are
 read in the cloud. Where each answer was made is plumbing a person logging a workout does not need, so it is
-hidden; one switch under Settings, Developer details, labels every answer with it, for a demo or a judge.
+hidden; one switch under Settings, Developer details, labels every answer with it, for a demo or a judge. Signing in
+with Google is offered, never required, and keeps one log in step between the phone and the web.
 
 ## The problem
 
@@ -99,9 +100,9 @@ a notes app that cannot add anything up.
 7. **Fix anything with a tap.** Tap a name, a weight or the sets and the station opens into an editor in place.
    You can add or remove a lift or an activity by hand, so nothing depends on the reader getting it right.
 
-| Typed, read and waiting for one check | A station opened for fixing |
-|---|---|
-| <img src="assets/screens/web-log.jpg" alt="The Log screen in Chrome on a Mac: Bench press 60 kg and Lateral raise on the red Strength line, the lateral raise with a guessed 8 kg waiting to be confirmed, then an hour of badminton as a long station on the amber Sport line. The mic sits beside the text box." /> | <img src="assets/screens/web-editor.jpg" alt="The Log screen with the Bench press station opened into an editor in place: lift name, steppers for sets, reps and weight, a reps or time switch, and Remove and Done buttons." /> |
+| A station opened for fixing |
+|---|
+| <img width="50%" src="assets/screens/web-editor.jpg" alt="The Log screen with the Bench press station opened into an editor in place: lift name, steppers for sets, reps and weight, a reps or time switch, and Remove and Done buttons." /> |
 
 | A messy line read on the device, and a note kept apart | A lift marked from that note the next day |
 |---|---|
@@ -109,7 +110,9 @@ a notes app that cannot add anything up.
 
 8. **The dials are the week.** One ring per line. The number is what you did on that line; the ring fills by how
    many of the seven days it was active. It is a fraction of the week, not progress toward a target someone else
-   set.
+   set. Under each dial is your usual: the average of the four complete weeks before this one, with an arrow when
+   this week is well above or below it. Under the dials, the week is drawn as seven stations, each filled in the
+   colours of the lines trained that day, with rest drawn as a station too.
 9. **Home opens on how you are doing.** A sentence on the week so far: the facts are counted in code (active days
    against last week, sets and minutes against a usual week), and a model phrases them, on the device where it can
    and in the cloud where it cannot (labelled as such when the switch is on). With no model to ask, a sentence written by code
@@ -118,9 +121,25 @@ a notes app that cannot add anything up.
    observations, never advice. Then the next session, and the week map: Strength carries push, pull, legs and core
    as stations, with each muscle's sets and how long since it was trained, and the best logged set of every lift.
 
-| Home after a push-only day, written on the device | The week as four lines, further down Home |
+| Home on a Monday, with eight weeks of sample data | Further down: what needs attention, and tomorrow |
 |---|---|
-| <img src="assets/screens/web-home.jpg" alt="Home in Chrome on a Mac: How you're doing, Lopsided this week with fourteen sets lifted and zero pull sets recorded, marked Written on this device; the four dials with 14 sets on Strength; Needs attention, Push 14 sets, pull 0 this week: lopsided; and Next session, Tomorrow, Pull exercises have rested longest this week, starting with Barbell row 3 x 8 at 47.5 kg." /> | <img src="assets/screens/web-week.jpg" alt="The week map on Home: This week, active 1 of 7 days with 14 sets, then the red Strength line with Push today at 14 sets with a tick per set, chest 10 and shoulders 4, and Pull, Legs and Core with no sets and how many days since each muscle was trained." /> |
+| <img src="assets/screens/web-home.jpg" alt="Home in Chrome on a Mac: How you're doing, one active day so far this week against five last week, pull last trained ten days ago; the four dials with this morning's 27 minute run on Cardio and the usual under each dial, such as Usual 33 with a down arrow on Strength; the week as seven stations with Monday filled blue; and Needs attention." /> | <img src="assets/screens/web-week.jpg" alt="Further down Home: Needs attention, Pull last trained 10 days ago and Core last trained 17 days ago; Next session, Tomorrow, back and biceps last trained over a week ago, with Barbell row 4 x 10 at 50 kg, Lat pulldown and Pull-ups; and the week map's header, This week." /> |
+
+**Every number opens.** Tap a dial and its line opens: a large dial, your usual, a sentence counted in code, the
+parts of the body (or, on the other lines, each activity with its minutes), push against pull on a bar centred on
+even, and eight weeks of bars over your usual range, with a stepper to look at earlier weeks. Every lift on the line
+opens its own page: the best set, an estimated one-rep max (from sets of ten or fewer, labelled as an estimate), the
+top set over time with the estimate dashed above it, the three best sets, and every session with the change since the
+time before. A lift that beats everything before it gets a "New best" plate on the Log screen and in History. All of
+it is counted in code; nothing here is asked of a model.
+
+| Strength, opened from its dial (last week, early on a Monday) | Eight weeks over your usual range, and every lift |
+|---|---|
+| <img src="assets/screens/web-strength.jpg" alt="The Strength page: a large red dial reading 31 sets with Usual 32, active 3 of 7 days, the sentence 31 sets last week, about your usual 32, then by part of the body Push 20 sets with Usual 10 and an up arrow, Pull 0, Legs 11, with how long since each, along a red line down the left with a station for each section." /> | <img src="assets/screens/web-strength-chart.jpg" alt="Further down the Strength page: push against pull on a bar centred on even, Push 20 and Pull 0; sets per week for eight weeks as red bars over a pale band for the usual range with a dashed line at the usual week, the latest bar brightest; then the lifts, Bench press with top 62.5 kg x 5 over 7 times and Overhead press." /> |
+
+| Bench press, opened from Strength | A new best, on the Log screen |
+|---|---|
+| <img src="assets/screens/web-bench.jpg" alt="The Bench press page: best 62.5 kg x 5 and an estimated one-rep max of 76 kg; every time, the top set as a red line of stations rising to 62.5 with the estimated one-rep max dashed above it at 73, and a tick per set under each session; then best sets, 62.5 kg x 5, 60 kg x 8 and 57.5 kg x 8 with their dates." /> | <img src="assets/screens/web-log.jpg" alt="The Log screen: bench 5x5 at 65 kg read as Bench press with a New best plate on the red Strength line, then Lateral raise with a guessed 8 kg waiting to be confirmed, under the four dials, with the line as typed in the box and the mic beside it." /> |
 
 10. **Plan holds the next session, and it is yours to change.** A suggested session is drawn as a planned route with
     the reason it was chosen. One tap lays it on the same sheet to check and save as done. It is written in the cloud
@@ -143,8 +162,17 @@ a notes app that cannot add anything up.
 14. **Anything a model wrote can be reported.** Every station the model read, every written session and every
     imported plan has a Report control (Wrong or Inappropriate). The report reaches us with what the model was
     given and what it said.
-15. **Your log lives on your device.** A cloud copy in your own private space is there if you want one. It is off
-    until you turn it on, it never holds a note about your body, and one tap erases it.
+15. **Your log lives on your device, and on every device you sign in on.** Signing in with Google is offered at the
+    end of the first-run tour and in Settings, never required. Once signed in, the log syncs both ways between the
+    phone and the web through Firestore, under your own account: each device keeps what both sides last agreed on, so
+    a deletion on one device is a deletion on the other, and a change made on two is settled by the later one. Notes
+    about the body never leave the device they were written on. Sign out keeps the log on the device; Delete my
+    account erases the account and everything in it, and an account emptied elsewhere stops syncing rather than
+    emptying this device.
+16. **The first run explains itself.** The web address opens on a front page that shows a line becoming stations;
+    the app itself is at `/app`, and anyone with workouts already saved goes straight there. The first open is a
+    five-page tour drawn from the app's own pieces, ending with the offer to sign in. An empty Home offers two ways
+    in (log a workout, plan a session), example lines to tap, and eight weeks of labelled sample data.
 
 | Tomorrow, written in the cloud for the week you had | Yours to change |
 |---|---|
@@ -154,27 +182,36 @@ a notes app that cannot add anything up.
 |---|---|
 | <img src="assets/screens/web-plan.jpg" alt="An imported plan on the Plan screen: Upper / Lower, 4 days, each day listed with its lifts, sets and reps, with Replace it and Remove it, and a line saying the photo or PDF is sent to the cloud to be read and is not kept." /> | <img src="assets/screens/web-history.jpg" alt="The History screen: sessions grouped under Yesterday and earlier dates, each with the line it is on in that line's colour, the words as typed, its lifts and activities, and Change and Delete." /> |
 
-| Settings: your data and the terms | Developer details, opened |
+| Settings: the account, your data and the terms | Developer details, opened |
 |---|---|
-| <img src="assets/screens/web-settings.jpg" alt="Settings: Your data, with Your log on this device, Notes about your body on this device only and never sent, and Cloud copy off, a line explaining the private backup and a Keep a cloud copy button, then About with the adults-only and no-medical-advice line, a Privacy policy link and Version 0.2.8." /> | <img src="assets/screens/web-dev.jpg" alt="Developer details at the bottom of Settings: Ready on this device, gemini-3.5-flash-lite in the cloud, words read on this device first, tomorrow written in the cloud first, settings from Firebase Remote Config fetched at 2:05 PM, and the Try it check answered Read on this device in 1120 ms." /> |
+| <img src="assets/screens/web-settings.jpg" alt="Settings: Account, with Sign in to keep your log on your phone and on the web and a Continue with Google button; Your data, with Your log on this device and Notes about your body on this device only, never sent; About with the adults-only and no-medical-advice line, a Privacy policy link and Version 0.3.0; Show the tour again." /> | <img src="assets/screens/web-dev.jpg" alt="Developer details at the bottom of Settings: Ready on this device, gemini-3.5-flash-lite in the cloud, words read on this device first, tomorrow written in the cloud first, settings from Firebase Remote Config fetched at 2:05 PM, and the Try it check answered Read on this device in 1120 ms." /> |
 
-<p align="center"><img width="50%" src="assets/screens/web-welcome.jpg" alt="The first-launch screen: Unhinged, The Workout Tracker, the tagline No plan. Still counts., the description, an example of a typed line becoming stations, and buttons to start logging or try with sample data." /><br /><sub>First launch</sub></p>
+The web address opens on a front page; the app is one tap away at `/app`, and opens with a short tour.
 
-On a wide screen the app stops being a phone column: navigation on the left, the screen in use in the middle, and
-on the right the week's map, or every session by day while Home is open. The web screenshots here are from Chrome
-on a Mac, with the browser's built-in model doing the reading and writing, and "Show where each answer was made"
-switched on so each answer says where it was made.
+<img src="assets/screens/web-landing.jpg" width="100%" alt="The front page at unhinged-log.web.app: No plan. Still counts. in large type, a line on what the app does, Start logging and Try it with sample data buttons, and beside them a card where bench 4x8 @60, badminton 1 hr, 5k run in 28 min becomes three stations: Bench press 60 kg on red, Badminton 60 min on amber and Run 28 min on blue." />
 
-<img src="assets/screens/web-desktop.jpg" width="100%" alt="The desktop layout in Chrome on a Mac: navigation on the left with Home, Log, Plan and History; in the middle Home, with a summary written on this device, the four dials, Needs attention and tomorrow's session; on the right the sessions by day, today's bench press and overhead press first." />
+<img src="assets/screens/web-tour.jpg" width="100%" alt="The first page of the tour on a wide screen: Unhinged, The Workout Tracker, No plan. Still counts. on the left with Next and four page dots, and on the right a panel where a typed line becomes Bench press and Badminton stations." />
+
+On a wide screen the app fills the window: navigation and Settings on the left, the screen in use in the middle, and
+on the right every session by day while Home is open, or the week's map. Most web screenshots here are from Chrome on
+a Mac with the sample data and the where-it-was-made switch off, as a person sees the app; the ones that say where an
+answer was made were taken with it on.
+
+<img src="assets/screens/web-desktop.jpg" width="100%" alt="The desktop layout in Chrome on a Mac: navigation and Settings on the left; in the middle Home, with how you're doing, the four dials with your usual under each, the week as seven stations, Needs attention and tomorrow's session; on the right the sessions by day, yesterday's bench press and overhead press each marked New best." />
 
 ### On Android
 
-The Android app is native Kotlin with every screen drawn in Jetpack Compose. Both screens below are rendered from
-the app's own code by its tests, with no model attached, so Home's line is the one written by code.
+The Android app is native Kotlin with every screen drawn in Jetpack Compose. The screens below are rendered from the
+app's own code by its tests, on a Friday with the sample data and no model attached, so Home's line is the one
+written by code.
 
-| Log, one session on two lines | Home, after four days of pushing |
+| Home, with your usual and the week as stations | Strength, opened from its dial |
 |---|---|
-| <img src="assets/screens/android-log.jpg" alt="The Android Log screen: Bench press and Lateral raise on the red Strength line, the lateral raise's guessed 8 kg waiting to be confirmed, then an hour of badminton on the amber Sport line, with Home, Log, Plan and History along the bottom." /> | <img src="assets/screens/android-home.jpg" alt="Android Home: 4 active days so far this week, Push 16 sets, pull 0 this week: lopsided; the dials; Needs attention listing the lopsided week, only Strength in the last two weeks, and no pull or legs logged yet; then Next session, Nothing planned yet, Plan it, and the week map." /> |
+| <img src="assets/screens/android-home.jpg" alt="Android Home: 4 active days so far this week against 6 last week, Push 20 sets, pull 0 this week: lopsided; the four dials with Usual under each; the week as seven stations, Monday a rest day and Tuesday to Friday filled in red and blue; Needs attention; and Next session, Tomorrow." /> | <img src="assets/screens/android-strength.jpg" alt="The Android Strength page: a large red dial reading 20 sets with Usual 35 and a down arrow, active 2 of 7 days, a sentence saying pull and core were last trained over a week ago, the parts of the body with their usual, and push against pull on a bar centred on even." /> |
+
+| Bench press, opened from Strength | A new best, on the Log screen |
+|---|---|
+| <img src="assets/screens/android-bench.jpg" alt="The Android Bench press page: best 62.5 kg x 5 and an estimated one-rep max of 76 kg, the top set over time as a red line of stations with the estimate dashed above, the best sets and every session with the change since the time before." /> | <img src="assets/screens/android-log.jpg" alt="The Android Log screen: bench 5x5 at 65 kg read as Bench press with a New best plate, and Barbell row 4 x 10 at 50 kg, on the red Strength line under the four dials." /> |
 
 ## Real runs
 
@@ -191,7 +228,7 @@ Measured between 20 and 22 November 2026.
 | Tomorrow's session with that plan | Came back as the plan's next day, with the person's own weights, in 2.4 s | Sample week, plan stored |
 | A setting changed in the Firebase console | Reached the open app in about **4 s** and changed the planner's answer, with no build and no reload | A prompt published with `firebase deploy --only remoteconfig` while the app was open |
 | A session saved with the cloud copy cut off | Waited in the queue on the device and reached Firestore **0.4 s** after reconnecting | Firestore's network switched off, a session saved, switched back on |
-| Tests | 177 pass on the web, 161 on Android, 11 on the Firestore rules in the emulator | `npm test`; `./gradlew :app:testDebugUnitTest`; `npm run test:rules` |
+| Tests | 209 pass on the web, 282 on Android, 11 on the Firestore rules in the emulator | `npm test`; `./gradlew :app:testDebugUnitTest`; `npm run test:rules` |
 | Cold start on a phone | 499 ms | OnePlus 11R, Android 16, release-speed build, `adb shell am start -W` |
 | Frame time on a phone at 120 Hz | 50th percentile 8 ms, 90th 16 ms, 99th 26 ms; 3.1% of 581 frames slow | Same phone and build, every screen with scrolling and typing, `adb shell dumpsys gfxinfo` |
 | One prompt through Firebase AI Logic | Chrome on a Mac, on the device: **587 ms**. Same prompt in the cloud (`gemini-3.5-flash-lite`): 2,285 ms on the Mac, 3,395 ms on a phone with no on-device model | The app's one-tap check (Settings, Developer details), on unhinged-log.web.app and the Android debug build |
@@ -212,7 +249,8 @@ the rules read. The figures below were measured when the model read only the par
 | Plan import | Firebase AI Logic, ONLY_IN_CLOUD, `gemini-3.5-flash-lite` with an image or a PDF; `web/src/lib/planImport.ts`, `android/.../core/PlanImport.kt`, `ui/PlanImport.kt` | Reads a training plan into days and lifts, checks it in code, shows it to be confirmed, and gives it to the planner |
 | Reader state | `web/src/lib/readerStatus.ts`, `android/.../core/ReaderStatus.kt` | Works out where reading can happen now from the device model, the connection and the last cloud answer |
 | Settings | Firebase Remote Config, `remoteconfig.template.json`; `web/src/lib/settings.ts`, `remoteSettings.ts`, `android/.../core/Settings.kt`, `ai/RemoteSettings.kt` | The cloud model, each prompt, where reading and planning run first, and the daily cloud share come from the console, checked in code, with the built-in values as defaults. A change reaches an open app through the real-time listener. Body notes are not configurable |
-| Cloud copy and reports | Firebase Authentication (anonymous) and Cloud Firestore, `firestore.rules`; `web/src/lib/backup.ts`, `cloud.ts`, `sync.ts`, `android/.../core/Backup.kt`, `sync/` | An optional copy of sessions, suggested sessions and the plan under an anonymous ID, with Firestore's own offline queue; reports sent when Report is pressed. The rules keep each person to their own records and have no path for a body note |
+| Sign-in, sync and reports | Firebase Authentication (Google, through a popup on the web and Credential Manager on Android, linking an earlier anonymous ID) and Cloud Firestore, `firestore.rules`; `web/src/lib/merge.ts`, `sync.ts`, `cloud.ts`, `android/.../core/Merge.kt`, `sync/` | Optional sign-in; the log syncs both ways by a three-way merge against what each device last saw both sides agree on, with Firestore's own offline queue. Reports sent when Report is pressed. The rules keep each person to their own records and have no path for a body note |
+| Line and lift pages | Code only: `web/src/lib/depth.ts`, `android/.../core/Depth.kt` | Your usual (the four complete weeks before this one), weeks on a line, lift history, best sets, estimated one-rep max (Epley, sets of ten or fewer) and new bests, the same on both platforms |
 | Usage guard | `web/src/lib/budget.ts`, `android/.../core/Budget.kt` | Gives each browser or phone 40 cloud calls a day, a share of the project's free tier (500 requests a day, 15 a minute), and keeps the last 300 lines read so the same line is never sent twice. Remote Config can change the share |
 | Latency traces | Firebase Performance Monitoring; `web/src/lib/perf.ts`, `android/.../ai/ReadingModel.kt` | Times every model call (`model_read`, `model_plan`, `model_note`, `model_say`, `model_import`), labelled on-device, cloud or cache. No workout text is sent |
 | Lift and activity tables | `web/src/lib/lifts.ts`, `classes.ts`; `core/Lifts.kt`, `Classes.kt` | Maps what people type to a lift, its part of the body and muscle, or an activity and its line |
@@ -258,10 +296,12 @@ firebase deploy --only hosting,firestore,remoteconfig,auth
 That publishes the site, the Firestore rules, the Remote Config template and anonymous sign-in, all from
 `firebase.json`.
 
-**Android.** Needs JDK 17 or newer and the Android SDK (Android Studio provides both).
+**Android.** Needs JDK 17 or newer and the Android SDK (Android Studio provides both). Gradle finds the SDK through
+`ANDROID_HOME`, or a `local.properties` in `android/` with `sdk.dir=` pointing at it (Android Studio writes one when
+it opens the project).
 
 ```bash
-cd Unhinged/android
+cd Unhinged/android      # from the folder the clone was made in
 ./gradlew :app:testDebugUnitTest   # unit tests, and screen renders into app/build/shots
 ./gradlew :app:assembleDebug       # the debug app, in app/build/outputs/apk/debug
 ./gradlew :app:assemblePerf        # the release-speed build used for frame timing
@@ -273,9 +313,12 @@ Release builds are signed with an upload key kept outside the repository, read f
 `~/.config/hammerlimbo/keys/unhinged-upload.properties` or the file `UNHINGED_SIGNING` points to. Without it the
 release build is left unsigned, so a fresh clone still builds.
 
-Both apps run fully without Firebase. To connect your own Firebase project, copy `web/.env.example` to
-`web/.env.local` and fill it in, and put your Android app's `google-services.json` in `android/app/`. Neither file
-is committed.
+Both apps run fully without Firebase: no sign-in, no cloud reading, and everything else works. To connect your own
+Firebase project, copy `web/.env.example` to `web/.env.local` and fill it in, and put your Android app's
+`google-services.json` in `android/app/`. Neither file is committed. For sign-in, turn on Google under
+Authentication > Sign-in method, add the SHA-1 of each key that signs your Android builds (debug, upload and Play
+app signing) under Project settings > Your apps, and download `google-services.json` after that, so it carries the
+OAuth clients.
 
 | Variable (web) | For |
 |---|---|
@@ -292,8 +335,9 @@ Working on both platforms: typed logging read by rules and then by a model, note
 voice, the confirm sheet with editing by hand, timed activities, the four lines and their dials, History with
 change, delete and undo, Home with how you are doing and what needs attention, the week map, tomorrow's session
 written in the cloud and marked from your notes, editing or typing your own, plan import,
-the reader's state on the Log screen, reporting a model's answer, settings from Remote Config, the optional cloud
-copy, and first launch with sample data that is labelled and removed in one tap. The privacy policy is at
+the reader's state on the Log screen, reporting a model's answer, settings from Remote Config, optional sign-in with
+Google and two-way sync, a page for every line and every lift with your usual, new bests, the first-run tour, and
+eight weeks of sample data that is labelled and removed in one tap. The privacy policy is at
 [unhinged-log.web.app/privacy](https://unhinged-log.web.app/privacy).
 
 - A weight said relative to last time ("up 2.5 from last time") is not read yet; it can be fixed with a tap.
@@ -303,8 +347,8 @@ copy, and first launch with sample data that is labelled and removed in one tap.
 - Each browser or phone gets 40 cloud calls a day. After that the rules and the device model still read, and the
   Log screen says the cloud allowance is used up.
 - Weights are in kilograms and the reader is English only.
-- The cloud copy goes one way, from the device out. It is a backup under an anonymous ID, not yet a way to see the
-  same log on two devices.
+- Sync settles a record changed on two devices by the later change; edits to the same session on two devices
+  before either syncs keep only the later one.
 - The APK from the release page is signed with a different key from the Google Play version, so App Check may
   refuse its cloud calls; the app then says so, and everything on the device keeps working.
 
@@ -314,7 +358,8 @@ copy, and first launch with sample data that is labelled and removed in one tap.
   with path, latency and quality.
 - **Google Play.** Live since 23 Nov 2026 (0.2.7, reviewed the same day). Newer builds go to the internal testing
   track first, then out as updates.
-- **One log on two devices.** Sign in with Google, and the cloud copy becomes sync between the web and the phone.
+- **A weekly report.** Last week, closed, each Monday: the week against your usual, new bests and the parts of the
+  body left behind.
 - **Tomorrow's session read aloud.** Cloud text to speech through Firebase AI Logic.
 
 ## Repository
