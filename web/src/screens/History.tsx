@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { newBests } from '../lib/depth'
 import { fmtKg, fmtMinutes, fmtWork, LINE_NAME } from '../lib/format'
 import type { BodyNote, Session } from '../lib/model'
 import { linesOf } from '../lib/parse'
@@ -37,6 +38,8 @@ export function History({
   }, [deleted])
 
   const groups = byDay(sessions)
+  // Which lifts in each session beat everything logged before it.
+  const bests = useMemo(() => new Map(sessions.map((s) => [s.id, new Set(newBests(s, sessions).map((n) => n.toLowerCase()))])), [sessions])
   // Notes saved alone, with no session, are listed above the days.
   const loose = notes.filter((n) => !n.sessionId || !sessions.some((s) => s.id === n.sessionId)).sort((a, b) => b.at.localeCompare(a.at))
 
@@ -85,7 +88,10 @@ export function History({
                 <ul>
                   {s.stations.map((st, i) => (
                     <li key={i}>
-                      <span>{st.name}</span>
+                      <span>
+                        {st.name}
+                        {bests.get(s.id)?.has(st.name.toLowerCase()) && <em className="bestplate small">New best</em>}
+                      </span>
                       <span>{fmtWork(st)}</span>
                       <span>{st.kg === null ? 'bodyweight' : `${fmtKg(st.kg)} kg`}</span>
                     </li>
