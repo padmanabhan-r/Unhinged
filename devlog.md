@@ -5,7 +5,7 @@
 - **Team:** padmanabhan-r and Sharmila
 - **What it does:** A workout tracker for those with no structured workout: type or say what you did in your own words and get it back as structured sets on four lines, with tomorrow's session written each evening. Notes about your body stay on the device.
 - **Problem:** People with no structured workout routine do not fit trackers that assume a programme and a form.
-- **Status:** working on the web (hosted) and built for Android (on Google Play's internal testing track, where the team installs it; 0.2.4 follows the first test on a phone; the production release is prepared, not yet sent for review)
+- **Status:** working on the web (hosted) and built for Android (on Google Play's internal testing track, where the team installs it; 0.2.7 on 23 Nov; the first production release, 0.2.7, sent for review on 23 Nov)
 - **Live app:** https://unhinged-log.web.app (web)
 - **Demo:** not recorded
 - **Repo:** private
@@ -18,7 +18,7 @@
 - **Firebase AI Logic features used:** hybrid inference in three modes (PREFER_ON_DEVICE for reading shorthand, ONLY_ON_DEVICE for notes about the body, PREFER_IN_CLOUD for tomorrow's session), cloud-only calls with audio, image and PDF input, JSON schema output, App Check enforcement
 - **On-device and cloud models:** Chrome's built-in model on the web (on our Mac, with the built-in AI flag the event's FAQ names turned on, Chrome's files name it `gemma4-2b-it`; `v3Nano` is also present) and the phone's AICore model on Android; `gemini-3.5-flash-lite` in the cloud (free tier)
 - **Started:** 2026-11-18T09:49:15+05:30
-- **Last updated:** 2026-11-23T11:55:00+05:30
+- **Last updated:** 2026-11-23T13:05:00+05:30
 
 ## Log
 
@@ -644,3 +644,11 @@ The Play build reads in the cloud; a line is read when it is finished, not at ev
   Checked in a separate headless Chrome against the cloud model: half a line and a 1.5 s pause sent nothing; the
   full line left alone was sent 2.0 s after the last keystroke; Enter sent the next line at once.
 - **Tests:** `npm test` ran, 153 passed. `./gradlew :app:testDebugUnitTest` ran, 132 passed (19 skipped).
+
+### 2026-11-23 - notes (28)
+Sent for review.
+
+- **Google Play:** 9 (0.2.7) published to the internal testing track at 12:47 and put in the production release.
+  The app-level trader status was the one item Play said blocked review; it was confirmed (the account is declared
+  a trader) and the team submitted 12 changes for review at 12:57.
+- **Release:** v0.2.7 on GitHub with `unhinged-0.2.7.apk`, signed with the upload key; README badges point to it.
