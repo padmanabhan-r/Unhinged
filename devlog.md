@@ -18,7 +18,7 @@
 - **Firebase AI Logic features used:** hybrid inference in three modes (PREFER_ON_DEVICE for reading shorthand, ONLY_ON_DEVICE for notes about the body, PREFER_IN_CLOUD for tomorrow's session), cloud-only calls with audio, image and PDF input, JSON schema output, App Check enforcement
 - **On-device and cloud models:** Chrome's built-in model on the web (on our Mac, with the built-in AI flag the event's FAQ names turned on, Chrome's files name it `gemma4-2b-it`; `v3Nano` is also present) and the phone's AICore model on Android; `gemini-3.5-flash-lite` in the cloud (free tier)
 - **Started:** 2026-11-18T09:49:15+05:30
-- **Last updated:** 2026-11-23T13:05:00+05:30
+- **Last updated:** 2026-11-23T14:00:00+05:30
 
 ## Log
 
@@ -652,3 +652,30 @@ Sent for review.
   The app-level trader status was the one item Play said blocked review; it was confirmed (the account is declared
   a trader) and the team submitted 12 changes for review at 12:57.
 - **Release:** v0.2.7 on GitHub with `unhinged-0.2.7.apk`, signed with the upload key; README badges point to it.
+
+### 2026-11-23 - notes (29)
+The first real test on two phones: Home first, a plan you can change, and a quieter Settings.
+
+- **On the phones:** the Galaxy S25 read lines with its on-device model ("Read on this phone"); the OnePlus 11R,
+  with no on-device model, read them in the cloud. Feedback from the test: the app opened on Log rather than on
+  how you are doing, tomorrow's session could not be changed, and Settings showed model names and long
+  explanations, with rows that collided at the S25's larger text size.
+- **Tabs:** Home · Log · Plan · History, opening on Home. Insights is now part of Home; Plan replaces Today.
+- **Home:** how you are doing, counted in code (`progress.ts`, `Progress.kt`) and phrased by a model with
+  PREFER_ON_DEVICE, marked "Written on this device/phone" or "in the cloud", with a sentence written by code
+  until it answers or when no model can. Needs attention, with fixed thresholds tested on both platforms: a
+  week over 1.5 times the usual sets or minutes, seven days with no rest, push or pull at least double the other
+  (from 8 sets), four or more active days in two weeks on one line only, and a part of the body untrained for
+  over a week while lifting goes on. Observations only. The model is given the counted facts and the day of the
+  week, never anything about the body: without the day, on a Monday morning it called zero so far "a big drop".
+  Checked on the web against the cloud model: after a push-only session it named the lopsided week, as Home did.
+- **Plan:** Edit this session, Type your own, Import a plan (photo or PDF) and Write it for me. Editing and typing
+  use the Log screen's own sheet and reader, and save as that day's session, marked "Set by you"; the evening's
+  automatic writing skips a day that already has one.
+- **Settings:** Your data, About and a folded "Developer details" holding the models, modes, Remote Config and
+  the Try-it check. Every row puts its label above its value; checked at 1.3 times the font size on Android.
+- **Built in parallel:** the web half here and the Android half from one written spec, then
+  checked against each other (wording, thresholds, screenshots).
+- **Tests:** `npm test` ran, 176 passed. `./gradlew :app:testDebugUnitTest` ran, 159 passed (19 skipped).
+- **Hosted URL:** https://unhinged-log.web.app, redeployed with Home, Plan and Settings. Android 0.2.8 (10) built.
+

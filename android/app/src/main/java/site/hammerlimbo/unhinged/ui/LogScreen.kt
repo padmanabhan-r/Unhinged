@@ -114,6 +114,8 @@ fun LogScreen(
     onMicAgree: () -> Unit = {},
     /** For rendering a state of the mic in a test. */
     micInitial: Mic = Mic.IDLE,
+    /** Keeps a drafted session as the suggested session for its day. Used only while [LogState.draft] is set. */
+    onDraft: (site.hammerlimbo.unhinged.core.Suggestion) -> Unit = {},
 ) {
     val lastWeight = remember(sessions) { lastWeightFrom(sessions) }
     val parts = remember(state.words, lastWeight, learned) { state.parts(lastWeight, learned) }
@@ -165,7 +167,7 @@ fun LogScreen(
             null -> "Could not read this. Add it by hand below."
         }
         answer is ModelState.Done -> when (answer.intent) {
-            site.hammerlimbo.unhinged.core.Intent.QUESTION -> "That reads as a question. This screen logs what you did; Today suggests what to do next."
+            site.hammerlimbo.unhinged.core.Intent.QUESTION -> "That reads as a question. This screen logs what you did; Plan suggests what to do next."
             site.hammerlimbo.unhinged.core.Intent.NOTE -> "Nothing to log in that, only how you feel."
             site.hammerlimbo.unhinged.core.Intent.LOG -> "That reads as a workout, but there is nothing to count yet. Add the sets and reps, or the time: chest day 1 hr."
             else -> "No workout found in that. Try: bench 4x8 @60, or badminton 1 hr."
@@ -190,7 +192,9 @@ fun LogScreen(
     val notes = parts.map { it.note }.filter { it.isNotEmpty() }
     val session = state.build(items, read.isNotEmpty(), servedBy = servedBy, said = if (notes.isEmpty()) null else parts.map { it.workout }.filter { it.isNotEmpty() }.joinToString(", "))
     val noteOnly = session == null && notes.isNotEmpty()
-    val starting = state.revise != null || state.plan != null
+    val draft = state.draft
+    val draftToday = draft != null && site.hammerlimbo.unhinged.core.daysAhead(draft.day, today) == 0L
+    val starting = state.revise != null || state.plan != null || draft != null
 
     // What was just typed lands at the end of the route. While words are going in, the end is kept in view, so
     // each station is seen arriving above the keyboard. Not while a station is open, which would move it away.
@@ -226,6 +230,11 @@ fun LogScreen(
                 StartPlate(ink, "Changing $day", r.words.ifEmpty { null }, italic = true, onCancel)
             }
             if (state.plan != null) StartPlate(ink, "Suggested session", "Change anything that went differently, then save.", italic = false, onCancel)
+            if (draft != null) StartPlate(
+                ink, if (draftToday) "Today's session" else "Tomorrow's session",
+                if (draft.from != null) "Change anything, then save." else "Type the session you want, or add lifts and activities below.",
+                italic = false, onCancel,
+            )
 
             if (parts.isNotEmpty()) {
                 RouteRow(ink, if (starting) Stop.PASS else Stop.ORIGIN) {
@@ -308,19 +317,30 @@ fun LogScreen(
 
         Column(Modifier.fillMaxWidth().background(Ink.dock).topRule().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             VoiceEntry(
-                state, if (starting) "Add to this session" else "Say what you did",
+                state, if (draft != null && draft.from == null) "Type the session you want" else if (starting) "Add to this session" else "Say what you did",
                 reading = if (voice) reading else null,
                 online = !status.name.startsWith("OFFLINE"),
                 agreed = micAgreed, onAgree = onMicAgree, initial = micInitial,
             )
             SavePlate(
-                (if (state.revise != null) "Save changes" else if (noteOnly) "Save note" else "Save session") + if (open > 0) ", $open to check" else "",
+                (if (draft != null) (if (draftToday) "Save as today's session" else "Save as tomorrow's session") else if (state.revise != null) "Save changes" else if (noteOnly) "Save note" else "Save session") + if (open > 0) ", $open to check" else "",
                 Modifier.fillMaxWidth(),
-                enabled = session != null || noteOnly,
+                enabled = if (draft != null) session != null else session != null || noteOnly,
             ) {
                 // The keyboard drops away on a save, so the dials are seen taking the session in.
                 keyboard?.hide()
                 focus.clearFocus()
+                // A drafted session is kept as the one suggested for its day, not as something done. Notes about
+                // the body typed with it are still kept, on this phone, with no session.
+                if (draft != null) {
+                    session?.let { s ->
+                        site.hammerlimbo.unhinged.core.draftSuggestion(s.stations, s.classes, draft.day, draft.from)?.let { d ->
+                            if (notes.isNotEmpty()) onNote?.invoke(notes.joinToString(", "), null)
+                            onDraft(d)
+                        }
+                    }
+                    return@SavePlate
+                }
                 // A line that is only about the body is kept as a note with no session.
                 if (noteOnly) {
                     onNote?.invoke(notes.joinToString(", "), null)

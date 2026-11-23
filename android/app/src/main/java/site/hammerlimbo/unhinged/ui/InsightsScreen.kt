@@ -101,6 +101,17 @@ private val strong = SpanStyle(fontFamily = Cond, fontWeight = FontWeight.W800, 
  */
 @Composable
 fun InsightsScreen(sessions: List<Session>, today: LocalDate, zone: ZoneId, modifier: Modifier = Modifier) {
+    Column(modifier.verticalScroll(rememberScrollState()).padding(top = 4.dp, bottom = 28.dp)) {
+        InsightsBody(sessions, today, zone)
+    }
+}
+
+/**
+ * The week map and best lifts, for a screen that scrolls. With [thisWeeksDials] false, the dials are left out
+ * for this week (the screen already shows them above) and drawn only for an earlier week.
+ */
+@Composable
+fun InsightsBody(sessions: List<Session>, today: LocalDate, zone: ZoneId, thisWeeksDials: Boolean = true) {
     var offset by remember { mutableIntStateOf(0) }
     var allBests by remember { mutableStateOf(false) }
     val (start, end) = weekRange(today, offset)
@@ -111,7 +122,7 @@ fun InsightsScreen(sessions: List<Session>, today: LocalDate, zone: ZoneId, modi
     val title = when (offset) { 0 -> "This week"; -1 -> "Last week"; else -> "${-offset} weeks ago" }
     val minutes = week.minutes.values.sum()
 
-    Column(modifier.verticalScroll(rememberScrollState()).padding(top = 4.dp, bottom = 28.dp)) {
+    Column {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             RoundArrow(Icons.left, "Earlier week", hasEarlier) { offset-- }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -136,7 +147,7 @@ fun InsightsScreen(sessions: List<Session>, today: LocalDate, zone: ZoneId, modi
 
         // Re-keyed by week so the dials sweep and the ticks count in again when the week changes.
         key(offset) {
-            Dials(sessions, null, today, zone, Modifier.padding(bottom = 18.dp), offset = offset, drop = false, aligned = false)
+            if (thisWeeksDials || offset != 0) Dials(sessions, null, today, zone, Modifier.padding(bottom = 18.dp), offset = offset, drop = false, aligned = false)
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 // Strength: the parts of the body as stations, with each muscle listed under its part.
                 Column {

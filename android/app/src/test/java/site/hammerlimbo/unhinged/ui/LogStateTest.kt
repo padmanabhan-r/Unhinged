@@ -137,7 +137,7 @@ class LogStateTest {
         val app = AppState(storage, welcomed = false)
         app.enter(withSample = true, today, zone)
         assertTrue(app.welcomed)
-        assertEquals(Tab.TODAY, app.tab)
+        assertEquals(Tab.HOME, app.tab)
         assertEquals(9, storage.sessions.items.value.size)
 
         // Start the sample suggestion and save it as done.
@@ -165,5 +165,48 @@ class LogStateTest {
         app.removeSample()
         assertEquals(listOf(mine.id), storage.sessions.items.value.map { it.id })
         assertTrue(storage.suggestions.items.value.none { it.servedBy == ServedBy.SAMPLE })
+    }
+
+    @Test
+    fun aDraftedSessionReplacesThatDaysSuggestionAndGoesToPlan() {
+        val storage = localStorage(MemoryTextStore())
+        val app = AppState(storage, welcomed = true)
+        assertEquals(Tab.HOME, app.tab)
+        val written = site.hammerlimbo.unhinged.core.Suggestion(
+            "w", "2026-11-21", "2026-11-20T10:00:00Z", ServedBy.CLOUD, Line.STRENGTH,
+            listOf(site.hammerlimbo.unhinged.core.PlannedLift("Squat", site.hammerlimbo.unhinged.core.Group.LEGS, 5, 5, null, 80.0)),
+            "Legs rested longest.",
+            activities = listOf(site.hammerlimbo.unhinged.core.PlannedActivity("Run", 20, Line.CARDIO)),
+        )
+        storage.suggestions.put(written)
+        storage.suggestions.put(written.copy(id = "other-day", forDay = "2026-11-22"))
+
+        // Edit it: its lift and its activity start on the sheet, and more can be typed.
+        app.draft(written, LocalDate.of(2026, 11, 21))
+        assertEquals(Tab.LOG, app.tab)
+        val (_, start) = app.log.sheet()
+        assertEquals(listOf("Squat", "Run"), start.map { if (it is SheetItem.Lift) it.shown.name else (it as SheetItem.Class).shown.name })
+        app.log.words = "bench 4x8 @60"
+        val (read, items) = app.log.sheet()
+        val s = app.log.build(items, read.isNotEmpty())!!
+        val d = site.hammerlimbo.unhinged.core.draftSuggestion(s.stations, s.classes, app.log.draft!!.day, app.log.draft!!.from)!!
+        app.keepDraft(d)
+        assertEquals(Tab.PLAN, app.tab)
+        assertNull(app.log.draft)
+        val kept = storage.suggestions.items.value
+        assertEquals(setOf(d.id, "other-day"), kept.map { it.id }.toSet())
+        val mine = kept.first { it.id == d.id }
+        assertEquals(ServedBy.YOU, mine.servedBy)
+        assertEquals(listOf("Squat", "Bench press"), mine.lifts.map { it.name })
+        assertEquals(listOf("Run"), mine.activities.map { it.name })
+        assertEquals("Edited by you.", mine.why)
+
+        // Typing one from nothing, then cancelling, goes back to Plan and keeps nothing more.
+        app.draft(null, LocalDate.of(2026, 11, 21))
+        assertTrue(app.log.sheet().second.isEmpty())
+        app.cancel()
+        assertEquals(Tab.PLAN, app.tab)
+        assertNull(app.log.draft)
+        assertEquals(2, storage.suggestions.items.value.size)
     }
 }

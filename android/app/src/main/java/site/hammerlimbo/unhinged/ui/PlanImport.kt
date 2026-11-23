@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -97,6 +98,11 @@ fun PlanBox(
     modifier: Modifier = Modifier,
     /** A plan just read, for rendering the check in a test. */
     review: Plan? = null,
+    /**
+     * Drawn as one of the buttons in Plan's "Change the plan" block: the import button, or the plan in use with
+     * Replace and Remove, and the privacy note, with no card or introduction of its own.
+     */
+    inline: Boolean = false,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -129,7 +135,7 @@ fun PlanBox(
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) scope.launch { read(uri) } }
 
-    Column(modifier.fillMaxWidth().card().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(if (inline) modifier.fillMaxWidth() else modifier.fillMaxWidth().card().padding(14.dp), verticalArrangement = Arrangement.spacedBy(if (inline) 8.dp else 10.dp)) {
         val s = state
         if (s is Import.Review) {
             val p = s.plan
@@ -152,18 +158,23 @@ fun PlanBox(
             }
             return@Column
         }
+        val pick = { picker.launch(arrayOf("image/*", "application/pdf")) }
         if (plan != null) {
-            BasicText("Your plan: ${plan.title}", Modifier.semantics { heading() }, style = Type.heading)
-            Days(plan)
-            BasicText("Each evening’s session follows it.", style = Type.small.copy(color = Ink.porcelain2))
-        } else {
+            Column(if (inline) Modifier.fillMaxWidth().card().padding(14.dp) else Modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                BasicText("Your plan: ${plan.title}", Modifier.semantics { heading() }, style = Type.heading)
+                Days(plan)
+                BasicText("Each evening’s session follows it.", style = Type.small.copy(color = Ink.porcelain2))
+            }
+        } else if (!inline) {
             BasicText("Have a plan on paper or as a PDF? Import it, and each evening’s session follows it.", style = Type.body)
         }
         if (s is Import.Reading) {
             Label("Reading your plan in the cloud", Modifier.semantics { liveRegion = LiveRegionMode.Polite }, bright = true)
+        } else if (inline && plan == null) {
+            Btn("Import a plan (photo or PDF)", Modifier.fillMaxWidth().heightIn(min = 52.dp), onClick = pick)
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Btn(if (plan != null) "Replace it" else "Import a plan") { picker.launch(arrayOf("image/*", "application/pdf")) }
+                Btn(if (plan != null) "Replace it" else "Import a plan", onClick = pick)
                 if (plan != null) Btn("Remove it") { onRemove(plan) }
             }
         }

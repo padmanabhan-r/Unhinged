@@ -41,7 +41,7 @@ class KeyboardShots {
 
     private fun open(words: String): AppState {
         val storage = localStorage(MemoryTextStore()).also { s -> sampleSessions(today, zone).forEach { s.sessions.put(it.copy(sample = false)) } }
-        val state = AppState(storage, welcomed = true).also { it.log.words = words }
+        val state = AppState(storage, welcomed = true, tab = Tab.LOG).also { it.log.words = words }
         compose.mainClock.autoAdvance = true
         compose.setContent { App(state, today, zone) }
         compose.activityRule.scenario.onActivity { a ->

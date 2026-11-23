@@ -262,7 +262,7 @@ private fun RiseIn(content: @Composable () -> Unit) {
 
 /* ---------------------------------------------------------------- today */
 
-private val SERVED = mapOf(ServedBy.CLOUD to "Written in the cloud", ServedBy.ON_DEVICE to "Written on this phone", ServedBy.SAMPLE to "Sample session")
+private val SERVED = mapOf(ServedBy.CLOUD to "Written in the cloud", ServedBy.ON_DEVICE to "Written on this phone", ServedBy.SAMPLE to "Sample session", ServedBy.YOU to "Set by you")
 
 /** The session suggested for today, or for tomorrow once today is logged. Stored, so it reads with no signal. */
 @Composable
@@ -287,12 +287,31 @@ fun TodayScreen(
     /** The person says a remembered note no longer bothers them. */
     onEased: ((String) -> Unit)? = null,
     now: Instant = Instant.now(),
-    /** Shown under the session: the imported plan and the way to import one. Null when there is no cloud model to read a plan. */
+    /**
+     * The import of a plan from a photo or a PDF, and the plan in use, drawn inline as the third way to change the
+     * plan. Null when there is no cloud model to read a plan.
+     */
     planBox: (@Composable (Modifier) -> Unit)? = null,
+    /** Opens the shown session on the Log screen to be changed, and kept as the session for its day. */
+    onEdit: ((Suggestion) -> Unit)? = null,
+    /**
+     * Opens the Log screen to type a session from nothing, for the day of the session shown (so it takes that
+     * one's place), or for tomorrow when none is shown.
+     */
+    onType: ((LocalDate) -> Unit)? = null,
 ) {
     val view = remember(suggestions, sessions, today) { todayView(suggestions, sessions, today, zone) }
     val niggles = remember(notes, today) { activeNiggles(notes, now) }
     val canPlan = onPlan != null && sessions.any { !it.sample }
+    val change: @Composable (Suggestion?, Modifier) -> Unit = { shown, m ->
+        ChangeBlock(
+            onEdit = if (shown != null && onEdit != null) ({ onEdit(shown) }) else null,
+            onType = onType?.let { type -> { type(shown?.let { LocalDate.parse(it.forDay) } ?: today.plusDays(1)) } },
+            import = planBox,
+            onPlan = if (canPlan) onPlan else null,
+            planning = planning, error = planError, modifier = m,
+        )
+    }
     Column(modifier) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             when (view) {
@@ -314,10 +333,11 @@ fun TodayScreen(
                     }
                     RouteRow(ink, Stop.PASS) {
                         Row(Modifier.padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(when (s.servedBy) { ServedBy.CLOUD -> Icons.cloud; ServedBy.ON_DEVICE -> Icons.phone; ServedBy.SAMPLE -> Icons.tag }, Ink.porcelain2, 16.dp, stroke = 2f)
+                            Icon(when (s.servedBy) { ServedBy.CLOUD -> Icons.cloud; ServedBy.ON_DEVICE -> Icons.phone; ServedBy.SAMPLE -> Icons.tag; ServedBy.YOU -> Icons.pencil }, Ink.porcelain2, 16.dp, stroke = 2f)
                             HSpace(6.dp)
                             Label(SERVED.getValue(s.servedBy) + if (s.servedBy == ServedBy.SAMPLE) "" else ", " + Instant.parse(s.at).atZone(zone).format(WHEN), Modifier.weight(1f, fill = false))
-                            if (onReport != null && s.servedBy != ServedBy.SAMPLE) {
+                            // Only something a model wrote can be reported.
+                            if (onReport != null && (s.servedBy == ServedBy.CLOUD || s.servedBy == ServedBy.ON_DEVICE)) {
                                 HSpace(4.dp)
                                 ReportControl({ reason ->
                                     onReport(Report(java.util.UUID.randomUUID().toString(), Instant.now().toString(), "suggestion", reason, "Counts from the last 28 days",
@@ -380,7 +400,7 @@ fun TodayScreen(
                             if (left.isNotEmpty()) LockLabel("Left out on this phone: ${left.joinToString(", ") { it.from }}", Modifier.padding(bottom = 10.dp))
                             Remembered(niggles, today, zone, onEased, Modifier.padding(bottom = 10.dp))
                             Label(parts.joinToString(" and "), Modifier.padding(top = 8.dp))
-                            planBox?.invoke(Modifier.padding(top = 18.dp))
+                            change(s, Modifier.padding(top = 22.dp))
                         }
                     }
                 }
@@ -396,9 +416,8 @@ fun TodayScreen(
                             }
                         }
                     }
-                    if (canPlan) PlanButton(onPlan!!, planning, planError)
+                    change(null, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp))
                     Remembered(niggles, today, zone, onEased, Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp))
-                    planBox?.invoke(Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 24.dp))
                 }
                 is TodayView.Empty -> {
                     Dials(sessions, null, today, zone, drop = false)
@@ -407,9 +426,8 @@ fun TodayScreen(
                         if (view.hasHistory) "A session for the next day is written each evening from what you have logged, while you are online. It is kept here, so it reads in the gym with no signal."
                         else "Log what you do for a few days. Each evening a session for the next day is written from it and kept here, so it reads in the gym with no signal.",
                     ) {}
-                    if (canPlan) PlanButton(onPlan!!, planning, planError)
+                    change(null, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp))
                     Remembered(niggles, today, zone, onEased, Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp))
-                    planBox?.invoke(Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 24.dp))
                 }
             }
         }
@@ -422,11 +440,29 @@ fun TodayScreen(
     }
 }
 
+/**
+ * The ways to change the next session: edit the one shown, type one from nothing, import a plan from a photo or
+ * a PDF, or have one written. Each is left out when it cannot be done here.
+ */
 @Composable
-private fun PlanButton(onPlan: () -> Unit, planning: Boolean, error: String?) {
-    Column(Modifier.padding(horizontal = 16.dp)) {
-        Btn(if (planning) "Writing tomorrow’s session" else "Write tomorrow’s session now", Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = !planning, onClick = onPlan)
-        error?.let { BasicText(it, Modifier.padding(top = 10.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = Type.body.copy(color = Ink.strength)) }
+private fun ChangeBlock(
+    onEdit: (() -> Unit)?,
+    onType: (() -> Unit)?,
+    import: (@Composable (Modifier) -> Unit)?,
+    onPlan: (() -> Unit)?,
+    planning: Boolean,
+    error: String?,
+    modifier: Modifier = Modifier,
+) {
+    if (onEdit == null && onType == null && import == null && onPlan == null) return
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Label("Change the plan", Modifier.padding(bottom = 2.dp))
+        val full = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+        onEdit?.let { Btn("Edit this session", full, onClick = it) }
+        onType?.let { Btn("Type your own", full, onClick = it) }
+        import?.invoke(Modifier)
+        onPlan?.let { Btn(if (planning) "Writing it…" else "Write it for me", full, enabled = !planning, onClick = it) }
+        error?.let { BasicText(it, Modifier.padding(top = 2.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = Type.body.copy(color = Ink.strength)) }
     }
 }
 

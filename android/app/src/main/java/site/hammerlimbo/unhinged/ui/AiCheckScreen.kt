@@ -1,13 +1,13 @@
 package site.hammerlimbo.unhinged.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -31,12 +31,14 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import site.hammerlimbo.unhinged.BuildConfig
 import site.hammerlimbo.unhinged.ai.Answer
 import site.hammerlimbo.unhinged.ai.DeviceStatus
 import site.hammerlimbo.unhinged.ai.ReadingModel
 import site.hammerlimbo.unhinged.ai.Served
 import site.hammerlimbo.unhinged.core.AppSettings
 import site.hammerlimbo.unhinged.core.Mode
+import site.hammerlimbo.unhinged.sync.CopyState
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -76,14 +78,82 @@ private fun rememberSettingsVersion(): Int {
 }
 
 /**
- * Where the reading happens, and a one-tap check: whether this phone can read on the device, the
- * one-time model download when asked for, and one prompt through Firebase AI Logic with a badge
- * saying which path answered.
+ * Settings: what a person needs (where their log is kept, the cloud copy, the small print), and, folded away at
+ * the very bottom, the developer details: where the reading happens, the models, Remote Config and a one-tap
+ * check through Firebase AI Logic with a badge saying which path answered. Every row is its label above its
+ * value, so nothing overlaps at large font sizes.
  */
 @Composable
-fun AiCheckScreen(model: ReadingModel, onClose: () -> Unit, modifier: Modifier = Modifier, backup: site.hammerlimbo.unhinged.sync.Backup? = null) {
+fun SettingsScreen(
+    /** The model behind Firebase AI Logic, or null in a build with no Firebase. */
+    model: ReadingModel?,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    backup: site.hammerlimbo.unhinged.sync.Backup? = null,
+    /** Opens the developer details, for rendering them in a test. */
+    devOpen: Boolean = false,
+) {
+    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+    var dev by remember { mutableStateOf(devOpen) }
+
+    Column(modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BasicText("Settings", Modifier.weight(1f).semantics { heading() }, style = Type.heading)
+            TextAction("Close", onClick = onClose)
+        }
+
+        Label("Your data", Modifier.padding(top = 18.dp))
+        Column(Modifier.padding(top = 8.dp, bottom = 12.dp).fillMaxWidth().card()) {
+            InfoRow("Your log", "On this device")
+            Rule()
+            InfoRow("Notes about your body", "This device only, never sent")
+            Rule()
+            val copy = backup?.state ?: CopyState.UNAVAILABLE
+            val n = backup?.sessions
+            InfoRow("Cloud copy", copy.text + if (n != null && copy != CopyState.OFF) ", $n ${if (n == 1) "session" else "sessions"}" else "")
+        }
+        if (backup != null) {
+            when (backup.state) {
+                CopyState.UNAVAILABLE -> Unit
+                CopyState.OFF -> {
+                    BasicText(
+                        "A private backup of your sessions under an anonymous ID. Notes about your body are never copied.",
+                        Modifier.padding(bottom = 12.dp),
+                        style = Type.small,
+                    )
+                    Btn("Keep a cloud copy", Modifier.fillMaxWidth().heightIn(min = 52.dp)) { backup.turnOn() }
+                }
+                else -> Btn(
+                    if (backup.state == CopyState.ERASING) "Erasing the cloud copy" else "Stop and erase the cloud copy",
+                    Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                    enabled = backup.state != CopyState.ERASING,
+                ) { backup.eraseAndTurnOff() }
+            }
+        }
+
+        Label("About", Modifier.padding(top = 24.dp))
+        BasicText(
+            "For adults (18+). Unhinged keeps a log of what you tell it and does not give medical advice.",
+            Modifier.padding(top = 8.dp),
+            style = Type.small,
+        )
+        // The text actions carry their own side padding; they are pulled left so their words line up with the labels.
+        Row(Modifier.padding(top = 4.dp).offset(x = (-8).dp), verticalAlignment = Alignment.CenterVertically) {
+            TextAction("Privacy policy", bright = true) { runCatching { uri.openUri(PRIVACY_URL) } }
+            HSpace(8.dp)
+            Label("Version ${BuildConfig.VERSION_NAME}")
+        }
+
+        TextAction(if (dev) "Hide developer details" else "Developer details", Modifier.padding(top = 28.dp).offset(x = (-8).dp)) { dev = !dev }
+        if (dev) DeveloperDetails(model)
+    }
+}
+
+/** What runs where, the models in use, where the settings came from, and a one-tap check. */
+@Composable
+private fun DeveloperDetails(model: ReadingModel?) {
     val scope = rememberCoroutineScope()
-    var status by remember { mutableStateOf<DeviceStatus?>(null) }
+    var status by remember { mutableStateOf<DeviceStatus?>(if (model == null) DeviceStatus.NO_FIREBASE else null) }
     var deviceName by remember { mutableStateOf<String?>(null) }
     var bytes by remember { mutableStateOf<Long?>(null) }
     var answer by remember { mutableStateOf<Answer?>(null) }
@@ -92,31 +162,22 @@ fun AiCheckScreen(model: ReadingModel, onClose: () -> Unit, modifier: Modifier =
     val settingsVersion = rememberSettingsVersion()
     val settings = remember(settingsVersion) { AppSettings.current }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(model) {
+        if (model == null) return@LaunchedEffect
         status = model.status()
         if (status == DeviceStatus.AVAILABLE) deviceName = model.deviceModelName()
     }
 
-    Column(modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            BasicText("Where the reading happens", Modifier.weight(1f).semantics { heading() }, style = Type.heading)
-            TextAction("Close", onClick = onClose)
-        }
-        BasicText(
-            "Your words are read on this phone when it can, so it is instant, private and works with no signal. When it cannot, they go to the cloud. Every answer says which.",
-            Modifier.padding(top = 6.dp),
-            style = Type.body.copy(fontSize = Type.small.fontSize * 1.14f, lineHeight = Type.small.lineHeight * 1.16f),
-        )
-
-        Column(Modifier.padding(vertical = 16.dp).fillMaxWidth().card()) {
-            InfoRow("On this phone", statusLabel(status) + (deviceName?.let { "\n$it" } ?: ""))
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.rule))
+    Column(Modifier.padding(top = 4.dp)) {
+        Column(Modifier.padding(bottom = 16.dp).fillMaxWidth().card()) {
+            InfoRow("On this device", statusLabel(status) + (deviceName?.let { "\n$it" } ?: ""))
+            Rule()
             InfoRow("In the cloud", if (status == DeviceStatus.NO_FIREBASE) "Not set up in this build" else settings.cloudModel)
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.rule))
+            Rule()
             InfoRow("Your words are read", first(settings.readingMode))
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.rule))
+            Rule()
             InfoRow("Tomorrow is written", first(settings.planMode))
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.rule))
+            Rule()
             InfoRow(
                 "These settings",
                 if (AppSettings.remote) "From Firebase Remote Config" + (AppSettings.fetchedAt?.let { ", fetched ${clock(it)}" } ?: "") else "Built in",
@@ -127,28 +188,30 @@ fun AiCheckScreen(model: ReadingModel, onClose: () -> Unit, modifier: Modifier =
             Label("Downloading the on-device model, ${b / 1_000_000} MB", Modifier.padding(bottom = 12.dp))
         }
 
-        Btn(if (busy) "Asking" else "Try it: read \"$LINE\"", Modifier.fillMaxWidth().heightIn(min = 52.dp), filled = true, enabled = !busy && status != DeviceStatus.NO_FIREBASE) {
-            busy = true
-            error = null
-            scope.launch {
-                // Start the download in the background; the question is answered by the cloud until it is ready.
-                if (status == DeviceStatus.DOWNLOADABLE) {
-                    status = DeviceStatus.DOWNLOADING
-                    launch {
-                        runCatching { model.prepare { bytes = it } }
-                        bytes = null
-                        status = model.status()
-                        if (status == DeviceStatus.AVAILABLE) deviceName = model.deviceModelName()
+        if (model != null) {
+            Btn(if (busy) "Asking" else "Try it: read \"$LINE\"", Modifier.fillMaxWidth().heightIn(min = 52.dp), filled = true, enabled = !busy && status != DeviceStatus.NO_FIREBASE) {
+                busy = true
+                error = null
+                scope.launch {
+                    // Start the download in the background; the question is answered by the cloud until it is ready.
+                    if (status == DeviceStatus.DOWNLOADABLE) {
+                        status = DeviceStatus.DOWNLOADING
+                        launch {
+                            runCatching { model.prepare { bytes = it } }
+                            bytes = null
+                            status = model.status()
+                            if (status == DeviceStatus.AVAILABLE) deviceName = model.deviceModelName()
+                        }
+                    } else if (status == DeviceStatus.AVAILABLE) {
+                        runCatching { model.prepare() }
                     }
-                } else if (status == DeviceStatus.AVAILABLE) {
-                    runCatching { model.prepare() }
-                }
-                try {
-                    answer = model.ask(PROMPT)
-                } catch (e: Exception) {
-                    error = e.message ?: e.toString()
-                } finally {
-                    busy = false
+                    try {
+                        answer = model.ask(PROMPT)
+                    } catch (e: Exception) {
+                        error = e.message ?: e.toString()
+                    } finally {
+                        busy = false
+                    }
                 }
             }
         }
@@ -166,47 +229,19 @@ fun AiCheckScreen(model: ReadingModel, onClose: () -> Unit, modifier: Modifier =
             }
         }
         error?.let { BasicText(it, Modifier.padding(top = 12.dp), style = Type.body.copy(color = Ink.strength)) }
-
-        BasicText("Where your log is kept", Modifier.padding(top = 30.dp).semantics { heading() }, style = Type.heading)
-        Column(Modifier.padding(top = 12.dp, bottom = 12.dp).fillMaxWidth().card()) {
-            InfoRow("On this phone", "Always")
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.rule))
-            InfoRow("Notes about your body", "This phone only")
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.rule))
-            val copy = backup?.state ?: site.hammerlimbo.unhinged.sync.CopyState.UNAVAILABLE
-            val n = backup?.sessions
-            InfoRow("Cloud copy", copy.text + if (n != null && copy != site.hammerlimbo.unhinged.sync.CopyState.OFF) ", $n ${if (n == 1) "session" else "sessions"}" else "")
-        }
-        if (backup != null) {
-            when (backup.state) {
-                site.hammerlimbo.unhinged.sync.CopyState.UNAVAILABLE -> Unit
-                site.hammerlimbo.unhinged.sync.CopyState.OFF -> {
-                    BasicText(
-                        "A cloud copy keeps your sessions and suggested sessions in your own private space in Firebase, under an anonymous ID with no name or email, so they are not lost with this phone. Notes about your body are never copied.",
-                        Modifier.padding(bottom = 12.dp),
-                        style = Type.body,
-                    )
-                    Btn("Keep a cloud copy", Modifier.fillMaxWidth().heightIn(min = 52.dp)) { backup.turnOn() }
-                }
-                else -> Btn(
-                    if (backup.state == site.hammerlimbo.unhinged.sync.CopyState.ERASING) "Erasing the cloud copy" else "Stop and erase the cloud copy",
-                    Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                    enabled = backup.state != site.hammerlimbo.unhinged.sync.CopyState.ERASING,
-                ) { backup.eraseAndTurnOff() }
-            }
-        }
-        PrivacyLine(
-            "For adults (18+). Unhinged keeps a log of what you tell it and does not give medical advice. Notes you type about your body never leave this phone; anything you say into the mic is sent to the cloud to be written down.",
-            Modifier.padding(top = 28.dp),
-        )
     }
 }
 
 @Composable
+private fun Rule() = Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.rule))
+
+/** A label above its value: never side by side, so a long value or a large font wraps instead of overlapping. */
+@Composable
 private fun InfoRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp)) {
         Label(label)
-        BasicText(value, style = Type.row.copy(fontSize = Type.small.fontSize * 1.14f, textAlign = androidx.compose.ui.text.style.TextAlign.End))
+        VSpace(3.dp)
+        BasicText(value, style = Type.row.copy(fontSize = Type.small.fontSize * 1.14f, lineHeight = Type.small.lineHeight * 1.14f))
     }
 }
 

@@ -65,6 +65,8 @@ class LogState(
     val revise: Session? = null,
     /** A suggested session being started. Its lifts start on the sheet, to be checked and saved as done. */
     val plan: Suggestion? = null,
+    /** A session being written or changed for a coming day. Saving keeps it as that day's suggested session, not as a log. */
+    val draft: Draft? = null,
 ) {
     var words by mutableStateOf("")
     var editing by mutableStateOf<Pair<String, Field>?>(null)
@@ -125,6 +127,8 @@ class LogState(
             out += SheetItem.Class(key, shown, e, by, asking = shown.name.isNotEmpty() && shown.unsure, served = served)
         }
         plan?.lifts?.forEachIndexed { i, l -> lift("plan#$i", l.toStation(), false) }
+        draft?.from?.lifts?.forEachIndexed { i, l -> lift("draft#$i", l.toStation(), false) }
+        draft?.from?.activities?.forEachIndexed { i, a -> cls("draft-class#$i", ClassBlock(source = "", name = a.name, minutes = a.minutes, line = a.line), false) }
         revise?.stations?.forEachIndexed { i, s -> lift("saved-lift#$i", s, false) }
         revise?.classes?.forEachIndexed { i, c -> cls("saved-class#$i", c, false) }
         read.forEachIndexed { i, (r, served) ->
@@ -214,6 +218,9 @@ class LogState(
 
 /** The model's answer and the text it was given, so an answer for words since changed is not shown. */
 data class LineRead(val input: String, val state: ModelState)
+
+/** A session being written for [day]: changed from [from], or typed from nothing when [from] is null. */
+data class Draft(val from: Suggestion?, val day: java.time.LocalDate)
 
 fun activeLine(items: List<SheetItem>): Line? {
     val stations = items.filterIsInstance<SheetItem.Lift>().map { it.shown }.filter { it.name.isNotEmpty() }

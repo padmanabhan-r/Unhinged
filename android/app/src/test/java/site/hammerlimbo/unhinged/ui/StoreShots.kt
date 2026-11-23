@@ -51,17 +51,17 @@ abstract class StoreShots(private val folder: String) {
         compose.onRoot().captureRoboImage("build/store/$folder/$name.png")
     }
 
-    @Test fun a_log() = shoot("1-log", AppState(seeded(), welcomed = true).also {
+    @Test fun a_log() = shoot("1-log", AppState(seeded(), welcomed = true, tab = Tab.LOG).also {
         it.log.words = "badminton 1 hr, curls 3x12 @12, aerial hoop 40 min"
     })
 
-    @Test fun b_today() = shoot("2-today", AppState(localStorage(MemoryTextStore()), welcomed = false).also { it.enter(true, today, zone) })
+    @Test fun b_today() = shoot("2-today", AppState(localStorage(MemoryTextStore()), welcomed = false).also { it.enter(true, today, zone); it.go(Tab.PLAN) })
 
-    @Test fun c_insights() = shoot("3-insights", AppState(seeded(), welcomed = true, tab = Tab.INSIGHTS))
+    @Test fun c_insights() = shoot("3-insights", AppState(seeded(), welcomed = true, tab = Tab.HOME))
 
     @Test fun d_history() = shoot("4-history", AppState(seeded(), welcomed = true, tab = Tab.HISTORY))
 
-    @Test fun e_editor() = shoot("5-editor", AppState(seeded(), welcomed = true).also {
+    @Test fun e_editor() = shoot("5-editor", AppState(seeded(), welcomed = true, tab = Tab.LOG).also {
         it.log.words = "bench 4x8 @60, zercher carry 3x20 @40"
         it.log.editing = "bench 4x8 @60#0" to Field.SETS
     })

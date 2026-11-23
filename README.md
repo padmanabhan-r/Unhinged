@@ -15,7 +15,7 @@
 ![Event](https://img.shields.io/badge/%23BuildHybridAI-2026-f2a900?style=flat-square&labelColor=0b0e14)
 ![Platforms](https://img.shields.io/badge/platforms-Web_%7C_Android-2f6bff?style=flat-square&labelColor=0b0e14)
 ![Status](https://img.shields.io/badge/status-in_development-f2a900?style=flat-square&labelColor=0b0e14)
-![Tests](https://img.shields.io/badge/tests-153_web_%7C_132_Android_%7C_11_rules-1f9d55?style=flat-square&labelColor=0b0e14)
+![Tests](https://img.shields.io/badge/tests-176_web_%7C_159_Android_%7C_11_rules-1f9d55?style=flat-square&labelColor=0b0e14)
 [![Release](https://img.shields.io/badge/release-v0.2.7-f4f1e8?style=flat-square&labelColor=0b0e14)](https://github.com/padmanabhan-r/Unhinged/releases/tag/v0.2.7)
 [![Live](https://img.shields.io/badge/live-unhinged--log.web.app-2f6bff?style=flat-square&labelColor=0b0e14)](https://unhinged-log.web.app)
 ![Licence](https://img.shields.io/badge/licence-Apache--2.0-f4f1e8?style=flat-square&labelColor=0b0e14)
@@ -105,19 +105,25 @@ a notes app that cannot add anything up.
 8. **The dials are the week.** One ring per line. The number is what you did on that line; the ring fills by how
    many of the seven days it was active. It is a fraction of the week, not progress toward a target someone else
    set.
-9. **Insights is the same four lines, opened up.** Strength carries push, pull, legs and core as stations, with
-   each muscle's sets and how long since it was trained. Cardio, Sport and Mobility carry whatever you did on them.
-   Below that, the best logged set of every lift.
+9. **Home opens on how you are doing.** A sentence on the week so far: the facts are counted in code (active days
+   against last week, sets and minutes against a usual week), and a model phrases them, on the device where it can
+   and in the cloud where it cannot, marked where it was written. With no model to ask, a sentence written by code
+   stands. Under it, the dials, then **Needs attention**: a part of the body left more than a week, push far ahead
+   of pull, a week well above your usual, seven days with no rest, or two weeks on one line only. These are
+   observations, never advice. Then the next session, and the week map: Strength carries push, pull, legs and core
+   as stations, with each muscle's sets and how long since it was trained, and the best logged set of every lift.
 
 | The week as four lines | Every session, by day |
 |---|---|
 | <img src="assets/screens/web-insights.jpg" alt="The Insights screen: the week's totals and four dials, then the Strength line with Push, Pull, Legs and Core as stations with set ticks, each muscle's sets and how long since it was trained." /> | <img src="assets/screens/web-history.jpg" alt="The History screen: sessions grouped under Yesterday and earlier dates, each with the line it is on in that line's colour, the words as typed, its lifts and activities, and Change and Delete." /> |
 
-10. **Today holds the next session.** A suggested session is drawn as a planned route with the reason it was
-    chosen. One tap lays it on the same sheet to check and save as done. It is written in the cloud from 5 pm, once a
-    day while online, or on request: the model sees only counts from the last four weeks (no words as typed, no
-    dates, nothing about the body), picks lifts, sets and reps or an activity, and each weight is filled in code from
-    your own history. It is stored, so it reads in the gym with no signal.
+10. **Plan holds the next session, and it is yours to change.** A suggested session is drawn as a planned route with
+    the reason it was chosen. One tap lays it on the same sheet to check and save as done. It is written in the cloud
+    from 5 pm, once a day while online, or on request ("Write it for me"): the model sees only counts from the last
+    four weeks (no words as typed, no dates, nothing about the body), picks lifts, sets and reps or an activity, and
+    each weight is filled in code from your own history. It is stored, so it reads in the gym with no signal. "Edit
+    this session" and "Type your own" open the same sheet as the Log screen, read the same way, and save it as that
+    day's session, marked "Set by you"; the evening's writing never overwrites it.
 11. **A sore knee is remembered, not judged.** After the session arrives from the cloud, the device marks the lifts
     a note from the last week touches and offers a swap from your own history, or to leave the lift out. It says
     what you noted and when. It does not diagnose and does not advise, and "Gone now" stops it.
@@ -125,7 +131,9 @@ a notes app that cannot add anything up.
     to check, and saved only when you say so. Each evening's session then picks the day of it that suits.
 13. **It always says where reading happens.** On the device, the device model still downloading, no device model,
     offline, the free cloud allowance used up, or the cloud refusing the app: the Log screen says which, and what
-    still works. A line that cannot be read yet stays on the route until it can.
+    still works. A line that cannot be read yet stays on the route until it can. Settings keeps to what a person
+    needs (where their data is kept, the cloud copy, the terms); the model names, inference modes, Remote Config and
+    a one-tap check sit under a small "Developer details" at the bottom.
 14. **Anything a model wrote can be reported.** Every station the model read, every written session and every
     imported plan has a Report control (Wrong or Inappropriate). The report reaches us with what the model was
     given and what it said.
@@ -171,7 +179,7 @@ Measured between 20 and 22 November 2026.
 | Tomorrow's session with that plan | Came back as the plan's next day, with the person's own weights, in 2.4 s | Sample week, plan stored |
 | A setting changed in the Firebase console | Reached the open app in about **4 s** and changed the planner's answer, with no build and no reload | A prompt published with `firebase deploy --only remoteconfig` while the app was open |
 | A session saved with the cloud copy cut off | Waited in the queue on the device and reached Firestore **0.4 s** after reconnecting | Firestore's network switched off, a session saved, switched back on |
-| Tests | 153 pass on the web, 132 on Android, 11 on the Firestore rules in the emulator | `npm test`; `./gradlew :app:testDebugUnitTest`; `npm run test:rules` |
+| Tests | 176 pass on the web, 159 on Android, 11 on the Firestore rules in the emulator | `npm test`; `./gradlew :app:testDebugUnitTest`; `npm run test:rules` |
 | Cold start on a phone | 499 ms | OnePlus 11R, Android 16, release-speed build, `adb shell am start -W` |
 | Frame time on a phone at 120 Hz | 50th percentile 8 ms, 90th 16 ms, 99th 26 ms; 3.1% of 581 frames slow | Same phone and build, every screen with scrolling and typing, `adb shell dumpsys gfxinfo` |
 | One prompt through Firebase AI Logic | Chrome on a Mac, on the device: **587 ms**. Same prompt in the cloud (`gemini-3.5-flash-lite`): 2,285 ms on the Mac, 3,395 ms on a phone with no on-device model | The app's "Where the reading happens" check, on unhinged-log.web.app and the Android debug build |
@@ -199,6 +207,7 @@ the rules read. The figures below were measured when the model read only the par
 | Opening screen | `androidx.core:core-splashscreen` in `android/.../MainActivity.kt` and `res/values/themes.xml`; inline in `web/index.html`, lifted by `web/src/main.tsx` | The mark on the app's own ground from the first frame of a cold start, held about half a second, then lifted off the first screen, which is already drawn underneath |
 | Confirm sheet | `web/src/lib/sheet.ts`, `web/src/screens/Log.tsx`; `ui/LogState.kt`, `ui/LogScreen.kt` | Lays the user's changes over the reading, flags what still needs a glance, builds the session to save |
 | The week's numbers | `web/src/lib/insights.ts`; `core/Insights.kt` | Sets per muscle and part of the body, minutes and active days per line, days since, best lifts. Counted in code, never by a model |
+| How you are doing | `web/src/lib/progress.ts`; `core/Progress.kt` | This week against last week and a usual week, and what needs attention (lopsided, far above usual, no rest day, one line only, a part of the body left behind), with fixed thresholds. A model only phrases the counted facts, on the device first |
 | Storage | `web/src/lib/storage.ts`; `core/Storage.kt` | Records behind an interface: the browser's storage on the web, files in the app's own storage on Android. Body notes have a separate private store |
 | Web app | React 19, TypeScript 7, Vite 8, Vitest | Phone and desktop layouts in `web/src/screens/` |
 | Android app | Kotlin 2.4, Jetpack Compose (BOM 2026.11.01), Android Gradle plugin 9.5.1, minimum API 26 | Screens in `android/app/src/main/java/site/hammerlimbo/unhinged/ui/`, drawn on a Canvas with no Material components |

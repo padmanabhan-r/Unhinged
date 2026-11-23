@@ -102,11 +102,14 @@ data class Plan(val id: String, val at: String, val title: String, val from: Str
 @Serializable
 data class PlanDay(val name: String, val lifts: List<PlannedLift>)
 
+/** Who wrote a suggested session: a model on the device, one in the cloud, the sample, or the person. */
 @Serializable
 enum class ServedBy {
     @SerialName("on-device") ON_DEVICE,
     @SerialName("cloud") CLOUD,
     @SerialName("sample") SAMPLE,
+    /** Typed on the Log screen, or a suggested session the person changed there. */
+    @SerialName("you") YOU,
 }
 
 /** Tomorrow's suggested session: prepared while online, kept for use offline. */

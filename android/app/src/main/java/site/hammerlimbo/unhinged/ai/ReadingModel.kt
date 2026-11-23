@@ -426,6 +426,47 @@ class ReadingModel(
         if (status() == DeviceStatus.AVAILABLE) runCatching { ext.warmUp() }
     }
 
+    /**
+     * Phrases the line at the top of Home from facts counted in code (core/Progress.kt): on the phone when it
+     * can, in the cloud when it cannot. Null when no model can be asked now, or the answer did not fit; the line
+     * written by code is shown then. A cloud answer counts against this phone's daily share.
+     */
+    @OptIn(PublicPreviewAPI::class)
+    suspend fun summarize(facts: String): Answer? {
+        if (!available) return null
+        val onPhone = status() == DeviceStatus.AVAILABLE
+        if (!onPhone && budget.callsLeft(perDay = AppSettings.current.cloudCallsPerDay) == 0) return null
+        val m = modelFor("summary") { cloudModel ->
+            Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
+                modelName = cloudModel,
+                generationConfig = generationConfig { maxOutputTokens = 100 },
+                onDeviceConfig = OnDeviceConfig(
+                    mode = InferenceMode.PREFER_ON_DEVICE,
+                    maxOutputTokens = 100,
+                    modelOption = if (preview) OnDeviceModelOption.PREVIEW else OnDeviceModelOption.STABLE,
+                ),
+            )
+        } ?: return null
+        return try {
+            var t0 = 0L
+            var trace: com.google.firebase.perf.metrics.Trace? = null
+            val r = turn.withLock {
+                t0 = SystemClock.elapsedRealtime()
+                trace = startTrace("model_summary")
+                kotlinx.coroutines.withTimeoutOrNull(20_000) { m.generateContent(site.hammerlimbo.unhinged.core.summaryPrompt(facts)) }
+            } ?: return null
+            val served = if (r.inferenceSource == InferenceSource.ON_DEVICE) Served.ON_DEVICE else Served.CLOUD
+            stopTrace(trace, if (served == Served.ON_DEVICE) "on-device" else "cloud")
+            if (served == Served.CLOUD) budget.spend()
+            val text = site.hammerlimbo.unhinged.core.cleanSummary(r.text) ?: return null
+            Answer(text, served, SystemClock.elapsedRealtime() - t0)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     /** Asks once and reports which path answered and how long it took. */
     @OptIn(PublicPreviewAPI::class)
     suspend fun ask(prompt: String): Answer {

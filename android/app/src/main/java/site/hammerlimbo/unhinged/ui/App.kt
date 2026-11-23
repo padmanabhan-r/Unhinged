@@ -69,15 +69,18 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 enum class Tab(val label: String, val icon: String) {
-    LOG("Log", Icons.log), TODAY("Today", Icons.today), HISTORY("History", Icons.history), INSIGHTS("Insights", Icons.insights),
+    HOME("Home", Icons.home), LOG("Log", Icons.log), PLAN("Plan", Icons.today), HISTORY("History", Icons.history),
 }
+
+private val SUMMARY_JSON = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+private const val SUMMARY_KEY = "summary.v1"
 
 /** Where the app is and what it is in the middle of. Survives rotation in the view model. */
 class AppState(
     val storage: Storage,
     welcomed: Boolean,
     private val onWelcomed: () -> Unit = {},
-    tab: Tab = Tab.LOG,
+    tab: Tab = Tab.HOME,
     /** Where the lines chosen for unknown activities are remembered. */
     private val notes: TextStore = MemoryTextStore(),
     /** The model behind Firebase AI Logic, or null in tests and builds with no Firebase. */
@@ -129,11 +132,40 @@ class AppState(
         storage.sessions.put(s)
     }
 
-    /** Whether the where-the-reading-happens check is open over the current screen. */
+    /** Whether Settings is open over the current screen. */
     var aiOpen by mutableStateOf(false)
+
+    /** A model's phrasing of the line at the top of Home, kept until the facts behind it change. */
+    var summary by mutableStateOf(runCatching { notes.read(SUMMARY_KEY)?.let { SUMMARY_JSON.decodeFromString(site.hammerlimbo.unhinged.core.KeptSummary.serializer(), it) } }.getOrNull())
+        private set
+    private var askingFor: String? = null
+
+    /**
+     * Asks a model to phrase the line at the top of Home from the facts counted in code, when the facts have
+     * changed since it last did. With no model to ask, or no answer that fits, the line written by code stays.
+     */
+    suspend fun refreshSummary(p: site.hammerlimbo.unhinged.core.Progress) {
+        val model = reading ?: return
+        if (p.empty || !model.available) return
+        val facts = site.hammerlimbo.unhinged.core.progressFacts(p)
+        val key = site.hammerlimbo.unhinged.core.summaryKey(facts)
+        if (summary?.key == key || askingFor == key) return
+        askingFor = key
+        try {
+            val a = model.summarize(facts) ?: return
+            val kept = site.hammerlimbo.unhinged.core.KeptSummary(key, a.text, if (a.served == site.hammerlimbo.unhinged.ai.Served.ON_DEVICE) "on-device" else "cloud", java.time.Instant.now().toString())
+            notes.write(SUMMARY_KEY, SUMMARY_JSON.encodeToString(site.hammerlimbo.unhinged.core.KeptSummary.serializer(), kept))
+            summary = kept
+        } finally {
+            askingFor = null
+        }
+    }
 
     /** Shows the plan import with no cloud model, for rendering it in a test. */
     var showPlanImport = false
+
+    /** Opens Settings with the developer details showing, for rendering them in a test. */
+    var devOpen = false
 
     var learned by mutableStateOf(loadLearned(notes))
         private set
@@ -187,7 +219,7 @@ class AppState(
 
     fun go(to: Tab) {
         aiOpen = false
-        if (log.revise != null || log.plan != null) log = LogState()
+        if (log.revise != null || log.plan != null || log.draft != null) log = LogState()
         status = null
         tab = to
     }
@@ -197,9 +229,24 @@ class AppState(
         if (withSample) {
             sampleSessions(today, zone).forEach(storage.sessions::put)
             storage.suggestions.put(sampleSuggestion(today, zone))
-            tab = Tab.TODAY
         }
+        tab = Tab.HOME
         welcomed = true
+    }
+
+    /** Opens the Log screen to write the session for [day]: changed from [from], or typed from nothing. */
+    fun draft(from: Suggestion?, day: LocalDate) {
+        log = LogState(draft = Draft(from, day))
+        status = null
+        tab = Tab.LOG
+    }
+
+    /** Keeps a session the person wrote as the one suggested for its day, in place of any other, and shows it on Plan. */
+    fun keepDraft(s: Suggestion) {
+        storage.suggestions.items.value.filter { it.forDay == s.forDay && it.id != s.id }.forEach { storage.suggestions.remove(it.id) }
+        storage.suggestions.put(s)
+        log = LogState()
+        tab = Tab.PLAN
     }
 
     fun removeSample() {
@@ -235,7 +282,7 @@ class AppState(
         }
     }
 
-    fun cancel() = go(if (log.plan != null) Tab.TODAY else Tab.HISTORY)
+    fun cancel() = go(if (log.plan != null || log.draft != null) Tab.PLAN else Tab.HISTORY)
 }
 
 private val DATE = DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)
@@ -268,12 +315,12 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
             BasicText("Unhinged", Modifier.weight(1f).semantics { heading() }, style = Type.wordmark)
             if (state.welcomed) Label(today.format(DATE), Modifier.padding(bottom = 9.dp))
-            if (state.welcomed && state.reading != null) {
+            if (state.welcomed) {
                 Box(
-                    Modifier.padding(start = 6.dp).press(label = "Where the reading happens", sink = 0.92f) { state.aiOpen = !state.aiOpen }
+                    Modifier.padding(start = 6.dp).press(label = "Settings", sink = 0.92f) { state.aiOpen = !state.aiOpen }
                         .size(40.dp).clip(ControlShape).background(if (state.aiOpen) Ink.porcelain.copy(alpha = 0.08f) else Color.Transparent),
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.chip, if (state.aiOpen) Ink.porcelain else Ink.porcelain2, 22.dp, stroke = 2f) }
+                ) { Icon(Icons.gear, if (state.aiOpen) Ink.porcelain else Ink.porcelain2, 22.dp, stroke = 2f) }
             }
         }
 
@@ -295,14 +342,25 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
 
         // The keyboard is allowed for once, by the bottom area below, not by each screen.
         val screen = Modifier.weight(1f)
-        if (state.aiOpen && state.reading != null) {
-            AiCheckScreen(state.reading, onClose = { state.aiOpen = false }, modifier = screen, backup = state.backup)
+        if (state.aiOpen) {
+            SettingsScreen(state.reading, onClose = { state.aiOpen = false }, modifier = screen, backup = state.backup, devOpen = state.devOpen)
             Bottom(state.tab, state::go)
             return@Column
         }
         when (state.tab) {
-            Tab.LOG -> key(state.log) { LogScreen(state.log, sessions, today, zone, onSave = state::save, onCancel = state::cancel, modifier = screen, learned = state.learned, onLearn = state::learn, reading = state.reading, onReport = state::report, onNote = { words, id -> val n = state.keepNote(words, id); scope.launch { state.refineNote(n) } }, micAgreed = state.micAgreed, onMicAgree = state::agreeToMic) }
-            Tab.TODAY -> TodayScreen(
+            Tab.HOME -> {
+                val progress = remember(sessions, today) { site.hammerlimbo.unhinged.core.progress(sessions, today, zone) }
+                val key = remember(progress) { site.hammerlimbo.unhinged.core.summaryKey(site.hammerlimbo.unhinged.core.progressFacts(progress)) }
+                // The line at the top is phrased again only when the facts behind it change, and only while Home is shown.
+                LaunchedEffect(key) { state.refreshSummary(progress) }
+                HomeScreen(
+                    sessions, suggestions, today, zone, progress,
+                    summary = state.summary?.takeIf { it.key == key },
+                    onLog = { state.go(Tab.LOG) }, onPlan = { state.go(Tab.PLAN) }, modifier = screen,
+                )
+            }
+            Tab.LOG -> key(state.log) { LogScreen(state.log, sessions, today, zone, onSave = state::save, onCancel = state::cancel, modifier = screen, learned = state.learned, onLearn = state::learn, reading = state.reading, onReport = state::report, onNote = { words, id -> val n = state.keepNote(words, id); scope.launch { state.refineNote(n) } }, micAgreed = state.micAgreed, onMicAgree = state::agreeToMic, onDraft = state::keepDraft) }
+            Tab.PLAN -> TodayScreen(
                 suggestions, sessions, today, zone, onStart = state::start, onLog = { state.go(Tab.LOG) }, modifier = screen,
                 onPlan = if (state.reading?.available == true) ({ scope.launch { state.writeTomorrow(today, zone, auto = false) } }) else null,
                 planning = state.planning, planError = state.planError, onReport = state::report,
@@ -313,12 +371,13 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
                         // One plan is in use at a time: a new one takes the place of the old.
                         onSave = { p -> plans.forEach { state.storage.plans.remove(it.id) }; state.storage.plans.put(p) },
                         onRemove = { state.storage.plans.remove(it.id) },
-                        onReport = state::report, modifier = m,
+                        onReport = state::report, modifier = m, inline = true,
                     )
                 }) else null,
+                onEdit = { s -> state.draft(s, LocalDate.parse(s.forDay)) },
+                onType = { day -> state.draft(null, day) },
             )
             Tab.HISTORY -> HistoryScreen(sessions, today, zone, state.status, onEdit = state::revise, onDelete = state::deleteSession, onRestore = state::restoreSession, modifier = screen, notes = bodyNotes, onDeleteNote = { state.private.bodyNotes.remove(it.id) })
-            Tab.INSIGHTS -> InsightsScreen(sessions, today, zone, screen)
         }
 
         Bottom(state.tab, state::go)

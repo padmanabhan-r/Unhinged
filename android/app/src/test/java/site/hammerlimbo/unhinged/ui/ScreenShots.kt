@@ -57,15 +57,15 @@ class ScreenShots {
     fun welcome() = shoot("welcome", AppState(localStorage(MemoryTextStore()), welcomed = false))
 
     @Test
-    fun logTyped() = shoot("log", AppState(seeded(), welcomed = true).also {
+    fun logTyped() = shoot("log", AppState(seeded(), welcomed = true, tab = Tab.LOG).also {
         it.log.words = "badminton 1 hr, curls 3x12 @12, aerial hoop 40 min"
     })
 
     @Test
-    fun logEmpty() = shoot("log-empty", AppState(seeded(), welcomed = true))
+    fun logEmpty() = shoot("log-empty", AppState(seeded(), welcomed = true, tab = Tab.LOG))
 
     @Test
-    fun logEditor() = shoot("log-editor", AppState(seeded(), welcomed = true).also {
+    fun logEditor() = shoot("log-editor", AppState(seeded(), welcomed = true, tab = Tab.LOG).also {
         it.log.words = "bench 4x8 @60, zercher carry 3x20 @40"
         it.log.editing = "bench 4x8 @60#0" to Field.SETS
     })
@@ -74,13 +74,70 @@ class ScreenShots {
     fun history() = shoot("history", AppState(seeded(), welcomed = true, tab = Tab.HISTORY))
 
     @Test
-    fun insights() = shoot("insights", AppState(seeded(), welcomed = true, tab = Tab.INSIGHTS))
+    fun home() = shoot("home", AppState(seeded(), welcomed = true))
 
     @Test
-    fun todaySample() = shoot("today", AppState(localStorage(MemoryTextStore()), welcomed = false).also { it.enter(true, today, zone) })
+    fun homeEmpty() = shoot("home-empty", AppState(localStorage(MemoryTextStore()), welcomed = true))
+
+    /** First launch with the sample data: Home opens, with the sample labelled. */
+    @Test
+    fun homeSample() = shoot("home-sample", AppState(localStorage(MemoryTextStore()), welcomed = false).also { it.enter(true, today, zone) })
+
+    /** Plan with the sample's session and the ways to change it. */
+    @Test
+    fun plan() = shoot("plan", AppState(localStorage(MemoryTextStore()), welcomed = false).also {
+        it.enter(true, today, zone)
+        it.showPlanImport = true
+        it.go(Tab.PLAN)
+    })
+
+    /** The whole of Plan on a tall screen, down to the ways to change it. */
+    @Test
+    @Config(qualifiers = "w412dp-h1900dp-420dpi")
+    fun planFull() = shoot("plan-full", AppState(localStorage(MemoryTextStore()), welcomed = false).also {
+        it.enter(true, today, zone)
+        it.showPlanImport = true
+        it.go(Tab.PLAN)
+    })
+
+    /** A week heavy on one side: what Home flags. */
+    @Test
+    fun homeNeedsAttention() = shoot("home-attention", AppState(localStorage(MemoryTextStore()).also { s ->
+        for (d in 16..19) {
+            val at = LocalDate.of(2026, 11, d).atTime(10, 0).atZone(zone).toInstant().toString()
+            s.sessions.put(site.hammerlimbo.unhinged.core.Session("b$d", at, "bench 4x8 @60", Line.STRENGTH, site.hammerlimbo.unhinged.core.readShorthand("bench 4x8 @60")))
+        }
+    }, welcomed = true))
+
+    /** The sample's session opened to be changed: its lifts on the sheet, saved as the session for its day. */
+    @Test
+    fun planDraft() = shoot("plan-draft", AppState(localStorage(MemoryTextStore()), welcomed = false).also {
+        it.enter(true, today, zone)
+        val s = it.storage.suggestions.items.value.single()
+        it.draft(s, LocalDate.parse(s.forDay))
+    })
 
     @Test
-    fun logWithNote() = shoot("log-note", AppState(seeded(), welcomed = true).also {
+    fun settings() = shoot("settings", AppState(seeded(), welcomed = true).also { it.aiOpen = true })
+
+    @Test
+    fun settingsDeveloper() = shoot("settings-dev", AppState(seeded(), welcomed = true).also { it.aiOpen = true; it.devOpen = true })
+
+    /** A narrow phone with the font set large, as on the Galaxy S25 where the old settings broke. */
+    @Test
+    @Config(qualifiers = "w360dp-h780dp-420dpi", fontScale = 1.3f)
+    fun settingsLargeFont() = shoot("settings-font130", AppState(seeded(), welcomed = true).also { it.aiOpen = true })
+
+    @Test
+    @Config(qualifiers = "w360dp-h780dp-420dpi", fontScale = 1.3f)
+    fun settingsDeveloperLargeFont() = shoot("settings-dev-font130", AppState(seeded(), welcomed = true).also { it.aiOpen = true; it.devOpen = true })
+
+    @Test
+    @Config(qualifiers = "w360dp-h780dp-420dpi", fontScale = 1.3f)
+    fun homeLargeFont() = shoot("home-font130", AppState(seeded(), welcomed = true))
+
+    @Test
+    fun logWithNote() = shoot("log-note", AppState(seeded(), welcomed = true, tab = Tab.LOG).also {
         it.log.words = "squat 5x5 @80 left knee felt twingy on the way down, bench 4x8 @60 felt heavy, weighed 72.4"
     })
 
@@ -105,7 +162,7 @@ class ScreenShots {
     }
 
     @Test
-    fun todayMarked() = shoot("today-note", withKnee(Tab.TODAY))
+    fun todayMarked() = shoot("today-note", withKnee(Tab.PLAN))
 
     @Test
     fun historyWithNote() = shoot("history-note", withKnee(Tab.HISTORY))
@@ -138,7 +195,7 @@ class ScreenShots {
     }
 
     @Test
-    fun todayWithPlan() = shoot("today-plan", AppState(localStorage(MemoryTextStore()), welcomed = true, tab = Tab.TODAY).also {
+    fun todayWithPlan() = shoot("today-plan", AppState(localStorage(MemoryTextStore()), welcomed = true, tab = Tab.PLAN).also {
         it.showPlanImport = true
         it.storage.plans.put(
             site.hammerlimbo.unhinged.core.Plan(
@@ -153,7 +210,7 @@ class ScreenShots {
 
     /** For the README and the banner: one session touching two lines, with a weight filled from last time. */
     @Test
-    fun logMixed() = shoot("log-mixed", AppState(seeded(), welcomed = true).also {
+    fun logMixed() = shoot("log-mixed", AppState(seeded(), welcomed = true, tab = Tab.LOG).also {
         it.log.words = "bench 4x8 @60, laterals 3x15, badminton 1 hr"
     })
 

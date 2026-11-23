@@ -178,7 +178,7 @@ export function Log({
               : 'Could not read this. Add it by hand below.'
         : answer?.state === 'done'
           ? answer.intent === 'question'
-            ? 'That reads as a question. This screen logs what you did; Today suggests what to do next.'
+            ? 'That reads as a question. This screen logs what you did; Plan suggests what to do next.'
             : answer.intent === 'note'
               ? 'Nothing to log in that, only how you feel.'
               : answer.intent === 'log'
