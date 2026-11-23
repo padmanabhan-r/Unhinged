@@ -95,9 +95,19 @@ export function settingsFrom(raw: Record<string, string | undefined>): Settings 
 }
 
 /** A short tag that changes when the reading instructions or the model change, so old cached readings are not reused. */
+/**
+ * Said in code, not in Remote Config, because the app depends on it: the four intents, and how a session with
+ * no counts is written. The instructions before it can still be changed from Remote Config. The same words as
+ * READING_RULES on Android.
+ */
+export const READING_RULES =
+  'Say what the entry is for in "intent": "log" when it says what they did, "note" when it is only about how they or their body feel, "question" when it asks something, "unclear" otherwise. ' +
+  'A session given only by muscle or type and time ("chest day for an hour", "legs 45 min") is one activity with its minutes. ' +
+  'For an activity give its line: "strength", "cardio", "sport" or "mobility"; for a lift give line null.'
+
 export function readingTag(s: Settings): string {
   let h = 5381
-  for (const ch of `${s.cloudModel}\n${s.readingInstructions}`) h = ((h << 5) + h + ch.charCodeAt(0)) | 0
+  for (const ch of `${s.cloudModel}\n${s.readingInstructions}\n${READING_RULES}`) h = ((h << 5) + h + ch.charCodeAt(0)) | 0
   return (h >>> 0).toString(36)
 }
 

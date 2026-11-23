@@ -2,12 +2,30 @@ import { findClass, type Learned } from './classes'
 import { findLift, LIFT_NAMES } from './lifts'
 import type { ClassBlock, Station } from './model'
 import { scrubForCloud } from './notes'
-import type { Read } from './parse'
-import { DEFAULTS } from './settings'
+import type { LastWeight, Read } from './parse'
+import { DEFAULTS, READING_RULES } from './settings'
+import type { Line } from './lifts'
 
-// The model reads the parts of a line the rules could not: other word orders, typos, spoken numbers,
-// a different weight on each set, pounds. Its answer is checked and tidied here in code; nothing it says
-// is used until it fits this shape.
+// The model reads the whole line as it was typed or said, in any wording, and answers in one fixed shape:
+// what the person meant (logging a workout, a note, a question) and each lift or activity in it. Its answer is
+// checked and tidied here in code; nothing it says is used until it fits this shape. Kept in step with
+// android/.../core/ModelReader.kt.
+
+/** What the person meant by the line, as the model judged it. */
+export type Intent = 'log' | 'note' | 'question' | 'unclear'
+
+/** Activities the model found with no time given ("a 5k run"): not logged, but asked about by name. */
+export function untimed(json: unknown): string[] {
+  const items = (json as { items?: unknown })?.items
+  if (!Array.isArray(items)) return []
+  return (items as ModelItem[]).filter((i) => i?.kind === 'activity' && typeof i.name === 'string' && i.name.trim() && !(Number(i.minutes) > 0)).map((i) => i.name.trim())
+}
+
+/** The model's judgement of what the line is for, or null when it did not say. */
+export function intentOf(json: unknown): Intent | null {
+  const k = String((json as { intent?: unknown })?.intent ?? '').trim().toLowerCase()
+  return k === 'log' || k === 'note' || k === 'question' || k === 'unclear' ? k : null
+}
 
 /** One thing the model read, before it is checked. */
 export interface ModelItem {
@@ -19,12 +37,15 @@ export interface ModelItem {
   weight: number | null
   unit: 'kg' | 'lb' | 'none' | null
   minutes: number | null
+  /** For an activity: the line it rides on, as the model judged it. */
+  line?: Line | null
 }
 
 /** The JSON Schema the model's answer must follow, on the device and in the cloud. */
 export const READING_SCHEMA = {
   type: 'object',
   properties: {
+    intent: { type: 'string', enum: ['log', 'note', 'question', 'unclear'] },
     items: {
       type: 'array',
       items: {
@@ -38,20 +59,21 @@ export const READING_SCHEMA = {
           weight: { type: ['number', 'null'] },
           unit: { type: ['string', 'null'], enum: ['kg', 'lb', 'none', null] },
           minutes: { type: ['integer', 'null'] },
+          line: { type: ['string', 'null'], enum: ['strength', 'cardio', 'sport', 'mobility', null] },
         },
-        required: ['kind', 'name', 'sets', 'reps', 'seconds', 'weight', 'unit', 'minutes'],
+        required: ['kind', 'name', 'sets', 'reps', 'seconds', 'weight', 'unit', 'minutes', 'line'],
       },
     },
   },
-  required: ['items'],
+  required: ['intent', 'items'],
 } as const
 
 /**
- * The prompt sent with each part: the instructions (short, because the on-device model is small; they can be
- * changed from Remote Config), then the app's own lift names, then the entry.
+ * The prompt sent with a line: the instructions (short, because the on-device model is small; they can be
+ * changed from Remote Config), the intents, the app's own lift names, then the entry.
  */
 export function readingPrompt(text: string, instructions: string = DEFAULTS.readingInstructions): string {
-  return [instructions, `Lift names to use when they fit: ${LIFT_NAMES.join(', ')}.`, `Entry: ${text}`].join('\n')
+  return [instructions, READING_RULES, `Lift names to use when they fit: ${LIFT_NAMES.join(', ')}.`, `Entry: ${text}`].join('\n')
 }
 
 const LB = 0.45359237
@@ -59,25 +81,31 @@ const LB = 0.45359237
 /** Rounds to the nearest 0.5 kg, the smallest step on most gym equipment. */
 const roundKg = (kg: number) => Math.round(kg * 2) / 2
 
-function toStation(item: ModelItem, source: string): Station | null {
+function toStation(item: ModelItem, source: string, lastWeight: LastWeight): Station | null {
   const sets = item.sets ?? 1
   if (!Number.isInteger(sets) || sets < 1 || sets > 20) return null
   const timed = item.seconds !== null && item.seconds > 0 && (item.reps === null || item.reps === 0)
   const reps = timed ? null : item.reps
   if (!timed && (reps === null || !Number.isInteger(reps) || reps < 1 || reps > 200)) return null
+  // A number is a weight whatever unit came with it: the model sometimes says "none" for "at 80".
   let kg: number | null = null
-  if (item.weight !== null && item.weight > 0 && item.unit !== 'none') {
+  if (item.weight !== null && item.weight > 0) {
     kg = item.unit === 'lb' ? roundKg(item.weight * LB) : item.weight
     if (kg > 500) return null
   }
   const { info } = findLift(item.name)
-  return { source, name: info.name, group: info.group, sets, reps, seconds: timed ? item.seconds : null, kg, guess: [] }
+  // No weight said, and not said to be bodyweight: last time's weight, marked as a guess to confirm.
+  const guessed = kg === null && item.unit !== 'none' && !timed ? lastWeight(info.name) : null
+  return { source, name: info.name, group: info.group, sets, reps, seconds: timed ? item.seconds : null, kg: kg ?? guessed, guess: guessed !== null ? ['kg'] : [] }
 }
 
 function toBlock(item: ModelItem, source: string, learned: Learned): ClassBlock | null {
   if (item.minutes === null || item.minutes < 1 || item.minutes > 600) return null
   const { info, known } = findClass(item.name, learned)
-  return known ? { source, name: info.name, minutes: item.minutes, line: info.line } : { source, name: info.name, minutes: item.minutes, line: info.line, unsure: true }
+  if (known) return { source, name: info.name, minutes: item.minutes, line: info.line }
+  // An activity the app does not know rides on the line the model gave it, so nothing is asked.
+  const said = (['strength', 'cardio', 'sport', 'mobility'] as const).find((l) => l === String(item.line ?? '').trim().toLowerCase())
+  return said ? { source, name: info.name, minutes: item.minutes, line: said } : { source, name: info.name, minutes: item.minutes, line: info.line, unsure: true }
 }
 
 const sameSet = (a: Station, b: Station) =>
@@ -87,7 +115,7 @@ const sameSet = (a: Station, b: Station) =>
  * Turns the model's answer into readings, or null when it does not fit. Lift and activity names are
  * matched against the app's own tables; pounds become kilograms; identical sets in a row are merged.
  */
-export function fromModel(json: unknown, source: string, learned: Learned = {}): Read[] | null {
+export function fromModel(json: unknown, source: string, learned: Learned = {}, lastWeight: LastWeight = () => null): Read[] | null {
   const items = (json as { items?: unknown })?.items
   if (!Array.isArray(items)) return null
   const out: Read[] = []
@@ -98,7 +126,7 @@ export function fromModel(json: unknown, source: string, learned: Learned = {}):
       if (block) out.push({ kind: 'class', block })
       continue
     }
-    const station = toStation(raw, source)
+    const station = toStation(raw, source, lastWeight)
     if (!station) continue
     const prev = out[out.length - 1]
     if (prev?.kind === 'lift' && sameSet(prev.station, station)) prev.station = { ...prev.station, sets: prev.station.sets + station.sets }
@@ -117,5 +145,5 @@ export function parseModelText(text: string): unknown {
   }
 }
 
-/** What is sent to the model for one part: never a body note, since the model may be in the cloud. */
+/** What is sent to the model for a line: never a body note, since the model may be in the cloud. */
 export const modelInput = (workout: string) => scrubForCloud(workout)

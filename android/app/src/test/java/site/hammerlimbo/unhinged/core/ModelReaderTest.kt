@@ -81,6 +81,24 @@ class ModelReaderTest {
     }
 
     @Test
+    fun aLiftWithNoWeightSaidTakesLastTimesAsAGuess() {
+        val last: LastWeight = { if (it == "Lateral raise") 8.0 else null }
+        val r = fromModel(parseModelText("{\"items\":[${lift("laterals", 3, 15, null)}, ${lift("push ups", 3, 20, null, "none")}]}"), "x", lastWeight = last)!!.map { (it as Read.Lift).station }
+        assertEquals(8.0, r[0].kg)
+        assertEquals(listOf(Guess.KG), r[0].guess)
+        // Said to be bodyweight: no guess.
+        assertNull(r[1].kg)
+    }
+
+    @Test
+    fun aNumberIsAWeightWhateverUnitCameWithItAndAnActivityWithNoTimeIsAskedAbout() {
+        assertEquals(80.0, (read(lift("Squat", 5, 5, 80.0, "none"))!!.single() as Read.Lift).station.kg)
+        val json = parseModelText("""{"intent":"log","items":[{"kind":"activity","name":"5k run","sets":null,"reps":null,"seconds":null,"weight":null,"unit":null,"minutes":null,"line":"cardio"}]}""")
+        assertEquals(listOf("5k run"), untimed(json))
+        assertNull(fromModel(json, "x"))
+    }
+
+    @Test
     fun marksThePartsTheRulesCannotRead() {
         val parts = readParts("four sets of eight on bench at sixty, ohp 3x10 @30 felt heavy, bench 60x8, 65x6, 70x4")
         assertEquals(listOf(true, false, false), parts.map { it.unread })

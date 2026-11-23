@@ -19,6 +19,14 @@ import kotlin.math.roundToInt
 /** What the person meant by the line, as the model judged it. */
 enum class Intent(val key: String) { LOG("log"), NOTE("note"), QUESTION("question"), UNCLEAR("unclear") }
 
+/** Activities the model found with no time given ("a 5k run"): not logged, but asked about by name. */
+fun untimed(json: JsonElement?): List<String> =
+    ((json as? JsonObject)?.get("items") as? JsonArray).orEmpty().mapNotNull { raw ->
+        val o = raw as? JsonObject ?: return@mapNotNull null
+        val name = o.str("name")?.trim().orEmpty()
+        if (o.str("kind") == "activity" && name.isNotEmpty() && (o.int("minutes") ?: 0) <= 0) name else null
+    }
+
 /** The model's judgement of what the line is for, or null when it did not say. */
 fun intentOf(json: JsonElement?): Intent? =
     (json as? JsonObject)?.str("intent")?.let { k -> Intent.entries.firstOrNull { it.key == k.trim().lowercase() } }
@@ -67,7 +75,7 @@ private fun JsonObject.str(key: String): String? = (this[key] as? JsonElement)?.
  * Turns the model's answer into readings, or null when it does not fit. Lift and activity names are
  * matched against the app's own tables; pounds become kilograms; identical sets in a row are merged.
  */
-fun fromModel(json: JsonElement?, source: String, learned: Learned = emptyMap()): List<Read>? {
+fun fromModel(json: JsonElement?, source: String, learned: Learned = emptyMap(), lastWeight: LastWeight = { null }): List<Read>? {
     val items = ((json as? JsonObject)?.get("items") as? JsonArray) ?: return null
     val out = mutableListOf<Read>()
     for (raw in items) {
@@ -95,13 +103,16 @@ fun fromModel(json: JsonElement?, source: String, learned: Learned = emptyMap())
         if (!timed && (reps == null || reps !in 1..200)) continue
         val weight = o.dbl("weight")
         val unit = o.str("unit")
+        // A number is a weight whatever unit came with it: the model sometimes says "none" for "at 80".
         var kg: Double? = null
-        if (weight != null && weight > 0 && unit != "none") {
+        if (weight != null && weight > 0) {
             kg = if (unit == "lb") Math.round(weight * LB * 2) / 2.0 else weight
             if (kg > 500) continue
         }
         val info = findLift(name).info
-        val station = Station(source, info.name, info.group, sets, reps, if (timed) seconds else null, kg)
+        // No weight said, and not said to be bodyweight: last time's weight, marked as a guess to confirm.
+        val guess = if (kg == null && unit != "none" && !timed) lastWeight(info.name) else null
+        val station = Station(source, info.name, info.group, sets, reps, if (timed) seconds else null, kg ?: guess, guess = if (guess != null) listOf(Guess.KG) else emptyList())
         val prev = out.lastOrNull()
         if (prev is Read.Lift && prev.station.name == station.name && prev.station.reps == station.reps &&
             prev.station.seconds == station.seconds && prev.station.kg == station.kg

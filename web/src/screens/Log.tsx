@@ -3,12 +3,12 @@ import { fmtDate, fmtKg, fmtWork, LINE_NAME, LINES } from '../lib/format'
 import type { Learned } from '../lib/classes'
 import type { Line } from '../lib/lifts'
 import type { ClassBlock, Report, Session, Station, Suggestion } from '../lib/model'
-import { modelInput } from '../lib/modelReader'
+import { modelInput, type Intent } from '../lib/modelReader'
 import { ReportButton } from './ReportButton'
 import { readWithModel, transcribe, warmReader, type Served } from '../lib/ai'
 import { agreeToMic, MAX_SECONDS, micAgreed, Recorder, toBase64, wavFrom } from '../lib/voice'
 import { firebaseConfigured } from '../lib/firebase'
-import { STATE_TEXT, useReaderStatus } from '../lib/readerStatus'
+import { cloudProblemOf, STATE_TEXT, useReaderStatus, type CloudProblem } from '../lib/readerStatus'
 import { readParts, sessionLine, type Read } from '../lib/parse'
 import {
   applyClassEdit,
@@ -51,11 +51,17 @@ interface ClassItem {
   served?: Served
 }
 
-/** What the model made of one part of the words the rules could not read. */
-type ModelState = { state: 'pending' } | { state: 'done'; read: Read[]; served: Served } | { state: 'failed' }
+/** What the model made of the whole line. */
+type ModelState =
+  | { state: 'pending' }
+  | { state: 'done'; read: Read[]; served: Served; intent: Intent | null; untimed: string[] }
+  | { state: 'failed'; why: CloudProblem }
 
-/** How long typing must pause before an unread part is sent to the model. */
-const MODEL_PAUSE_MS = 650
+/** The model's answer and the text it was given, so an answer for words since changed is not shown. */
+type LineRead = { input: string; answer: ModelState }
+
+/** How long typing must pause before the line is sent to the model. */
+const MODEL_PAUSE_MS = 900
 /** A press on the mic shorter than this is a tap: it keeps listening until it is tapped again. */
 const HOLD_MS = 400
 
@@ -112,37 +118,69 @@ export function Log({
 
   const lastWeight = useMemo(() => lastWeightFrom(sessions), [sessions])
   const parts = useMemo(() => readParts(words, lastWeight, learned), [words, lastWeight, learned])
-  const [model, setModel] = useState<Record<string, ModelState>>({})
+  const [lineRead, setLineRead] = useState<LineRead | null>(null)
   const status = useReaderStatus()
   // With no way to read a messy line right now (offline with no device model, or the cloud refused), it waits.
   const modelCanRead = !['offline-rules', 'quota-rules', 'blocked', 'rules'].includes(status.state)
+  // What is sent to the model for the words as they stand: never a body note.
+  const input = useMemo(() => modelInput(words.trim()), [words])
+  const answer = lineRead?.input === input ? lineRead.answer : undefined
 
-  // Parts the rules could not read go to the model once typing pauses. Each part is asked once.
+  // The whole line goes to the model once typing pauses, in whatever words it was typed or said: on the device
+  // when it has a model, in the cloud when it does not. Its answer, in one fixed shape, replaces what the rules
+  // read straight away. A line already read is not asked again.
   useEffect(() => {
-    if (!firebaseConfigured || !modelCanRead) return
-    const waiting = parts.filter((p) => p.unread && !model[p.workout])
-    if (!waiting.length) return
+    if (!firebaseConfigured || !modelCanRead || !input) return
+    if (answer && answer.state !== 'failed') return
     const t = setTimeout(() => {
-      for (const p of waiting) {
-        setModel((m) => ({ ...m, [p.workout]: { state: 'pending' } }))
-        readWithModel(p.workout, p.source, learned)
-          .then((r) => setModel((m) => ({ ...m, [p.workout]: r.read ? { state: 'done', read: r.read, served: r.served } : { state: 'failed' } })))
-          .catch(() => setModel((m) => ({ ...m, [p.workout]: { state: 'failed' } })))
-      }
+      const said = words.trim()
+      setLineRead({ input, answer: { state: 'pending' } })
+      const settle = (a: ModelState) => setLineRead((l) => (l?.input === input ? { input, answer: a } : l))
+      readWithModel(said, said, learned, undefined, lastWeight)
+        .then((r) => settle({ state: 'done', read: r.read ?? [], served: r.served, intent: r.intent, untimed: r.untimed }))
+        .catch((e) => settle({ state: 'failed', why: cloudProblemOf(e) }))
     }, MODEL_PAUSE_MS)
     return () => clearTimeout(t)
-  }, [parts, model, learned, modelCanRead])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [input, learned, lastWeight, modelCanRead])
 
-  // The reading: the rules' for each part, or the model's where the rules could not read it.
-  const read: Array<{ r: Read; served?: Served }> = parts.flatMap((p) => {
-    const m = p.unread ? model[p.workout] : undefined
-    if (m?.state === 'done') return m.read.map((r) => ({ r, served: m.served }))
-    return p.read.map((r) => ({ r }))
-  })
-  const pending = parts.filter((p) => p.unread && model[p.workout]?.state === 'pending')
-  const failed = parts.filter((p) => p.unread && model[p.workout]?.state === 'failed' && !p.read.length)
-  // Parts that cannot be read until there is a signal or a device model: kept, and said so.
-  const waitingForModel = modelCanRead ? [] : parts.filter((p) => p.unread && !p.read.length && !model[p.workout])
+  // The reading: the model's for the whole line once it has answered with something to log; until then, or when
+  // it cannot be asked, what the rules read straight away.
+  const read: Array<{ r: Read; served?: Served }> =
+    answer?.state === 'done' && answer.read.length
+      ? answer.read.map((r) => ({ r, served: answer.served }))
+      : parts.flatMap((p) => p.read.map((r) => ({ r })))
+  const rulesRead = parts.some((p) => p.read.length)
+  const readingNow = !!input && answer?.state === 'pending'
+  // Why nothing is on the route for words that are there: the model could not be asked, or found nothing to log.
+  const emptyWhy: string | null =
+    !input || read.length || readingNow
+      ? null
+      : answer?.state === 'failed'
+        ? answer.why === 'app-check'
+          ? 'The cloud did not accept this app, so this could not be read. Add it by hand below.'
+          : answer.why === 'network'
+            ? 'Could not reach the cloud. Add it by hand below, or try again with a signal.'
+            : answer.why === 'quota'
+              ? 'Cloud allowance used up for today. Add it by hand below.'
+              : 'Could not read this. Add it by hand below.'
+        : answer?.state === 'done'
+          ? answer.intent === 'question'
+            ? 'That reads as a question. This screen logs what you did; Today suggests what to do next.'
+            : answer.intent === 'note'
+              ? 'Nothing to log in that, only how you feel.'
+              : answer.intent === 'log'
+                ? 'That reads as a workout, but there is nothing to count yet. Add the sets and reps, or the time: chest day 1 hr.'
+                : 'No workout found in that. Try: bench 4x8 @60, or badminton 1 hr.'
+          : !firebaseConfigured
+            ? 'No workout found in that. Try: bench 4x8 @60, or badminton 1 hr.'
+            : !modelCanRead
+              ? status.online
+                ? 'Can not be read right now. Add it by hand below.'
+                : 'Read when there is a signal, or add it by hand below.'
+              : null
+  // Something named with no time to count ("a 5k run"): asked about rather than dropped.
+  const untimedNames = answer?.state === 'done' ? answer.untimed : []
   const servedBy = read.find((x) => x.served)?.served
   // What was said about the body: split off the line, shown apart, and kept on this device only.
   const notes = parts.map((p) => p.note).filter(Boolean)
@@ -479,33 +517,30 @@ export function Log({
           </div>
         )}
 
-        {pending.map((p) => (
-          <div className="row stn dashed" key={'pending' + p.workout}>
+        {readingNow && (
+          <div className="row stn dashed" key="reading">
             <Rail kind="open" />
             <div className="stnbody reading" role="status">
-              <p className="said">{p.source}</p>
-              <span className="readingnow">Reading</span>
+              <span className="readingnow">{rulesRead ? 'Checking the whole line' : 'Reading'}</span>
             </div>
           </div>
-        ))}
-        {waitingForModel.map((p) => (
-          <div className="row stn dashed" key={'waiting' + p.workout}>
+        )}
+        {untimedNames.length > 0 && (
+          <div className="row stn dashed" key="untimed">
             <Rail kind="open" />
-            <div className="stnbody reading">
-              <p className="said">{p.source}</p>
-              <span className="unit">{status.online ? 'Can not be read right now. Add it by hand below.' : 'Read when there is a signal, or add it by hand below.'}</span>
+            <div className="stnbody reading" role="status">
+              <p className="why">{untimedNames.join(' and ')}: how long? Say the time ("5k run in 30 min") or add it by hand below.</p>
             </div>
           </div>
-        ))}
-        {failed.map((p) => (
-          <div className="row stn dashed" key={'failed' + p.workout}>
+        )}
+        {emptyWhy && !untimedNames.length && (
+          <div className="row stn dashed" key="why">
             <Rail kind="open" />
-            <div className="stnbody reading">
-              <p className="said">{p.source}</p>
-              <span className="unit">Could not read this. Add it by hand below.</span>
+            <div className="stnbody reading" role="status">
+              <p className="why">{emptyWhy}</p>
             </div>
           </div>
-        ))}
+        )}
 
         <div className={`row tail${firstOpen !== -1 ? ' dashed' : ''}${items.length ? '' : ' bare'}`}>
           <Rail kind={items.length ? 'pass' : 'none'} />

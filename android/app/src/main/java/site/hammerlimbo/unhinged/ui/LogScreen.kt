@@ -132,8 +132,8 @@ fun LogScreen(
         // Not tied to this effect: the answer is kept even if the screen recomposes, and dropped if the words moved on.
         scope.launch {
             val answer = try {
-                val r = reading.read(words, words, learned)
-                ModelState.Done(r.read.orEmpty(), r.served, r.intent)
+                val r = reading.read(words, words, learned, lastWeight)
+                ModelState.Done(r.read.orEmpty(), r.served, r.intent, r.untimed)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -275,7 +275,18 @@ fun LogScreen(
                     }
                 }
             }
-            emptyWhy?.let { why ->
+            // Something named with no time to count ("a 5k run"): asked about rather than dropped.
+            val untimed = (answer as? ModelState.Done)?.untimed.orEmpty()
+            if (untimed.isNotEmpty()) {
+                key("untimed") {
+                    RouteRow(tailInk, Stop.OPEN, dashed = true) {
+                        Column(Modifier.padding(bottom = 18.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
+                            BasicText("${untimed.joinToString(" and ")}: how long? Say the time (\"5k run in 30 min\") or add it by hand below.", style = Type.bodyBright)
+                        }
+                    }
+                }
+            }
+            emptyWhy?.takeIf { untimed.isEmpty() }?.let { why ->
                 key("why") {
                     RouteRow(tailInk, Stop.OPEN, dashed = true) {
                         Column(Modifier.padding(bottom = 18.dp).semantics { liveRegion = LiveRegionMode.Polite }) {

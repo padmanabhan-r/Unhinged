@@ -51,7 +51,7 @@ sealed interface SheetItem {
 sealed interface ModelState {
     data object Pending : ModelState
     /** [intent] is what the model judged the line was for; [read] may be empty when it found nothing to log. */
-    data class Done(val read: List<Read>, val served: Served, val intent: site.hammerlimbo.unhinged.core.Intent? = null) : ModelState
+    data class Done(val read: List<Read>, val served: Served, val intent: site.hammerlimbo.unhinged.core.Intent? = null, val untimed: List<String> = emptyList()) : ModelState
     /** [why] is what the cloud said was wrong, or null when the answer simply did not fit. */
     data class Failed(val why: site.hammerlimbo.unhinged.core.CloudProblem? = null) : ModelState
 }

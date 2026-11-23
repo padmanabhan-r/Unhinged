@@ -62,3 +62,41 @@ describe('body notes never reach the model', () => {
     expect(readingPrompt('dedlift 3x5 @110').endsWith('Entry: dedlift 3x5 @110')).toBe(true)
   })
 })
+
+describe('the whole-line reader', () => {
+  it('says what the line is for', async () => {
+    const { intentOf } = await import('./modelReader')
+    expect(intentOf({ intent: 'log', items: [] })).toBe('log')
+    expect(intentOf({ intent: 'Question', items: [] })).toBe('question')
+    expect(intentOf({ items: [] })).toBeNull()
+    expect(readingPrompt('x')).toContain('"intent"')
+  })
+  it('puts an activity the app does not know on the line the model gave it', () => {
+    const act = { kind: 'activity' as const, name: 'chest workout', sets: null, reps: null, seconds: null, weight: null, unit: null, minutes: 60 }
+    expect(fromModel({ items: [{ ...act, line: 'strength' }] }, 'x')).toEqual([{ kind: 'class', block: { source: 'x', name: 'Chest workout', minutes: 60, line: 'strength' } }])
+    // Without a line from the model, the app asks.
+    const [asked] = fromModel({ items: [act] }, 'x')!
+    expect(asked.kind === 'class' && asked.block.unsure).toBe(true)
+  })
+  it('takes a body part on its own for a workout, not a note', () => {
+    expect(splitNote('chest day felt great')).toEqual({ workout: 'chest day', note: 'felt great' })
+    expect(splitNote('back and biceps 45 min')).toEqual({ workout: 'back and biceps 45 min', note: '' })
+    expect(splitNote('weighted pull ups 3x8 @10')).toEqual({ workout: 'weighted pull ups 3x8 @10', note: '' })
+    expect(splitNote('left knee')).toEqual({ workout: '', note: 'left knee' })
+    expect(splitNote('my lower back was sore')).toEqual({ workout: '', note: 'my lower back was sore' })
+    expect(splitNote('squats hurt my knee')).toEqual({ workout: 'squats', note: 'hurt my knee' })
+    expect(splitNote('shoulder twingy')).toEqual({ workout: '', note: 'shoulder twingy' })
+  })
+  it('fills a lift with no weight said from last time, as a guess to confirm', () => {
+    const r = fromModel({ items: [lift('laterals', 3, 15, null), lift('push ups', 3, 20, null, 'none')] }, 'x', {}, (n) => (n === 'Lateral raise' ? 8 : null))!
+    expect(r.map((x) => x.kind === 'lift' && [x.station.kg, x.station.guess])).toEqual([[8, ['kg']], [null, []]])
+  })
+  it('takes a number for a weight whatever unit came with it, and asks about an activity with no time', async () => {
+    const { untimed } = await import('./modelReader')
+    const [r] = fromModel({ items: [lift('Squat', 5, 5, 80, 'none')] }, 'x')!
+    expect(r.kind === 'lift' && r.station.kg).toBe(80)
+    const json = { intent: 'log', items: [{ kind: 'activity', name: '5k run', sets: null, reps: null, seconds: null, weight: null, unit: null, minutes: null, line: 'cardio' }] }
+    expect(untimed(json)).toEqual(['5k run'])
+    expect(fromModel(json, 'x')).toBeNull()
+  })
+})

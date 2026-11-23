@@ -18,7 +18,7 @@
 - **Firebase AI Logic features used:** hybrid inference in three modes (PREFER_ON_DEVICE for reading shorthand, ONLY_ON_DEVICE for notes about the body, PREFER_IN_CLOUD for tomorrow's session), cloud-only calls with audio, image and PDF input, JSON schema output, App Check enforcement
 - **On-device and cloud models:** Chrome's built-in model on the web (on our Mac, with the built-in AI flag the event's FAQ names turned on, Chrome's files name it `gemma4-2b-it`; `v3Nano` is also present) and the phone's AICore model on Android; `gemini-3.5-flash-lite` in the cloud (free tier)
 - **Started:** 2026-11-18T09:49:15+05:30
-- **Last updated:** 2026-11-23T07:56:00+05:30
+- **Last updated:** 2026-11-23T09:20:00+05:30
 
 ## Log
 
@@ -600,3 +600,29 @@ The first test on a phone, and what it showed.
   checked before saving.
 - **Hosted URL:** https://unhinged-log.web.app, redeployed with the tap-to-talk mic.
 - **GitHub release:** `v0.2.4`, with the signed APK.
+
+### 2026-11-23 - notes (26)
+Nothing was being logged from the Play build: App Check, and a reader that ignored most of what was said.
+
+- **App Check refused every Play-installed copy.** The Firebase App Check API showed every Play Integrity exchange
+  from the Android app refused (403) at 08:28. Play Console's App signing page showed the app signing key had been
+  upgraded to a new "quantum-ready" key on 21 Nov, so Play signs the app with a certificate App Check did not
+  know (it had only the first key's fingerprint). The new key's SHA-256 was added in Firebase project settings,
+  which App Check reads; both fingerprints are now listed. No new build was needed for this.
+- **The reader:** the rules only sent a part to a model when it held a number, so "did chest and triceps for an hour"
+  was dropped, and a body part such as "chest" made a whole line a note about the body ("Save note"). Now the whole
+  line, with any body note removed, goes to the model once typing pauses, and comes back in one response schema:
+  an intent (log, note, question, unclear) and each lift or activity with sets, reps, weight or minutes and an
+  activity's line. The cloud enforces the schema (`responseSchema` on Android, `responseJsonSchema` on the web); the
+  on-device model is given it in the prompt. The rules still show clean shorthand instantly and stand in when no
+  model can be asked. A line with nothing to log says why; an activity with no time ("a 5k run") is asked about.
+- **Note splitter:** whole words only ("weighted" is not "weigh"), and a body part on its own is a workout.
+- **Checked against the cloud model** (web build in a separate headless Chrome, and the same prompt sent with the
+  Android schema shape, which the API accepted with identical answers): "did chest and triceps for an hour" became
+  Chest and triceps, 60 min; "four sets of eight on bench at sixty, then 20 min on the bike" became Bench press 4 × 8
+  at 60 kg and Cycling 20 min; a question and "chest day felt great" said why nothing was logged. Two faults found and
+  fixed: "at 80" came back with unit "none" and was taken for bodyweight (a number is now a weight whatever the unit),
+  and "a 5k run" came back with no minutes and was dropped silently (now asked about).
+- **Not yet seen on a phone:** 0.2.5 is on the internal testing track; 0.2.6 adds the two fixes above.
+- **Tests:** `npm test` ran, 153 passed. `./gradlew :app:testDebugUnitTest` ran, 132 passed (19 skipped).
+- **Hosted URL:** https://unhinged-log.web.app, redeployed with the whole-line reader.

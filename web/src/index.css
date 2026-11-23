@@ -2659,6 +2659,16 @@ button {
   overflow-wrap: anywhere;
 }
 
+/* Why nothing is on the route for words that are there. */
+.reading .why {
+  margin: 4px 0 2px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--porcelain);
+  text-wrap: pretty;
+}
+
 .readingnow {
   font-family: var(--cond);
   font-size: 12px;

@@ -15,7 +15,7 @@
 ![Event](https://img.shields.io/badge/%23BuildHybridAI-2026-f2a900?style=flat-square&labelColor=0b0e14)
 ![Platforms](https://img.shields.io/badge/platforms-Web_%7C_Android-2f6bff?style=flat-square&labelColor=0b0e14)
 ![Status](https://img.shields.io/badge/status-in_development-f2a900?style=flat-square&labelColor=0b0e14)
-![Tests](https://img.shields.io/badge/tests-148_web_%7C_126_Android_%7C_11_rules-1f9d55?style=flat-square&labelColor=0b0e14)
+![Tests](https://img.shields.io/badge/tests-153_web_%7C_132_Android_%7C_11_rules-1f9d55?style=flat-square&labelColor=0b0e14)
 [![Release](https://img.shields.io/badge/release-v0.2.4-f4f1e8?style=flat-square&labelColor=0b0e14)](https://github.com/padmanabhan-r/Unhinged/releases/tag/v0.2.4)
 [![Live](https://img.shields.io/badge/live-unhinged--log.web.app-2f6bff?style=flat-square&labelColor=0b0e14)](https://unhinged-log.web.app)
 ![Licence](https://img.shields.io/badge/licence-Apache--2.0-f4f1e8?style=flat-square&labelColor=0b0e14)
@@ -56,8 +56,9 @@ counted, for you to check before anything is saved.
 
 It is being built for [#BuildHybridAI 2026](https://firebasehybridaihackathon.devpost.com/), where apps run
 generative AI on the device and fall back to the cloud through the Firebase AI Logic SDK. This repository holds the
-web app and the Android app as they stand today. Clean shorthand is read by plain code with no model. Messier lines
-go through Firebase AI Logic, on the device where it can and in the cloud where it cannot. What you say about your
+web app and the Android app as they stand today. Every line goes through Firebase AI Logic and comes back in one fixed
+schema, on the device where it can and in the cloud where it cannot; plain code reads clean shorthand instantly while
+it does, and stands in when no model can be asked. What you say about your
 body is read on the device only and never leaves it. Tomorrow's session, a spoken line and a photographed plan are
 read in the cloud, and every answer says where it came from.
 
@@ -79,9 +80,11 @@ a notes app that cannot add anything up.
    counts sets; the other three count minutes. Every station is drawn in its own line's colour, so a session that
    mixes a bench press, a game of badminton and a run changes colour along the route. A planned session, a random
    workout and a random game all end up in the same place.
-4. **Messy lines go to a model.** The rules read clean shorthand instantly. Anything they cannot place, such as
-   "four sets of eight on bench at sixty", a typo, or a different weight on each set, goes to a model through Firebase
-   AI Logic: on the device where it can run, in the cloud where it cannot. Each station it read says which.
+4. **The whole line goes to a model, and comes back structured.** "did chest and triceps for an hour", "four sets of
+   eight on bench at sixty, then 20 min on the bike": once typing pauses, the line goes through Firebase AI Logic (on
+   the device where it can run, in the cloud where it cannot) and comes back in one fixed schema: what the line is for
+   (logging, a note, a question) and each lift or activity with its sets, reps, weight or minutes. Each station says
+   where it was read. The rules show clean shorthand instantly meanwhile, and a line with nothing to log says why.
 5. **What you say about your body stays on the device.** "left knee felt twingy", "weighed 72.4" and "felt heavy"
    are split off the line before anything is read, shown apart with a lock, and kept in their own store. Only the
    on-device model ever reads them, and only when the app's own check finds one. The cloud never sees them.
@@ -167,20 +170,21 @@ Measured between 20 and 22 November 2026.
 | Tomorrow's session with that plan | Came back as the plan's next day, with the person's own weights, in 2.4 s | Sample week, plan stored |
 | A setting changed in the Firebase console | Reached the open app in about **4 s** and changed the planner's answer, with no build and no reload | A prompt published with `firebase deploy --only remoteconfig` while the app was open |
 | A session saved with the cloud copy cut off | Waited in the queue on the device and reached Firestore **0.4 s** after reconnecting | Firestore's network switched off, a session saved, switched back on |
-| Tests | 148 pass on the web, 126 on Android, 11 on the Firestore rules in the emulator | `npm test`; `./gradlew :app:testDebugUnitTest`; `npm run test:rules` |
+| Tests | 153 pass on the web, 132 on Android, 11 on the Firestore rules in the emulator | `npm test`; `./gradlew :app:testDebugUnitTest`; `npm run test:rules` |
 | Cold start on a phone | 499 ms | OnePlus 11R, Android 16, release-speed build, `adb shell am start -W` |
 | Frame time on a phone at 120 Hz | 50th percentile 8 ms, 90th 16 ms, 99th 26 ms; 3.1% of 581 frames slow | Same phone and build, every screen with scrolling and typing, `adb shell dumpsys gfxinfo` |
 | One prompt through Firebase AI Logic | Chrome on a Mac, on the device: **587 ms**. Same prompt in the cloud (`gemini-3.5-flash-lite`): 2,285 ms on the Mac, 3,395 ms on a phone with no on-device model | The app's "Where the reading happens" check, on unhinged-log.web.app and the Android debug build |
 
-The rules read clean shorthand instantly with no model. The model takes the rest: other word orders, spoken numbers,
-typos the rules cannot place, and anything else, and its answer is checked in code before it reaches the sheet.
+The rules read clean shorthand instantly with no model. The model then reads the whole line into a fixed schema
+(enforced in the cloud, given in the prompt on the device) and its answer is checked in code before it replaces what
+the rules read. The figures below were measured when the model read only the parts the rules could not.
 
 ## The tech, part by part
 
 | Part | Built with | What it does |
 |---|---|---|
 | Reader | Plain code, no model: `web/src/lib/parse.ts`, `android/.../core/Parse.kt` | Turns clean shorthand into lifts and timed activities as you type. The instant path, and the fallback when no model is available |
-| Model reader | Firebase AI Logic, PREFER_ON_DEVICE: the device's built-in model, else `gemini-3.5-flash-lite`; `web/src/lib/modelReader.ts`, `web/src/lib/ai.ts`, `android/.../core/ModelReader.kt`, `android/.../ai/ReadingModel.kt` | Reads the parts the rules cannot, as JSON in a fixed shape that code checks before use. A note about the body is removed before anything is sent |
+| Model reader | Firebase AI Logic, PREFER_ON_DEVICE: the device's built-in model, else `gemini-3.5-flash-lite`; `web/src/lib/modelReader.ts`, `web/src/lib/ai.ts`, `android/.../core/ModelReader.kt`, `android/.../ai/ReadingModel.kt` | Reads the whole line into a response schema: an intent (log, note, question, unclear) and each lift or activity, with an activity's line. Code checks it before use; a missing weight is offered from last time as a guess. A note about the body is removed before anything is sent |
 | Tomorrow's session | Firebase AI Logic, PREFER_IN_CLOUD, `gemini-3.5-flash-lite`; `web/src/lib/tomorrow.ts`, `android/.../core/Tomorrow.kt` | Counts the last 28 days in code, asks the model for tomorrow from those counts alone, checks its answer and fills weights from history. Measured: 3.4 s in the cloud |
 | Body notes | Firebase AI Logic, ONLY_ON_DEVICE, behind our own check that the model is there; `web/src/lib/bodyNotes.ts`, `notes.ts`, `android/.../core/BodyNotes.kt`, `Notes.kt` | Splits what is said about the body off the line, reads it with plain code and then the on-device model, keeps only the person's own words, and marks the lifts a note touches in tomorrow's session. A private store on the device; never in a cloud prompt, never copied |
 | Voice | Firebase AI Logic, ONLY_IN_CLOUD, `gemini-3.5-flash-lite` with audio; `web/src/lib/voice.ts`, `android/.../core/Voice.kt`, `ai/VoiceRecorder.kt`, `ui/Voice.kt` | Records up to 20 seconds as 16 kHz mono WAV, sends it to be written down, and puts the words in the box. Silence is not sent |

@@ -14,6 +14,12 @@ let cloudProblemAt = 0
 const listeners = new Set<() => void>()
 const emit = () => listeners.forEach((f) => f())
 
+/** What a failed cloud call says about the cloud. */
+export function cloudProblemOf(error: unknown): CloudProblem {
+  const text = String(error)
+  return /quota|429|exhausted|rate/i.test(text) ? 'quota' : /app.?check|401|unauthenticated/i.test(text) ? 'app-check' : /fetch|network|offline|failed to/i.test(text) ? 'network' : null
+}
+
 /** Records what a failed cloud call says about the cloud. A success clears it. */
 export function noteCloudResult(error: unknown | null): void {
   if (error === null) {
@@ -23,8 +29,7 @@ export function noteCloudResult(error: unknown | null): void {
     }
     return
   }
-  const text = String(error)
-  cloudProblem = /quota|429|exhausted|rate/i.test(text) ? 'quota' : /app.?check|401|unauthenticated/i.test(text) ? 'app-check' : /fetch|network|offline|failed to/i.test(text) ? 'network' : null
+  cloudProblem = cloudProblemOf(error)
   cloudProblemAt = Date.now()
   emit()
 }

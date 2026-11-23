@@ -11,13 +11,13 @@ import { firebaseApp, startAppCheck } from './firebase'
 import { noteCloudResult } from './readerStatus'
 import { recordModelCall } from './perf'
 import { DailyShareUsed, cacheReading, cachedReading, cloudCallsLeft, spendCloudCall } from './budget'
-import { fromModel, modelInput, parseModelText, READING_SCHEMA, readingPrompt } from './modelReader'
+import { fromModel, intentOf, modelInput, parseModelText, READING_SCHEMA, readingPrompt, untimed, type Intent } from './modelReader'
 import { NOTE_SCHEMA, notePrompt } from './bodyNotes'
 import type { Plan, Session, Suggestion } from './model'
 import { IMPORT_SCHEMA, toPlan } from './planImport'
 import { DEFAULTS, readingTag, settings } from './settings'
 import { digest, PLAN_SCHEMA, planPrompt, toSuggestion, tomorrowOf } from './tomorrow'
-import type { Read } from './parse'
+import type { LastWeight, Read } from './parse'
 import { tidyTranscript } from './voice'
 
 // Every model call in the app goes through Firebase AI Logic. Nothing calls a model API directly.
@@ -141,7 +141,7 @@ export function workoutReader(mode: InferenceMode = readingMode()): GenerativeMo
     mode,
     inCloudParams: {
       model,
-      generationConfig: { maxOutputTokens: 400, responseMimeType: 'application/json', responseJsonSchema: READING_SCHEMA as unknown as Record<string, unknown> },
+      generationConfig: { maxOutputTokens: 600, responseMimeType: 'application/json', responseJsonSchema: READING_SCHEMA as unknown as Record<string, unknown> },
     },
     onDeviceParams: { createOptions: EXPECT, promptOptions: { responseConstraint: READING_SCHEMA } },
   }))
@@ -151,17 +151,24 @@ export interface ModelReading {
   read: Read[] | null
   served: Served
   ms: number
+  /** What the model judged the line was for. */
+  intent: Intent | null
+  /** Activities named with no time given, to be asked about. */
+  untimed: string[]
 }
 
 /**
- * Reads one part of a line that the rules could not. Body notes are removed before anything is sent,
- * because the answer may come from the cloud. Returns null readings when the model's answer does not fit.
+ * Reads a whole line as typed or said. Body notes are removed before anything is sent, because the answer may
+ * come from the cloud. Returns null readings when the model's answer does not fit; the intent says what the
+ * line was for.
  */
 export async function readWithModel(
   workout: string,
   source: string,
   learned: Learned = {},
   mode: InferenceMode = readingMode(),
+  /** Last time's weight for a lift, offered as a guess where none was said. */
+  lastWeight: LastWeight = () => null,
 ): Promise<ModelReading> {
   const now = settings()
   if (!firebaseApp()) throw new Error('Firebase is not configured')
@@ -173,7 +180,7 @@ export async function readWithModel(
   const cached = kv ? cachedReading(kv, cacheAs) : null
   if (cached) {
     recordModelCall('model_read', 'cache', Date.now(), 1)
-    return { read: fromModel(cached.json, source, learned), served: cached.served, ms: 0 }
+    return { read: fromModel(cached.json, source, learned, lastWeight), served: cached.served, ms: 0, intent: intentOf(cached.json), untimed: untimed(cached.json) }
   }
   // A cloud call needs a share of today's allowance. With the share spent, a device that has the model reads
   // on the device only; one that does not cannot read this line today.
@@ -210,9 +217,10 @@ export async function readWithModel(
     if (kv) spendCloudCall(kv)
   }
   const json = parseModelText(result.response.text())
-  const read = fromModel(json, source, learned)
-  if (kv && read?.length) cacheReading(kv, cacheAs, { json, served })
-  return { read, served, ms }
+  const read = fromModel(json, source, learned, lastWeight)
+  const intent = intentOf(json)
+  if (kv && (read?.length || intent)) cacheReading(kv, cacheAs, { json, served })
+  return { read, served, ms, intent, untimed: untimed(json) }
 }
 
 /**
