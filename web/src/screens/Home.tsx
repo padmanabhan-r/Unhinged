@@ -38,7 +38,10 @@ function keepWritten(w: Written): void {
 
 /** Up to three of a planned session's lifts and activities, as short lines. */
 function items(s: Suggestion): Array<[string, string]> {
-  const lifts = s.lifts.map((l): [string, string] => [l.name, [fmtWork(l), l.kg !== null ? `${fmtKg(l.kg)} kg` : ''].filter(Boolean).join(' · ')])
+  const lifts = s.lifts.map((l): [string, string] => [
+    l.name,
+    [fmtWork(l), l.kg !== null ? `${fmtKg(l.kg)} kg` : ''].filter(Boolean).join(' · '),
+  ])
   const acts = (s.activities ?? []).map((a): [string, string] => [a.name, `${a.minutes} min`])
   return [...lifts, ...acts]
 }
@@ -47,7 +50,31 @@ function items(s: Suggestion): Array<[string, string]> {
  * The first screen: how the person is doing. A sentence on progress (counted in code, phrased by a model where
  * one can answer), the week's dials, what looks off, the next session, then the week map and best lifts.
  */
-export function Home({ sessions, suggestions, onLog, onPlan }: { sessions: Session[]; suggestions: Suggestion[]; onLog: () => void; onPlan: () => void }) {
+/** Lines to start from on an empty Home: one tap opens Log with the line read. */
+const EXAMPLES = [
+  'bench 4x8 @60, squats 5x5 @80',
+  '5k run in 28 min',
+  'badminton 1 hr',
+  'yoga 30 min, then a 20 min walk',
+]
+
+export function Home({
+  sessions,
+  suggestions,
+  onLog,
+  onPlan,
+  onTry,
+  onSample,
+}: {
+  sessions: Session[]
+  suggestions: Suggestion[]
+  onLog: () => void
+  onPlan: () => void
+  /** Opens Log with this line already typed and read. */
+  onTry?: (line: string) => void
+  /** Fills an empty log with the labelled sample data. */
+  onSample?: () => void
+}) {
   const p = useMemo(() => progress(sessions, new Date()), [sessions])
   const facts = progressFacts(p)
   const key = factsKey(facts)
@@ -61,7 +88,12 @@ export function Home({ sessions, suggestions, onLog, onPlan }: { sessions: Sessi
     let live = true
     void writeSummary(facts).then((r) => {
       if (!r) return
-      const w: Written = { key, text: r.text, served: r.served, at: new Date().toISOString() }
+      const w: Written = {
+        key,
+        text: r.text,
+        served: r.served,
+        at: new Date().toISOString(),
+      }
       keepWritten(w)
       if (live) setWritten(w)
     })
@@ -80,16 +112,68 @@ export function Home({ sessions, suggestions, onLog, onPlan }: { sessions: Sessi
     <>
       <main className="page home">
         {p.empty ? (
-          <section className="homeempty">
-            <h2>No workouts yet</h2>
-            <p>Log your first one and your progress shows up here.</p>
-          </section>
+          <>
+            <section className="homeempty">
+              <h2>No plan? Start with what you did</h2>
+              <p>
+                Type or say a workout the way you would text a friend. Unhinged turns it into sets and minutes, and your
+                week builds from there.
+              </p>
+              <div className="choices">
+                <button className="choice" onClick={onLog}>
+                  <span className="mark roundel" aria-hidden="true" />
+                  <b>Log a workout</b>
+                  <span>What you did today, in your own words</span>
+                </button>
+                <button className="choice" onClick={onPlan}>
+                  <span className="mark planned" aria-hidden="true" />
+                  <b>Plan a session</b>
+                  <span>Type one, or bring a plan from a photo</span>
+                </button>
+              </div>
+              <h3 className="trylabel">Or tap one to see how it is read</h3>
+              <div className="trylines">
+                {EXAMPLES.map((e) => (
+                  <button key={e} className="tryline" onClick={() => onTry?.(e)}>
+                    {e}
+                  </button>
+                ))}
+              </div>
+              {onSample && (
+                <button className="change sample" onClick={onSample}>
+                  Or see it with sample data
+                </button>
+              )}
+            </section>
+            <Dials sessions={sessions} active={null} drop={false} />
+            <section className="willsay" aria-label="What Home will tell you">
+              <h3>Once you log, Home tells you</h3>
+              <ul>
+                <li style={{ ['--line' as string]: 'var(--strength)' }}>
+                  <i aria-hidden="true" />
+                  <span>How this week compares with the last, in a line</span>
+                </li>
+                <li style={{ ['--line' as string]: 'var(--sport)' }}>
+                  <i aria-hidden="true" />
+                  <span>What needs attention: a lopsided week, a week far over your usual, no rest day</span>
+                </li>
+                <li style={{ ['--line' as string]: 'var(--cardio)' }}>
+                  <i aria-hidden="true" />
+                  <span>Your next session, written each evening or set by you</span>
+                </li>
+              </ul>
+            </section>
+          </>
         ) : (
           <>
             <section className="homesum" aria-live="polite">
               <h3>How you&rsquo;re doing</h3>
               <p key={model ? 'model' : 'code'}>{model?.text ?? progressLine(p)}</p>
-              {model && showWhere && <span className={`servedtag ${model.served}`}>{model.served === 'on-device' ? 'Written on this device' : 'Written in the cloud'}</span>}
+              {model && showWhere && (
+                <span className={`servedtag ${model.served}`}>
+                  {model.served === 'on-device' ? 'Written on this device' : 'Written in the cloud'}
+                </span>
+              )}
             </section>
             <Dials sessions={sessions} active={null} drop={false} />
             {p.attention.length > 0 && (
@@ -108,42 +192,46 @@ export function Home({ sessions, suggestions, onLog, onPlan }: { sessions: Sessi
           </>
         )}
 
-        <section className="nextcard" aria-label="Next session">
-          <h3>Next session</h3>
-          {next ? (
-            <button className="card" onClick={onPlan}>
-              <b>{next.when === 'today' ? 'Today' : 'Tomorrow'}</b>
-              <p className="why">{next.suggestion.why}</p>
-              <ul>
-                {shown.slice(0, 3).map(([name, work], i) => (
-                  <li key={i}>
-                    <span>{name}</span>
-                    <span>{work}</span>
-                  </li>
-                ))}
-              </ul>
-              {shown.length > 3 && <p className="more">+ {shown.length - 3} more</p>}
-              <span className="open">Open plan</span>
-            </button>
-          ) : (
-            <div className="card quietcard">
-              <p>Nothing planned yet</p>
-              <button className="change" onClick={onPlan}>
-                Plan it
+        {(!p.empty || next) && (
+          <section className="nextcard" aria-label="Next session">
+            <h3>Next session</h3>
+            {next ? (
+              <button className="card" onClick={onPlan}>
+                <b>{next.when === 'today' ? 'Today' : 'Tomorrow'}</b>
+                <p className="why">{next.suggestion.why}</p>
+                <ul>
+                  {shown.slice(0, 3).map(([name, work], i) => (
+                    <li key={i}>
+                      <span>{name}</span>
+                      <span>{work}</span>
+                    </li>
+                  ))}
+                </ul>
+                {shown.length > 3 && <p className="more">+ {shown.length - 3} more</p>}
+                <span className="open">Open plan</span>
               </button>
-            </div>
-          )}
-        </section>
+            ) : (
+              <div className="card quietcard">
+                <p>Nothing planned yet</p>
+                <button className="change" onClick={onPlan}>
+                  Plan it
+                </button>
+              </div>
+            )}
+          </section>
+        )}
 
         {!p.empty && <Insights sessions={sessions} embedded />}
       </main>
-      <div className="dock">
-        <button className="save" onClick={onLog}>
-          <span className="roundel" aria-hidden="true" />
-          <span>Log a workout</span>
-          <ArrowIcon />
-        </button>
-      </div>
+      {!p.empty && (
+        <div className="dock">
+          <button className="save" onClick={onLog}>
+            <span className="roundel" aria-hidden="true" />
+            <span>Log a workout</span>
+            <ArrowIcon />
+          </button>
+        </div>
+      )}
     </>
   )
 }

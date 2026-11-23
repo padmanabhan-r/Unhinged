@@ -21,7 +21,25 @@ describe('local storage', () => {
   it('saves a session and loads it again from the same place', async () => {
     const kv = memory()
     await localStorageFor(kv).sessions.put(session('a'))
-    expect(localStorageFor(kv).sessions.current()).toEqual([session('a')])
+    expect(localStorageFor(kv).sessions.current()).toEqual([{ ...session('a'), changedAt: expect.any(String) }])
+  })
+
+  it('stamps each write with when it was made, and leaves records applied from the account as they came', async () => {
+    const { sessions } = localStorageFor(memory())
+    await sessions.put(session('a'))
+    expect(Date.parse(sessions.current()[0].changedAt ?? '')).not.toBeNaN()
+    const fromAccount = { ...session('b'), changedAt: '2026-11-21T10:00:00.000Z' }
+    sessions.apply([fromAccount], ['a'])
+    expect(sessions.current()).toEqual([fromAccount])
+  })
+
+  it('tells subscribers once for a whole apply', () => {
+    const { sessions } = localStorageFor(memory())
+    let calls = 0
+    sessions.subscribe(() => calls++)
+    sessions.apply([session('a'), session('b')], [])
+    sessions.apply([], [])
+    expect(calls).toBe(1)
   })
 
   it('replaces a session with the same id and removes one by id', async () => {

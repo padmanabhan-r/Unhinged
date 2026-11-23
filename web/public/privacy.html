@@ -26,14 +26,14 @@
 <body>
 <main>
   <h1>Unhinged: privacy</h1>
-  <p class="date">Last updated 22 November 2026 (settings fetched from Firebase, notes about your body, the microphone, plan import, the optional cloud copy and reports added)</p>
+  <p class="date">Last updated 23 November 2026 (optional sign-in with Google, sync between your devices, account deletion, and the summary on Home added)</p>
 
   <p>Unhinged is a workout tracker made by HammerLimbo. This page says what the app keeps, where it goes, and who
   can see it. It applies to the Android app and to the web app at unhinged-log.web.app.</p>
 
   <div class="box">
-    <p><strong>In short.</strong> Your workouts are stored on your own device. There is no account and no advertising.
-    A cloud copy is there if you want one, and is off unless you turn it on.
+    <p><strong>In short.</strong> Your workouts are stored on your own device. There is no advertising, and no account unless you choose
+    to sign in with Google, which keeps your log in step between your phone and the web.
     The only usage data sent is how long each reading took and where it ran, so we can keep it fast. Words are read on your device whenever it can; only when it cannot, or to write tomorrow's
     session, is something sent to Google's Gemini model in the cloud. Anything you type about your body is never sent.
     If you choose to use the microphone, the recording is sent to the cloud to be written down.</p>
@@ -43,42 +43,50 @@
   <ul>
     <li><strong>Your sessions</strong> (the words you typed and the lifts, sets, weights and activities read from them),
       suggested sessions, and anything you report are stored on your device: in the app's own storage on Android, and
-      in your browser's storage on the web. They are not uploaded anywhere unless you turn on the cloud copy, or
-      press Report on an answer (both below).</li>
+      in your browser's storage on the web. They are not uploaded anywhere unless you sign in, or press Report on
+      an answer (both below).</li>
     <li><strong>Notes about your body</strong>, such as your weight, how a lift felt or a sore knee, are split off what
       you type and stay on your device only, in their own store. When your device has an on-device model, that model
       reads the note on the device; with no such model, nothing reads it but the app's own code. The app remembers a
       note for a week to mark lifts in a suggested session; it does not diagnose or advise. You can delete a note at
       any time in History.</li>
     <li>Uninstalling the app, or clearing the site's data in your browser, deletes everything on the device. If you
-      never turned on the cloud copy and never pressed Report, we hold no copy of anything.</li>
+      never signed in and never pressed Report, we hold no copy of anything.</li>
   </ul>
 
-  <h2>The cloud copy, if you turn it on</h2>
+  <h2>Your account, if you sign in</h2>
   <ul>
-    <li>Under "Where your log is kept" you can choose to keep a cloud copy. It is off until you choose it.</li>
-    <li>Turning it on signs the app in anonymously with Firebase Authentication: a random ID, with no name, email or
-      password. Your sessions and suggested sessions are then copied to Cloud Firestore, a Google database, in a
-      space only that ID can read or write. The data is stored in Google's Mumbai region.</li>
-    <li>Notes about your body are never copied. They are kept in a separate store on your device, any trace of one is
-      removed from a session before it is copied, and the database has no place that accepts one.</li>
-    <li>"Stop and erase the cloud copy" deletes the copy, any reports you sent, and the anonymous ID. Your log on the
-      device is not touched. Erase the copy before you uninstall: afterwards the ID is gone from your device and
-      nobody, including us, can tell which copy was yours.</li>
+    <li>Signing in is optional, and everything works without it. "Continue with Google", in Settings or at the end
+      of the first-run tour, signs you in with Firebase Authentication using your Google account. The app receives
+      your name, your email address and an account ID from Google. It uses them only to show who is signed in and to
+      keep your log in step between the devices you sign in on.</li>
+    <li>While you are signed in, your sessions, suggested sessions and any imported plan are kept in Cloud Firestore, a
+      Google database, in a space only your account can read or write, in Google's Mumbai region. Each device you sign
+      in on keeps its own copy in step with it.</li>
+    <li>Notes about your body are never synced. They are kept in a separate store on the device they were written on,
+      any trace of one is removed from a session before it leaves the device, and the database has no place that
+      accepts one.</li>
+    <li>"Sign out" stops syncing. Your log stays on the device.</li>
+    <li>"Delete my account" (Settings, then Account) deletes your account, everything kept in it and any reports you
+      sent. The log on the device you delete from stays there until you uninstall the app or clear the site's data.
+      You can also ask us by email; see <a href="/delete-account">how to delete your account</a>.</li>
+    <li>Earlier versions offered an anonymous cloud copy with no name or email. If you had it on, signing in keeps those
+      records under your account; "Stop and erase the cloud copy" still deletes it if you do not sign in.</li>
   </ul>
 
   <h2>Reporting an answer</h2>
-  <p>Every reading and suggested session written by a model has a Report control. If you press it, the line the model
-  was given (with anything about your body removed), the answer it gave, and your reason are sent to us in the same
-  database, under the same kind of anonymous ID, so we can see what went wrong. Nothing is sent unless you press it.</p>
+  <p>A reading or suggested session written by a model can be reported. If you press Report, the line the model was
+  given (with anything about your body removed), the answer it gave, and your reason are sent to us in the same
+  database, under your account if you are signed in and under an anonymous ID if not, so we can see what went wrong.
+  Nothing is sent unless you press it.</p>
 
   <h2>What is sent to the cloud, and why</h2>
   <ul>
     <li><strong>Reading a line the app cannot read by itself.</strong> Clean shorthand is read on your device with no
       model. A messy line is read by a language model on your device when your phone or browser has one. When it does
       not, that part of the line, with any note about your body removed, is sent to Google's Gemini API through
-      Firebase AI Logic, and the answer comes back to your device. Every reading in the app says whether it was read on
-      the device or in the cloud.</li>
+      Firebase AI Logic, and the answer comes back to your device. A switch under Settings, Developer details labels
+      every answer with where it was made.</li>
     <li><strong>The microphone, if you use it.</strong> Holding the mic records what you say, for at most 20 seconds,
       and sends the recording to the Gemini API to be written down as text. Everything in the recording is sent,
       including anything you say about your body, so type those notes instead: typed notes stay on your device. The
@@ -91,6 +99,10 @@
       counts from the last four weeks (for example, how many sets of pulling and how many days since a run) to the
       Gemini API and asks for a suggested session, along with your imported plan if you have one. It does not send
       the words you typed, dates, or anything about your body. The weights in the suggestion come from your own history, on your device.</li>
+    <li><strong>The summary on Home.</strong> Once a day a sentence or two about your week is written from counts: sets
+      and minutes on each line, days active, and anything that needs attention, such as a lopsided week. It is written
+      on your device when it can, and in the cloud through Firebase AI Logic when it cannot. It does not include the
+      words you typed or anything about your body.</li>
     <li><strong>App Check.</strong> To stop other people using the app's access to the model, each cloud request carries a
       short-lived token from Firebase App Check, which uses Google Play Integrity on Android and reCAPTCHA on the web.
       These services check the app and device are genuine; they do not receive your workouts.</li>

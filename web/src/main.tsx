@@ -1,21 +1,31 @@
-import { StrictMode } from 'react'
+import { lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/sofia-sans/wght.css'
 import '@fontsource-variable/sofia-sans/wght-italic.css'
 import '@fontsource/sofia-sans-condensed/600.css'
 import '@fontsource/sofia-sans-condensed/700.css'
 import './index.css'
-import App from './App'
-import { startAppCheck } from './lib/firebase'
-import { startSettings } from './lib/remoteSettings'
+import { Landing } from './Landing'
 
 /** How long after the page starts loading the opening mark is kept, in milliseconds. */
 const OPENING_MS = 750
 
-// Before anything can reach Firebase AI Logic. Does nothing when no Firebase config was provided.
-startAppCheck()
-// The model name, the instructions and where each feature runs first, from Firebase Remote Config.
-startSettings()
+const App = lazy(() => import('./appEntry'))
+
+/** Whether anything has been logged in this browser: then the front page is skipped for the app. */
+function hasLog(): boolean {
+  try {
+    const saved = JSON.parse(localStorage.getItem('unhinged.sessions.v1') ?? '[]') as unknown
+    return Array.isArray(saved) && saved.length > 0
+  } catch {
+    return false
+  }
+}
+
+// The front page at / is for someone who has not logged anything here yet; the app itself is at /app.
+const path = location.pathname.replace(/\/+$/, '') || '/'
+if (path === '/' && hasLog()) history.replaceState(null, '', '/app' + location.search)
+const front = path === '/' && !hasLog()
 
 // For checking App Check by hand in development: await __appCheck() in the console.
 if (import.meta.env.DEV) {
@@ -31,7 +41,13 @@ if (import.meta.env.DEV) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    {front ? (
+      <Landing />
+    ) : (
+      <Suspense fallback={null}>
+        <App />
+      </Suspense>
+    )}
   </StrictMode>,
 )
 

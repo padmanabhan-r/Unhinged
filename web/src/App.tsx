@@ -9,7 +9,7 @@ import { shouldPlan } from './lib/tomorrow'
 import type { BodyNote, Report, Session, Suggestion } from './lib/model'
 import { isSampleSession, isSampleSuggestion, sampleSessions, sampleSuggestion } from './lib/sample'
 import { localStorageFor, privateStorageFor } from './lib/storage'
-import { sendReport, startBackup, turnBackupOffAndErase, turnBackupOn } from './lib/sync'
+import { accountNow, deleteAccountNow, sendReport, signIn, signOutNow, startCloud, turnBackupOffAndErase, useAccount } from './lib/sync'
 import { useCollection } from './lib/useCollection'
 import { useMedia } from './lib/useMedia'
 import type { Draft } from './lib/today'
@@ -19,7 +19,7 @@ import { Insights } from './screens/Insights'
 import { Log } from './screens/Log'
 import { PlanScreen } from './screens/Plan'
 import { Settings } from './screens/Settings'
-import { Welcome } from './screens/Welcome'
+import { Tour } from './screens/Tour'
 
 type Tab = 'home' | 'log' | 'plan' | 'history'
 
@@ -28,21 +28,40 @@ const storage = localStorageFor(localStorage)
 // Notes about the body. Their own store, on this device only: nothing here is synced or sent anywhere.
 const privateStore = privateStorageFor(localStorage)
 // The cloud copy of sessions and suggested sessions, if the person has turned it on. Never the private store.
-startBackup(storage, localStorage)
+startCloud(storage, localStorage)
 
 const WELCOMED = 'unhinged.welcomed.v1'
+
+// Arriving from the front page with the choice already made there: start logging, or start with the sample
+// data (only into an empty log). Done before the first draw, so the welcome does not flash past.
+const start = new URLSearchParams(location.search).get('start')
+if (start === 'log' || start === 'sample') {
+  localStorage.setItem(WELCOMED, '1')
+  if (start === 'sample' && storage.sessions.current().length === 0) {
+    const now = new Date()
+    for (const s of sampleSessions(now)) void storage.sessions.put(s)
+    void storage.suggestions.put(sampleSuggestion(now))
+  }
+  history.replaceState(null, '', '/app')
+}
+/** Where the app opens: Log for someone who came in to log, otherwise Home. */
+const firstTab: Tab = start === 'log' ? 'log' : 'home'
 
 /** From this width the app is a desk layout: navigation on the left, a second pane on the right. */
 const WIDE = '(min-width: 1040px)'
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>('home')
+  const [tab, setTab] = useState<Tab>(firstTab)
   const [revise, setRevise] = useState<Session | null>(null)
   // A session for today or tomorrow being typed or changed on the Log screen.
   const [draft, setDraft] = useState<Draft | null>(null)
+  // A line chosen on an empty Home, typed into Log for the person.
+  const [startWords, setStartWords] = useState<string | null>(null)
   const [status, setStatus] = useState<string | null>(null)
   const [plan, setPlan] = useState<Suggestion | null>(null)
   const [aiOpen, setAiOpen] = useState(false)
+  // The tour, opened again from Settings.
+  const [tourOpen, setTourOpen] = useState(false)
   const [planning, setPlanning] = useState(false)
   const [planError, setPlanError] = useState<string | null>(null)
   const sessions = useCollection(storage.sessions)
@@ -104,21 +123,24 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessions.length])
   const [learned, setLearned] = useState(() => loadLearned(localStorage))
-  // The welcome is shown once, to someone with nothing saved.
+  // The tour is shown once, to someone with nothing saved.
   const [welcomed, setWelcomed] = useState(
     () => localStorage.getItem(WELCOMED) === '1' || storage.sessions.current().length > 0,
   )
   const hasSample = sessions.some(isSampleSession) || suggestions.some(isSampleSuggestion)
+  const account = useAccount()
 
-  const enter = (withSample: boolean) => {
+  /** Leaves the tour (or the empty Home) for a tab, with the sample data first if asked for. */
+  const enter = (withSample: boolean, to: Tab = 'home') => {
     localStorage.setItem(WELCOMED, '1')
-    if (withSample) {
+    if (withSample && storage.sessions.current().length === 0) {
       const now = new Date()
       for (const s of sampleSessions(now)) void storage.sessions.put(s)
       void storage.suggestions.put(sampleSuggestion(now))
     }
-    setTab('home')
+    setTourOpen(false)
     setWelcomed(true)
+    go(to)
   }
 
   const removeSample = () => {
@@ -134,20 +156,31 @@ export default function App() {
     setRevise(null)
     setPlan(null)
     setDraft(null)
+    setStartWords(null)
     setStatus(null)
     setTab(t)
   }
 
-  if (!welcomed)
+  if (!welcomed || tourOpen)
     return (
-      <div className="app solo">
-        <header className="head">
-          <h1 className="wordmark">Unhinged</h1>
-        </header>
-        <div className="stage">
-          <Welcome onStart={() => enter(false)} onSample={() => enter(true)} />
-        </div>
-      </div>
+      <Tour
+        onSkip={() => (tourOpen ? setTourOpen(false) : enter(false))}
+        onLog={() => enter(false, 'log')}
+        onSample={sessions.length === 0 ? () => enter(true) : undefined}
+        replay={tourOpen}
+        account={
+          account.state === 'out' || account.state === 'signing-in'
+            ? {
+                busy: account.state === 'signing-in',
+                error: account.error,
+                onSignIn: () =>
+                  void signIn(storage, localStorage).then(() => {
+                    if (accountNow().state === 'in') (tourOpen ? setTourOpen(false) : enter(false))
+                  }),
+              }
+            : undefined
+        }
+      />
     )
 
   return (
@@ -171,14 +204,30 @@ export default function App() {
         {aiOpen && (
           <Settings
             onClose={() => setAiOpen(false)}
-            onBackupOn={() => turnBackupOn(storage, localStorage)}
             onBackupErase={() => void turnBackupOffAndErase(localStorage)}
+            onSignIn={() => void signIn(storage, localStorage)}
+            onSignOut={() => void signOutNow(localStorage)}
+            onDelete={() => void deleteAccountNow(storage, localStorage)}
+            onTour={() => setTourOpen(true)}
           />
         )}
-        {!aiOpen && tab === 'home' && <Home sessions={sessions} suggestions={suggestions} onLog={() => go('log')} onPlan={() => go('plan')} />}
+        {!aiOpen && tab === 'home' && (
+          <Home
+            sessions={sessions}
+            suggestions={suggestions}
+            onLog={() => go('log')}
+            onPlan={() => go('plan')}
+            onTry={(line) => {
+              go('log')
+              setStartWords(line)
+            }}
+            onSample={() => enter(true)}
+          />
+        )}
         {!aiOpen && tab === 'log' && (
           <Log
-            key={revise?.id ?? plan?.id ?? (draft ? `draft-${draft.from?.id ?? 'new'}` : 'new')}
+            key={revise?.id ?? plan?.id ?? (draft ? `draft-${draft.from?.id ?? 'new'}` : startWords ?? 'new')}
+            startWords={startWords ?? undefined}
             sessions={sessions}
             revise={revise ?? undefined}
             plan={plan ?? undefined}
@@ -285,14 +334,14 @@ export default function App() {
           )}
         </aside>
       )}
-      <Nav tab={tab} onTab={go} />
+      <Nav tab={tab} onTab={go} settingsOpen={aiOpen} onSettings={() => setAiOpen((v) => !v)} />
     </div>
   )
 }
 
 /* ---------------------------------------------------------------- Nav */
 
-function Nav({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
+function Nav({ tab, onTab, settingsOpen, onSettings }: { tab: Tab; onTab: (t: Tab) => void; settingsOpen: boolean; onSettings: () => void }) {
   const items: Array<[Tab, string, React.ReactNode]> = [
     ['home', 'Home', <path key="p" d="M4 10.500 12 4l8 6.500V19a1.500 1.500 0 0 1-1.500 1.500h-4V15h-5v5.500h-4A1.500 1.500 0 0 1 4 19Z" />],
     ['log', 'Log', <path key="p" d="M9 3v4.5M9 16.5V21M15 9.5h5M15 14.5h5M13.400 12a4.400 4.400 0 1 1-8.800 0 4.400 4.400 0 0 1 8.800 0Z" />],
@@ -302,7 +351,7 @@ function Nav({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
   return (
     <nav className="nav" aria-label="Main">
       {items.map(([id, label, icon]) => (
-        <button key={id} className={id === tab ? 'cur' : undefined} aria-current={id === tab ? 'page' : undefined} onClick={() => onTab(id)}>
+        <button key={id} className={id === tab && !settingsOpen ? 'cur' : undefined} aria-current={id === tab && !settingsOpen ? 'page' : undefined} onClick={() => onTab(id)}>
           <span className="pill">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               {icon}
@@ -311,6 +360,13 @@ function Nav({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
           {label}
         </button>
       ))}
+      {/* On the desk layout, Settings sits at the foot of the navigation; on a phone it is the gear in the header. */}
+      <button className={settingsOpen ? 'navset cur' : 'navset'} aria-current={settingsOpen ? 'page' : undefined} onClick={onSettings}>
+        <span className="pill">
+          <GearIcon />
+        </span>
+        Settings
+      </button>
     </nav>
   )
 }

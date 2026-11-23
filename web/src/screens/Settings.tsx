@@ -3,7 +3,7 @@ import { ask, deviceStatus, prepareDevice, type Answer, type DeviceStatus } from
 import { firebaseConfigured } from '../lib/firebase'
 import { useSettingsInfo, type Mode } from '../lib/settings'
 import { setShowWhere, useShowWhere } from '../lib/showWhere'
-import { useBackup, type BackupState } from '../lib/sync'
+import { useAccount, useBackup, type AccountInfo, type BackupState } from '../lib/sync'
 
 const LINE = 'bench 4x8 @60'
 const PROMPT = `A gym-goer typed "${LINE}". In one short sentence, say what they did.`
@@ -33,6 +33,86 @@ const COPY: Record<BackupState, string> = {
   error: 'On, could not reach the cloud',
 }
 
+/** How long ago the log was last in step with the account, in words. */
+function syncLine(a: AccountInfo, now: number): string {
+  const count = `${a.sessions} ${a.sessions === 1 ? 'session' : 'sessions'}`
+  if (a.sync === 'waiting') return `Waiting for a connection · ${count}`
+  if (a.sync === 'error') return 'Could not sync. It will try again.'
+  if (a.sync === 'syncing' || a.syncedAt === null) return `Syncing · ${count}`
+  const min = Math.floor((now - a.syncedAt) / 60_000)
+  return `Synced ${min < 1 ? 'just now' : min < 60 ? `${min} min ago` : `at ${clock(a.syncedAt)}`} · ${count}`
+}
+
+/** Signing in, who is signed in, and how the sync is going. */
+function AccountBlock({ onSignIn, onSignOut, onDelete }: { onSignIn: () => void; onSignOut: () => void; onDelete: () => void }) {
+  const a = useAccount()
+  const [confirm, setConfirm] = useState(false)
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30_000)
+    return () => clearInterval(t)
+  }, [])
+  if (a.state === 'unavailable') return null
+  const signedIn = a.state === 'in' || a.state === 'deleting'
+  return (
+    <section className="account" aria-label="Account">
+      <h3 className="aclabel">Account</h3>
+      {signedIn ? (
+        <>
+          <div className="who">
+            <span className="avatar" aria-hidden="true">
+              {(a.name || a.email || '?').trim().charAt(0).toUpperCase()}
+            </span>
+            <div>
+              <b>{a.name || a.email}</b>
+              {a.name && <span>{a.email}</span>}
+            </div>
+          </div>
+          <p className={`syncline ${a.sync}`} role="status">
+            <i aria-hidden="true" />
+            {syncLine(a, now)}
+          </p>
+          {confirm ? (
+            <div className="confirm" role="alertdialog" aria-labelledby="del-title" aria-describedby="del-body">
+              <h4 id="del-title">Delete your account?</h4>
+              <p id="del-body">This deletes your account and everything kept in it. The log on this device stays.</p>
+              <div className="confirmacts">
+                <button className="btn danger" disabled={a.state === 'deleting'} onClick={onDelete}>
+                  {a.state === 'deleting' ? 'Deleting' : 'Delete account'}
+                </button>
+                <button className="btn" disabled={a.state === 'deleting'} onClick={() => setConfirm(false)}>
+                  Cancel
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="accountacts">
+              <button className="change" onClick={onSignOut}>
+                Sign out
+              </button>
+              <button className="change" onClick={() => setConfirm(true)}>
+                Delete my account
+              </button>
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <p className="acnote">Sign in to keep your log on your phone and on the web.</p>
+          <button className="btn yes wide" disabled={a.state === 'signing-in'} onClick={onSignIn}>
+            {a.state === 'signing-in' ? 'Signing in' : 'Continue with Google'}
+          </button>
+        </>
+      )}
+      {a.error && (
+        <p className="acerror" role="alert">
+          {a.error}
+        </p>
+      )}
+    </section>
+  )
+}
+
 const clock = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
 /** Rows of a label above its value: they stay readable at any text size. */
@@ -53,8 +133,24 @@ function Rows({ rows }: { rows: Array<[string, string]> }) {
  * What a person needs: where their data is kept, the cloud copy, and the terms. How the reading works (models,
  * modes, Remote Config and a one-tap check) is folded away under Developer details at the bottom.
  */
-export function Settings({ onClose, onBackupOn, onBackupErase }: { onClose: () => void; onBackupOn?: () => void; onBackupErase?: () => void }) {
+export function Settings({
+  onClose,
+  onBackupErase,
+  onTour,
+  onSignIn,
+  onSignOut,
+  onDelete,
+}: {
+  onClose: () => void
+  onBackupErase?: () => void
+  /** Opens the tour again, over the current screen. */
+  onTour?: () => void
+  onSignIn: () => void
+  onSignOut: () => void
+  onDelete: () => void
+}) {
   const backup = useBackup()
+  const account = useAccount()
   const [dev, setDev] = useState(false)
   const copy = COPY[backup.state] + (backup.sessions !== null && backup.state !== 'off' ? `, ${backup.sessions} ${backup.sessions === 1 ? 'session' : 'sessions'}` : '')
 
@@ -67,26 +163,22 @@ export function Settings({ onClose, onBackupOn, onBackupErase }: { onClose: () =
         </button>
       </div>
 
+      <AccountBlock onSignIn={onSignIn} onSignOut={onSignOut} onDelete={onDelete} />
+
       <h3 className="aclabel">Your data</h3>
       <Rows
         rows={[
-          ['Your log', 'On this device'],
+          ['Your log', account.state === 'in' ? 'On this device and in your account' : 'On this device'],
           ['Notes about your body', 'This device only, never sent'],
-          ['Cloud copy', copy],
         ]}
       />
-      {backup.state === 'off' && onBackupOn && (
+      {account.state !== 'in' && backup.state !== 'off' && backup.state !== 'unavailable' && onBackupErase && (
         <>
-          <p className="acnote">A private backup of your sessions under an anonymous ID. Notes about your body are never copied.</p>
-          <button className="btn wide" onClick={onBackupOn}>
-            Keep a cloud copy
+          <p className="acnote">An older anonymous cloud copy is on: {copy}.</p>
+          <button className="btn wide" disabled={backup.state === 'erasing'} onClick={onBackupErase}>
+            {backup.state === 'erasing' ? 'Erasing the cloud copy' : 'Stop and erase the cloud copy'}
           </button>
         </>
-      )}
-      {backup.state !== 'off' && backup.state !== 'unavailable' && onBackupErase && (
-        <button className="btn wide" disabled={backup.state === 'erasing'} onClick={onBackupErase}>
-          {backup.state === 'erasing' ? 'Erasing the cloud copy' : 'Stop and erase the cloud copy'}
-        </button>
       )}
 
       <h3 className="aclabel">About</h3>
@@ -95,6 +187,11 @@ export function Settings({ onClose, onBackupOn, onBackupErase }: { onClose: () =
         <a href="/privacy">Privacy policy</a>
         <span className="acversion">Version {__APP_VERSION__}</span>
       </p>
+      {onTour && (
+        <button className="change tourlink" onClick={onTour}>
+          Show the tour again
+        </button>
+      )}
 
       <button className="change devtoggle" aria-expanded={dev} onClick={() => setDev((v) => !v)}>
         Developer details

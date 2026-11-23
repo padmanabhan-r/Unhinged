@@ -13,6 +13,11 @@ export interface Collection<T extends { id: string }> {
   /** Adds a record, or replaces the one with the same id. */
   put(item: T): Promise<void>
   remove(id: string): Promise<void>
+  /**
+   * Writes records exactly as given, all at once: for records arriving from the person's account, which keep
+   * the time they were changed on the other device.
+   */
+  apply(put: T[], remove: string[]): void
   /** Calls `fn` after every change. Returns a function that stops it. */
   subscribe(fn: () => void): () => void
 }
@@ -41,6 +46,8 @@ function localCollection<T extends { id: string }>(
   kv: KeyValue,
   key: string,
   tidy: (raw: T) => T = (x) => x,
+  /** Stamp each write with the time it was made, so a sync can tell which change came later. */
+  stamp = false,
 ): Collection<T> {
   let items: T[] = []
   try {
@@ -57,12 +64,21 @@ function localCollection<T extends { id: string }>(
   }
   return {
     current: () => items,
-    async put(item) {
+    async put(given) {
+      const item = stamp ? { ...given, changedAt: new Date().toISOString() } : given
       const i = items.findIndex((x) => x.id === item.id)
       commit(i === -1 ? [...items, item] : items.map((x, n) => (n === i ? item : x)))
     },
     async remove(id) {
       if (items.some((x) => x.id === id)) commit(items.filter((x) => x.id !== id))
+    },
+    apply(put, remove) {
+      if (!put.length && !remove.length) return
+      const byId = new Map(put.map((r) => [r.id, tidy(r)]))
+      const gone = new Set(remove)
+      const kept = items.filter((x) => !gone.has(x.id)).map((x) => byId.get(x.id) ?? x)
+      const added = [...byId.values()].filter((r) => !items.some((x) => x.id === r.id))
+      commit([...kept, ...added])
     },
     subscribe(fn) {
       listeners.add(fn)
@@ -92,9 +108,9 @@ function tidySession(s: Session): Session {
 
 export function localStorageFor(kv: KeyValue): Storage {
   return {
-    sessions: localCollection<Session>(kv, 'unhinged.sessions.v1', tidySession),
-    plans: localCollection<Plan>(kv, 'unhinged.plans.v1'),
-    suggestions: localCollection<Suggestion>(kv, 'unhinged.suggestions.v1'),
+    sessions: localCollection<Session>(kv, 'unhinged.sessions.v1', tidySession, true),
+    plans: localCollection<Plan>(kv, 'unhinged.plans.v1', undefined, true),
+    suggestions: localCollection<Suggestion>(kv, 'unhinged.suggestions.v1', undefined, true),
     reports: localCollection<Report>(kv, 'unhinged.reports.v1'),
   }
 }

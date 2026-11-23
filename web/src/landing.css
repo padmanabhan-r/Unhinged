@@ -1,0 +1,661 @@
+/* The front page at /. It uses the app's tokens from index.css and scrolls as a page; the app does not. */
+
+html.lp-page,
+html.lp-page body,
+html.lp-page #root {
+  height: auto;
+  min-height: 100%;
+  overscroll-behavior: auto;
+}
+
+.lp {
+  min-height: 100vh;
+  background:
+    radial-gradient(70% 50% at 12% 0%, #172035 0%, rgba(23, 32, 53, 0) 70%),
+    var(--enamel);
+  color: var(--porcelain);
+}
+
+.lp main,
+.lp-head,
+.lp-foot {
+  width: 100%;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding-inline: 32px;
+}
+
+.lp a {
+  color: inherit;
+}
+
+/* ------------------------------------------------------------------ header */
+
+.lp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 28px;
+}
+
+.lp-mark {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  text-decoration: none;
+}
+
+.lp-mark b {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.lp-mark span {
+  font-family: var(--cond);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--porcelain-2);
+}
+
+.lp-open {
+  font-family: var(--cond);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+  text-decoration-color: var(--strength);
+}
+
+/* -------------------------------------------------------------------- hero */
+
+.lp-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  align-items: center;
+  gap: 64px;
+  padding: 88px 0 112px;
+}
+
+.lp-hero h1 {
+  font-size: clamp(60px, 8.4vw, 118px);
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: -0.035em;
+}
+
+.lp-lede {
+  max-width: 31em;
+  margin-top: 30px;
+  font-size: 21px;
+  line-height: 31px;
+  color: var(--porcelain-2);
+  text-wrap: pretty;
+}
+
+.lp-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 36px;
+}
+
+.lp-primary,
+.lp-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 58px;
+  padding: 0 26px;
+  border-radius: 16px;
+  font-family: var(--cond);
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: transform 0.14s var(--out), background-color 0.14s var(--out), border-color 0.14s var(--out);
+}
+
+.lp .lp-primary {
+  padding-left: 14px;
+  background: var(--porcelain);
+  color: var(--enamel);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 -3px 0 rgba(11, 14, 20, 0.16);
+}
+
+.lp-primary .roundel {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 7px solid var(--strength);
+}
+
+.lp-secondary {
+  border: 2px solid var(--porcelain-3);
+}
+
+.lp-secondary:hover {
+  border-color: var(--porcelain);
+}
+
+.lp-primary:active,
+.lp-secondary:active {
+  transform: scale(0.97);
+}
+
+.lp-note {
+  margin-top: 18px;
+  font-size: 15px;
+  color: var(--porcelain-2);
+}
+
+/* The typed line and the stations it becomes, drawn the way the Log screen draws them. */
+.lp-demo {
+  padding: 22px 22px 8px;
+  border: 1px solid var(--rule);
+  border-radius: 24px;
+  background: var(--card);
+  box-shadow: 24px 28px 0 rgba(0, 0, 0, 0.45);
+}
+
+.lp-typed {
+  padding: 14px 16px 16px;
+  border: 1px solid var(--rule-lift);
+  border-radius: 14px;
+  background: var(--enamel);
+}
+
+.lp-typed small {
+  font-family: var(--cond);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--porcelain-2);
+}
+
+.lp-typed p {
+  min-height: 52px;
+  margin-top: 4px;
+  font-size: 19px;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 26px;
+}
+
+.lp-typed .caret {
+  display: inline-block;
+  width: 2px;
+  height: 21px;
+  margin-left: 2px;
+  vertical-align: -4px;
+  background: var(--strength);
+  opacity: 0;
+}
+
+.lp-typed .caret.on {
+  animation: lp-blink 0.9s steps(1) infinite;
+}
+
+@keyframes lp-blink {
+  50% {
+    opacity: 1;
+  }
+}
+
+.lp-route {
+  list-style: none;
+  margin-top: 14px;
+}
+
+.lp-route li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  grid-template-rows: auto auto;
+  column-gap: 8px;
+  padding: 12px 4px 14px 0;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.32s var(--out), transform 0.32s var(--out);
+}
+
+.lp-route li.in {
+  opacity: 1;
+  transform: none;
+}
+
+/* The rail in the station's own colour, with its stop: a ring for a lift, a long stop for an activity. */
+.lp-route li::before {
+  content: '';
+  position: absolute;
+  left: 18px;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  background: var(--line);
+}
+
+.lp-route li:first-child::before {
+  top: 18px;
+}
+
+.lp-route .stop {
+  position: relative;
+  grid-row: 1 / span 2;
+  justify-self: center;
+  align-self: start;
+  width: 26px;
+  height: 26px;
+  margin-top: 2px;
+  border: 5px solid var(--card);
+  border-radius: 50%;
+  background: var(--porcelain);
+  box-sizing: content-box;
+  transform: translateX(0);
+}
+
+.lp-route li.activity .stop {
+  height: 46px;
+  border-radius: 13px;
+}
+
+.lp-route .name {
+  font-size: 23px;
+  font-weight: 800;
+  line-height: 30px;
+}
+
+.lp-route .amount {
+  grid-row: 1;
+  grid-column: 3;
+  font-family: var(--cond);
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 30px;
+}
+
+.lp-route .amount small {
+  margin-left: 4px;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--porcelain-2);
+}
+
+.lp-route .work {
+  grid-column: 2 / span 2;
+  margin-top: 4px;
+  font-family: var(--cond);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.lp-route li.activity .work {
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--porcelain-2);
+}
+
+/* ------------------------------------------------------------- sections */
+
+.lp section + section {
+  padding-top: 96px;
+}
+
+.lp h2 {
+  max-width: 18em;
+  font-size: clamp(32px, 4vw, 46px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+.lp-sub {
+  max-width: 36em;
+  margin-top: 14px;
+  font-size: 19px;
+  line-height: 28px;
+  color: var(--porcelain-2);
+}
+
+/* A real sequence, so it is numbered. */
+.lp-steps ol {
+  list-style: none;
+  counter-reset: step;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+  margin-top: 40px;
+}
+
+.lp-steps li {
+  counter-increment: step;
+  display: flex;
+  flex-direction: column;
+}
+
+.lp-steps li::before {
+  content: counter(step);
+  font-family: var(--cond);
+  font-size: 64px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--porcelain-3);
+}
+
+.lp-steps h3 {
+  margin-top: 10px;
+  font-size: 23px;
+  font-weight: 800;
+  line-height: 29px;
+}
+
+.lp-steps p {
+  margin-top: 10px;
+  font-size: 17px;
+  line-height: 25px;
+  color: var(--porcelain-2);
+  text-wrap: pretty;
+}
+
+.lp-steps li > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 22px;
+  border: 1px solid var(--rule);
+  border-radius: 18px;
+}
+
+/* The four lines as a transit map: each a coloured line with its kinds of training as stations. */
+.lp-lines > ul {
+  list-style: none;
+  display: grid;
+  gap: 30px;
+  margin-top: 40px;
+}
+
+.lp-lines > ul > li {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  align-items: center;
+  gap: 24px;
+}
+
+.lp-lines h3 {
+  display: grid;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 30px;
+}
+
+.lp-lines h3 small {
+  font-family: var(--cond);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--porcelain-2);
+}
+
+.lp-lines ol {
+  position: relative;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  padding-top: 34px;
+}
+
+.lp-lines ol::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 13px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line);
+}
+
+.lp-lines ol li {
+  position: relative;
+  flex: 1;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--porcelain-2);
+}
+
+.lp-lines ol li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: -30px;
+  width: 16px;
+  height: 16px;
+  border: 4px solid var(--enamel);
+  border-radius: 50%;
+  background: var(--porcelain);
+}
+
+/* Privacy, three plain promises. */
+.lp-private dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+  margin-top: 40px;
+}
+
+.lp-private div {
+  padding-top: 18px;
+  border-top: 2px solid var(--rule-lift);
+}
+
+.lp-private dt {
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 27px;
+}
+
+.lp-private dd {
+  margin-top: 10px;
+  font-size: 17px;
+  line-height: 25px;
+  color: var(--porcelain-2);
+  text-wrap: pretty;
+}
+
+/* Android, with the two phones leaning on each other. */
+.lp-android {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 48px;
+  padding-bottom: 40px;
+}
+
+.lp-android-text p {
+  max-width: 28em;
+  margin-top: 16px;
+  font-size: 19px;
+  line-height: 28px;
+  color: var(--porcelain-2);
+}
+
+.lp-play {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin-top: 30px;
+}
+
+.lp-play img {
+  width: 112px;
+  height: 112px;
+  padding: 8px;
+  border-radius: 14px;
+  background: var(--porcelain);
+}
+
+.lp-phones {
+  position: relative;
+  height: 560px;
+}
+
+.lp-phones img {
+  position: absolute;
+  top: 0;
+  width: 236px;
+  height: auto;
+  border: 2px solid #2b313d;
+  border-radius: 30px;
+  box-shadow: 18px 22px 0 rgba(0, 0, 0, 0.5);
+}
+
+.lp-phones img:first-child {
+  left: 8%;
+  transform: rotate(-4deg);
+}
+
+.lp-phones img:last-child {
+  left: 46%;
+  top: 30px;
+  transform: rotate(3deg);
+}
+
+/* ------------------------------------------------------------------ footer */
+
+.lp-foot {
+  display: grid;
+  gap: 12px;
+  margin-top: 72px;
+  padding-top: 28px;
+  padding-bottom: 48px;
+  border-top: 1px solid var(--rule);
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--porcelain-2);
+}
+
+.lp-foot b {
+  color: var(--porcelain);
+}
+
+.lp-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+
+.lp-links a {
+  color: var(--porcelain);
+  text-underline-offset: 4px;
+}
+
+.lp-made {
+  color: var(--porcelain-3);
+}
+
+/* ------------------------------------------------------------------ phones */
+
+@media (max-width: 900px) {
+  .lp main,
+  .lp-head,
+  .lp-foot {
+    padding-inline: 18px;
+  }
+
+  .lp-mark span {
+    display: none;
+  }
+
+  .lp-hero {
+    grid-template-columns: 1fr;
+    gap: 44px;
+    padding: 48px 0 72px;
+  }
+
+  .lp-lede {
+    font-size: 18px;
+    line-height: 27px;
+  }
+
+  .lp-primary,
+  .lp-secondary {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .lp .lp-primary {
+    justify-content: flex-start;
+  }
+
+  .lp section + section {
+    padding-top: 72px;
+  }
+
+  .lp-steps ol,
+  .lp-private dl {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+
+  .lp-lines > ul > li {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .lp-lines ol li {
+    font-size: 14px;
+  }
+
+  .lp-android {
+    grid-template-columns: 1fr;
+  }
+
+  .lp-play .lp-secondary {
+    width: auto;
+  }
+
+  .lp-phones {
+    height: 470px;
+  }
+
+  .lp-phones img {
+    width: 47%;
+    max-width: 220px;
+  }
+
+  .lp-phones img:first-child {
+    left: 0;
+  }
+
+  .lp-phones img:last-child {
+    left: auto;
+    right: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-route li,
+  .lp-primary,
+  .lp-secondary {
+    transition: none;
+  }
+
+  .lp-typed .caret.on {
+    animation: none;
+  }
+}

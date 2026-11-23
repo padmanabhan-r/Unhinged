@@ -81,6 +81,7 @@ export function Log({
   plan,
   draft,
   onDraft,
+  startWords,
   onCancel,
   learned = {},
   onLearn,
@@ -97,6 +98,8 @@ export function Log({
   draft?: Draft
   /** Keeps what the sheet holds as the drafted day's session. */
   onDraft?: (s: Suggestion) => void
+  /** A line to start with, already typed: it is read at once. */
+  startWords?: string
   onCancel?: () => void
   /** The lines the user has chosen for activities the app did not know. */
   learned?: Learned
@@ -107,7 +110,7 @@ export function Log({
   /** Keeps what was said about the body, on this device only. The session id is missing for a note saved alone. */
   onNote?: (words: string, sessionId?: string) => void
 }) {
-  const [words, setWords] = useState('')
+  const [words, setWords] = useState(startWords ?? '')
   const showWhere = useShowWhere()
   const [edits, setEdits] = useState<Record<string, Edit>>({})
   const [classEdits, setClassEdits] = useState<Record<string, ClassEdit>>({})
@@ -134,7 +137,7 @@ export function Log({
   const parts = useMemo(() => readParts(words, lastWeight, learned), [words, lastWeight, learned])
   const [lineRead, setLineRead] = useState<LineRead | null>(null)
   // True once the words are finished: Enter, leaving the field, or the mic's words written in. Typing clears it.
-  const [finished, setFinished] = useState(false)
+  const [finished, setFinished] = useState(Boolean(startWords))
   const status = useReaderStatus()
   // With no way to read a messy line right now (offline with no device model, or the cloud refused), it waits.
   const modelCanRead = !['offline-rules', 'quota-rules', 'blocked', 'rules'].includes(status.state)
@@ -754,6 +757,7 @@ function StationRow({
   onRemove: () => void
   onReport?: (r: Omit<Report, 'id' | 'at'>) => void
 }) {
+  const showWhere = useShowWhere()
   const s = item.shown
   const kgOpen = question === 'kg-guess' || question === 'kg-missing'
   return (
@@ -791,7 +795,7 @@ function StationRow({
             </button>
             {item.byHand ? (
               <span className="hand">{item.byHand === 'added' ? 'Added by hand' : 'Changed by hand'}</span>
-            ) : item.served ? (
+            ) : item.served && showWhere ? (
               <>
                 <ServedTag served={item.served} />
                 {onReport && (
@@ -851,6 +855,7 @@ function ClassRow({
   onDone: (typedName: string) => void
   onRemove: () => void
 }) {
+  const showWhere = useShowWhere()
   const c = item.shown
   return (
     <div className={`row stn klass${dashed ? ' dashed' : ''}`} style={style}>
@@ -873,7 +878,7 @@ function ClassRow({
             </button>
           </div>
           <div className="r2">
-            {item.served && !item.byHand && !asking ? (
+            {item.served && showWhere && !item.byHand && !asking ? (
               <ServedTag served={item.served} />
             ) : (
               <span className="unit">

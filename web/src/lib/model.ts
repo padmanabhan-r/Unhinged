@@ -44,6 +44,8 @@ export interface Session {
   readBy: ReadBy
   /** True for the labelled sample data offered on first launch. */
   sample?: boolean
+  /** When it was last changed, on whichever device: settles a change made on two devices. */
+  changedAt?: string
 }
 
 /** A lift as a plan or a suggestion states it, before it has been done. */
@@ -63,6 +65,8 @@ export interface Plan {
   title: string
   from: 'photo' | 'pdf' | 'typed'
   days: Array<{ name: string; lifts: PlannedLift[] }>
+  /** When it was last changed, on whichever device: settles a change made on two devices. */
+  changedAt?: string
 }
 
 /** Tomorrow's suggested session: prepared while online, kept for use offline. */
@@ -82,6 +86,8 @@ export interface Suggestion {
   why: string
   /** Changes made on this device after it was written: a lift swapped or left out because of a note about the body. */
   adjusted?: Array<{ from: string; to: string | null }>
+  /** When it was last changed, on whichever device: settles a change made on two devices. */
+  changedAt?: string
 }
 
 /**
