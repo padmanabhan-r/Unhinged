@@ -3,7 +3,12 @@ package site.hammerlimbo.unhinged.ui
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assume.assumeTrue
@@ -15,7 +20,14 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import site.hammerlimbo.unhinged.R
+import site.hammerlimbo.unhinged.core.Group
+import site.hammerlimbo.unhinged.core.Line
 import site.hammerlimbo.unhinged.core.MemoryTextStore
+import site.hammerlimbo.unhinged.core.PlannedLift
+import site.hammerlimbo.unhinged.core.ServedBy
+import site.hammerlimbo.unhinged.core.Session
+import site.hammerlimbo.unhinged.core.Suggestion
+import site.hammerlimbo.unhinged.core.readShorthand
 import site.hammerlimbo.unhinged.core.Storage
 import site.hammerlimbo.unhinged.core.localStorage
 import site.hammerlimbo.unhinged.core.sampleSessions
@@ -44,29 +56,60 @@ abstract class StoreShots(private val folder: String) {
         sampleSessions(today, zone).forEach { s.sessions.put(it.copy(sample = false)) }
     }
 
-    private fun shoot(name: String, state: AppState) {
+    /**
+     * The sample week plus a push-only session today, and tomorrow's session written for it: what Home flags and
+     * what Plan offers next.
+     */
+    private fun pushedWeek(): Storage = seeded().also { s ->
+        val words = "bench 10x5 @60, ohp 4x8 @35"
+        s.sessions.put(Session("push", today.atTime(9, 30).atZone(zone).toInstant().toString(), words, Line.STRENGTH, readShorthand(words)))
+        s.suggestions.put(
+            Suggestion(
+                id = "next", forDay = today.plusDays(1).toString(), at = today.atTime(18, 0).atZone(zone).toInstant().toString(),
+                servedBy = ServedBy.CLOUD, line = Line.STRENGTH,
+                lifts = listOf(
+                    PlannedLift("Barbell row", Group.PULL, 3, 8, null, 47.5),
+                    PlannedLift("Lat pulldown", Group.PULL, 3, 10, null, null),
+                    PlannedLift("Face pull", Group.PULL, 3, 15, null, null),
+                ),
+                why = "Pull exercises have rested longest this week.",
+            ),
+        )
+    }
+
+    private fun shoot(name: String, state: AppState, then: () -> Unit = {}) {
         compose.mainClock.autoAdvance = true
         compose.setContent { App(state, today, zone) }
         compose.mainClock.advanceTimeBy(2000)
+        then()
+        compose.mainClock.advanceTimeBy(1000)
         compose.onRoot().captureRoboImage("build/store/$folder/$name.png")
     }
 
-    @Test fun a_log() = shoot("1-log", AppState(seeded(), welcomed = true, tab = Tab.LOG).also {
+    /** The route follows what is typed; scrolled back up, as a person would, the dials show in full. */
+    private fun scrolledUp() = compose.onAllNodes(hasScrollAction())[0].performTouchInput { swipeDown() }
+
+    @Test fun a_home() = shoot("1-home", AppState(pushedWeek(), welcomed = true, tab = Tab.HOME))
+
+    @Test fun b_log() = shoot("2-log", AppState(seeded(), welcomed = true, tab = Tab.LOG).also {
         it.log.words = "badminton 1 hr, curls 3x12 @12, aerial hoop 40 min"
-    })
+    }, ::scrolledUp)
 
-    @Test fun b_today() = shoot("2-today", AppState(localStorage(MemoryTextStore()), welcomed = false).also { it.enter(true, today, zone); it.go(Tab.PLAN) })
+    @Test fun c_plan() = shoot("3-plan", AppState(pushedWeek(), welcomed = true, tab = Tab.PLAN))
 
-    @Test fun c_insights() = shoot("3-insights", AppState(seeded(), welcomed = true, tab = Tab.HOME))
+    // With no model in a test there is no "Write it for me"; the import is shown as the app shows it with one.
+    @Test fun d_change() = shoot("4-change", AppState(pushedWeek(), welcomed = true, tab = Tab.PLAN).also { it.showPlanImport = true }) {
+        compose.onNodeWithText("Import a plan", substring = true, ignoreCase = true).performScrollTo()
+    }
 
-    @Test fun d_history() = shoot("4-history", AppState(seeded(), welcomed = true, tab = Tab.HISTORY))
+    @Test fun e_history() = shoot("5-history", AppState(pushedWeek(), welcomed = true, tab = Tab.HISTORY))
 
-    @Test fun e_editor() = shoot("5-editor", AppState(seeded(), welcomed = true, tab = Tab.LOG).also {
+    @Test fun f_editor() = shoot("6-editor", AppState(seeded(), welcomed = true, tab = Tab.LOG).also {
         it.log.words = "bench 4x8 @60, zercher carry 3x20 @40"
         it.log.editing = "bench 4x8 @60#0" to Field.SETS
     })
 
-    @Test fun f_welcome() = shoot("6-welcome", AppState(localStorage(MemoryTextStore()), welcomed = false))
+    @Test fun g_welcome() = shoot("7-welcome", AppState(localStorage(MemoryTextStore()), welcomed = false))
 }
 
 /** 1080 × 1920 class phone, 9:16. */
