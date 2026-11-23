@@ -141,7 +141,10 @@ class ReadingModel(
             turn.withLock {
                 t0 = SystemClock.elapsedRealtime()
                 trace = startTrace("model_read")
-                m.generateContent(site.hammerlimbo.unhinged.core.readingPrompt(input, now.readingInstructions))
+                // A reading that has not come back in 20 seconds is given up on, so a station never waits for ever.
+                kotlinx.coroutines.withTimeoutOrNull(20_000) {
+                    m.generateContent(site.hammerlimbo.unhinged.core.readingPrompt(input, now.readingInstructions))
+                } ?: throw java.io.IOException("network: the model took too long")
             }
         } catch (e: Exception) {
             site.hammerlimbo.unhinged.ui.CloudHealth.note(site.hammerlimbo.unhinged.core.cloudProblemOf(e))

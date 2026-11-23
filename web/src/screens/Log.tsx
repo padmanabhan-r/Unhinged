@@ -56,6 +56,8 @@ type ModelState = { state: 'pending' } | { state: 'done'; read: Read[]; served: 
 
 /** How long typing must pause before an unread part is sent to the model. */
 const MODEL_PAUSE_MS = 650
+/** A press on the mic shorter than this is a tap: it keeps listening until it is tapped again. */
+const HOLD_MS = 400
 
 type Item = LiftItem | ClassItem
 
@@ -101,6 +103,10 @@ export function Log({
   const [secs, setSecs] = useState(0)
   const recorder = useRef<Recorder | null>(null)
   const held = useRef(false)
+  // The mic takes a tap or a hold: a short press leaves it listening until the next press.
+  const pressedAt = useRef(0)
+  const ending = useRef(false)
+  const [tapped, setTapped] = useState(false)
   const field = useRef<HTMLTextAreaElement>(null)
   const nextId = useRef(0)
 
@@ -211,7 +217,7 @@ export function Log({
     try {
       const samples = await r.stop()
       const heard = samples ? await transcribe(toBase64(wavFrom(samples))) : null
-      if (!heard?.text) setMicNote('Did not catch that. Hold the mic and say what you did.')
+      if (!heard?.text) setMicNote('Did not catch that. Tap the mic and say it again.')
       else {
         setWords((w) => [w.trim(), heard.text].filter(Boolean).join(', '))
         setSpoken(true)
@@ -226,7 +232,8 @@ export function Log({
   }
 
   const startMic = async () => {
-    if (mic !== 'idle' || recorder.current) return
+    // A second tap while the microphone is still starting does not start another.
+    if (mic !== 'idle' || recorder.current || held.current) return
     setMicNote(null)
     if (!status.online) return setMicNote('The mic needs a connection. Typing still works.')
     // Asked once: speaking sends a recording off this device.
@@ -244,6 +251,29 @@ export function Log({
     setMic('recording')
     // Let go before the microphone was ready: nothing was said.
     if (!held.current) void stopMic()
+  }
+
+  const pressMic = () => {
+    // A recording begun with a tap ends on the next one.
+    if (recorder.current) {
+      ending.current = true
+      void stopMic()
+      return
+    }
+    ending.current = false
+    pressedAt.current = Date.now()
+    setTapped(false)
+    void startMic()
+  }
+
+  const releaseMic = () => {
+    if (ending.current) {
+      ending.current = false
+      return
+    }
+    // Held: letting go ends it. A tap leaves it listening until the next tap.
+    if (Date.now() - pressedAt.current < HOLD_MS) setTapped(true)
+    else void stopMic()
   }
 
   // While listening: the ring follows the voice, and a long recording ends by itself.
@@ -504,7 +534,7 @@ export function Log({
                 onClick={() => {
                   agreeToMic(localStorage)
                   setMic('idle')
-                  setMicNote('Now hold the mic and say what you did.')
+                  setMicNote('Tap the mic and say what you did.')
                 }}
               >
                 Use the mic
@@ -541,7 +571,7 @@ export function Log({
             <button
               type="button"
               className={`mic ${mic}`}
-              aria-label={mic === 'recording' ? 'Listening. Let go to finish' : 'Hold to say what you did'}
+              aria-label={mic === 'recording' ? 'Listening. Tap to finish' : 'Tap to say what you did'}
               aria-pressed={mic === 'recording'}
               disabled={mic === 'writing'}
               style={{ ['--level' as string]: level }}
@@ -552,16 +582,16 @@ export function Log({
                 } catch {
                   // Not every pointer can be captured; letting go over the button still ends it.
                 }
-                void startMic()
+                pressMic()
               }}
-              onPointerUp={() => void stopMic()}
+              onPointerUp={releaseMic}
               onPointerCancel={() => void stopMic()}
               onContextMenu={(e) => e.preventDefault()}
               onKeyDown={(e) => {
-                if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) void startMic()
+                if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) pressMic()
               }}
               onKeyUp={(e) => {
-                if (e.key === ' ' || e.key === 'Enter') void stopMic()
+                if (e.key === ' ' || e.key === 'Enter') releaseMic()
               }}
             >
               <MicIcon />
@@ -570,7 +600,7 @@ export function Log({
           </div>
           {mic === 'recording' ? (
             <p className="micline on" role="status">
-              Listening, 0:{String(secs).padStart(2, '0')}. Let go to finish.
+              Listening, 0:{String(secs).padStart(2, '0')}. {tapped ? 'Tap the mic' : 'Let go'} to finish.
             </p>
           ) : mic === 'writing' ? (
             <p className="micline on" role="status">

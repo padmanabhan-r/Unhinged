@@ -54,7 +54,7 @@ Tagline: "No plan. Still counts."
 In the first version (to Google Play review by 25 Nov 2026):
 
 - Typed logging with live parsing; the confirm sheet; save.
-- Voice input: hold the mic, say it, the words land in the box for checking.
+- Voice input: tap the mic, say it, tap again (or hold and let go); the words land in the box for checking.
 - Today, with tomorrow's suggested session.
 - History.
 - Insights: the week on the four lines; sets per muscle per week, days since each muscle was trained, minutes

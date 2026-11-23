@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -292,10 +293,11 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
             }
         }
 
-        val screen = Modifier.weight(1f).windowInsetsPadding(WindowInsets.ime)
+        // The keyboard is allowed for once, by the bottom area below, not by each screen.
+        val screen = Modifier.weight(1f)
         if (state.aiOpen && state.reading != null) {
             AiCheckScreen(state.reading, onClose = { state.aiOpen = false }, modifier = screen, backup = state.backup)
-            NavBar(state.tab, state::go)
+            Bottom(state.tab, state::go)
             return@Column
         }
         when (state.tab) {
@@ -319,9 +321,25 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
             Tab.INSIGHTS -> InsightsScreen(sessions, today, zone, screen)
         }
 
-        NavBar(state.tab, state::go)
+        Bottom(state.tab, state::go)
     }
     }
+}
+
+/**
+ * The navigation, with the keyboard sliding up over it. The screen above ends where the taller of the two
+ * begins, so the words field sits directly on the keyboard with nothing left empty between them.
+ */
+@Composable
+private fun Bottom(current: Tab, onTab: (Tab) -> Unit) {
+    val keyboard = WindowInsets.ime
+    Box(
+        Modifier.fillMaxWidth().layout { measurable, constraints ->
+            val bar = measurable.measure(constraints)
+            val height = maxOf(bar.height, keyboard.getBottom(this))
+            layout(bar.width, height) { bar.place(0, height - bar.height) }
+        },
+    ) { NavBar(current, onTab) }
 }
 
 @Composable

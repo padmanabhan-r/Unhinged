@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Hold the mic to say a workout. Asked for the first time the mic is used; typing needs no permission. -->
+    <!-- Tap the mic to say a workout. Asked for the first time the mic is used; typing needs no permission. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 

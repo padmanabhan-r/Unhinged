@@ -4,7 +4,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.sqrt
 
-// Voice: hold the mic, say what you did, and the words land in the text box to be checked like typed ones.
+// Voice: tap the mic, say what you did, and the words land in the text box to be checked like typed ones.
 // The recording is written down by the cloud model through Firebase AI Logic, because the on-device model
 // cannot take audio through it. So speaking sends the recording off the phone, and the app says so before the
 // first use; anything about the body is better typed, since typed notes never leave the phone.

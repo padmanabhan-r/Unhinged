@@ -57,10 +57,15 @@ enum class Mic { IDLE, ASK, RECORDING, WRITING }
 
 private val QUOTA = Regex("quota|429|exhausted", RegexOption.IGNORE_CASE)
 
+/** A press shorter than this is a tap: the mic keeps listening until it is tapped again. */
+private const val HOLD_MS = 400L
+
+private const val MIC_READY = "Tap the mic and say what you did."
+
 /**
- * The text field with the mic beside it. Hold the mic, say what you did, let go: the recording is written
- * down in the cloud through Firebase AI Logic and the words land in the field to be checked like typed ones.
- * With no connection the mic says so and typing still works.
+ * The text field with the mic beside it. Tap the mic, say what you did, tap again; or hold it and let go.
+ * The recording is written down in the cloud through Firebase AI Logic and the words land in the field to
+ * be checked like typed ones. With no connection the mic says so and typing still works.
  */
 @Composable
 fun VoiceEntry(
@@ -81,11 +86,13 @@ fun VoiceEntry(
     var note by remember { mutableStateOf<String?>(null) }
     var secs by remember { mutableIntStateOf(0) }
     var level by remember { mutableFloatStateOf(0f) }
+    // Whether this recording ends when the finger lifts (held) or on the next tap (tapped).
+    var held by remember { mutableStateOf(true) }
     val recorder = remember { VoiceRecorder() }
     // Leaving the screen lets go of the microphone.
     DisposableEffect(Unit) { onDispose { recorder.release() } }
     val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        note = if (granted) "Now hold the mic and say what you did." else "The microphone is off for this app. Typing still works."
+        note = if (granted) MIC_READY else "The microphone is off for this app. Typing still works."
     }
 
     suspend fun finish() {
@@ -94,7 +101,7 @@ fun VoiceEntry(
         try {
             val samples = recorder.stop()
             val heard = if (samples != null && reading != null) reading.transcribe(wavFrom(samples)) else null
-            if (heard == null || heard.text.isEmpty()) note = "Did not catch that. Hold the mic and say what you did."
+            if (heard == null || heard.text.isEmpty()) note = "Did not catch that. Tap the mic and say it again."
             else {
                 state.words = listOf(state.words.trim(), heard.text).filter { it.isNotEmpty() }.joinToString(", ")
                 state.spoken = true
@@ -132,7 +139,9 @@ fun VoiceEntry(
                         Btn("Use the mic", filled = true) {
                             onAgree()
                             mic = Mic.IDLE
-                            note = "Now hold the mic and say what you did."
+                            // Straight on to Android's own question, so the next tap on the mic records.
+                            if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) note = MIC_READY
+                            else askPermission.launch(Manifest.permission.RECORD_AUDIO)
                         }
                         Btn("Not now") { mic = Mic.IDLE }
                     }
@@ -170,11 +179,16 @@ fun VoiceEntry(
                         .background(if (on) Ink.strength else Ink.well)
                         .border(1.dp, if (on) Ink.strength else Ink.ruleLift, CardShape)
                         .semantics {
-                            contentDescription = if (on) "Listening. Let go to finish" else "Hold to say what you did"
+                            contentDescription = if (on) "Listening. Tap to finish" else "Tap to say what you did"
                             role = Role.Button
                         }
                         .pointerInput(online, agreed) {
                             detectTapGestures(onPress = {
+                                // A recording begun with a tap ends on the next one.
+                                if (mic == Mic.RECORDING) {
+                                    scope.launch { finish() }
+                                    return@detectTapGestures
+                                }
                                 if (mic != Mic.IDLE) return@detectTapGestures
                                 note = null
                                 when {
@@ -186,9 +200,13 @@ fun VoiceEntry(
                                     !recorder.start(scope) -> note = "The microphone is not available. Typing still works."
                                     else -> {
                                         secs = 0
+                                        held = true
                                         mic = Mic.RECORDING
-                                        tryAwaitRelease()
-                                        scope.launch { finish() }
+                                        val began = SystemClock.elapsedRealtime()
+                                        val lifted = tryAwaitRelease()
+                                        // Held: letting go ends it. A tap leaves it listening until the next tap.
+                                        if (!lifted || SystemClock.elapsedRealtime() - began >= HOLD_MS) scope.launch { finish() }
+                                        else held = false
                                     }
                                 }
                             })
@@ -198,7 +216,7 @@ fun VoiceEntry(
             }
         }
         val line = when (mic) {
-            Mic.RECORDING -> "Listening, 0:${secs.toString().padStart(2, '0')}. Let go to finish."
+            Mic.RECORDING -> "Listening, 0:${secs.toString().padStart(2, '0')}. ${if (held) "Let go" else "Tap the mic"} to finish."
             Mic.WRITING -> "Writing it down in the cloud"
             else -> note
         }

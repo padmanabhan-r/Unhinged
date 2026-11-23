@@ -56,7 +56,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import site.hammerlimbo.unhinged.core.ClassBlock
+import site.hammerlimbo.unhinged.core.CloudProblem
+import site.hammerlimbo.unhinged.core.cloudProblemOf
 import site.hammerlimbo.unhinged.core.Report
 import site.hammerlimbo.unhinged.core.modelInput
 import java.util.UUID
@@ -125,9 +129,9 @@ fun LogScreen(
             scope.launch {
                 state.model[p.workout] = try {
                     val r = reading.read(p.workout, p.source, learned)
-                    r.read?.let { ModelState.Done(it, r.served) } ?: ModelState.Failed
-                } catch (_: Exception) {
-                    ModelState.Failed
+                    r.read?.let { ModelState.Done(it, r.served) } ?: ModelState.Failed()
+                } catch (e: Exception) {
+                    ModelState.Failed(cloudProblemOf(e))
                 }
             }
         }
@@ -137,7 +141,7 @@ fun LogScreen(
     val read = readWithServed.map { it.first }
     val servedBy = readWithServed.firstNotNullOfOrNull { it.second }
     val pending = parts.filter { it.unread && state.model[it.workout] == ModelState.Pending }
-    val failed = parts.filter { it.unread && state.model[it.workout] == ModelState.Failed && it.read.isEmpty() }
+    val failed = parts.filter { it.unread && state.model[it.workout] is ModelState.Failed && it.read.isEmpty() }
     // Parts that cannot be read until there is a signal or a phone model: kept, and said so.
     val waitingForModel = if (status.modelCanRead) emptyList() else parts.filter { it.unread && it.read.isEmpty() && state.model[it.workout] == null }
     val items = state.itemsServed(readWithServed, learned)
@@ -158,8 +162,17 @@ fun LogScreen(
     val noteOnly = session == null && notes.isNotEmpty()
     val starting = state.revise != null || state.plan != null
 
+    // What was just typed lands at the end of the route. While words are going in, the end is kept in view, so
+    // each station is seen arriving above the keyboard. Not while a station is open, which would move it away.
+    val scroll = rememberScrollState()
+    LaunchedEffect(scroll.maxValue) {
+        if (state.words.isNotBlank() && state.editing == null) scroll.animateScrollTo(scroll.maxValue)
+    }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focus = LocalFocusManager.current
+
     Column(modifier) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+        Column(Modifier.weight(1f).verticalScroll(scroll)) {
             Dials(sessions, line, today, zone)
 
             if (items.isEmpty() && !starting) {
@@ -253,7 +266,12 @@ fun LogScreen(
                     RouteRow(tailInk, Stop.OPEN, dashed = true) {
                         Column(Modifier.padding(bottom = 18.dp)) {
                             BasicText(p.source, style = Type.words.copy(color = Ink.porcelain2))
-                            Label("Could not read this. Add it by hand below.")
+                            Label(when ((state.model[p.workout] as? ModelState.Failed)?.why) {
+                                CloudProblem.APP_CHECK -> "The cloud did not accept this app. Add it by hand below."
+                                CloudProblem.NETWORK -> "Could not reach the cloud. Add it by hand below."
+                                CloudProblem.QUOTA -> "Cloud allowance used up for today. Add it by hand below."
+                                null -> "Could not read this. Add it by hand below."
+                            })
                         }
                     }
                 }
@@ -276,6 +294,9 @@ fun LogScreen(
                 Modifier.fillMaxWidth(),
                 enabled = session != null || noteOnly,
             ) {
+                // The keyboard drops away on a save, so the dials are seen taking the session in.
+                keyboard?.hide()
+                focus.clearFocus()
                 // A line that is only about the body is kept as a note with no session.
                 if (noteOnly) {
                     onNote?.invoke(notes.joinToString(", "), null)
@@ -629,11 +650,14 @@ private fun ClassEditor(c: ClassBlock, onPatch: ((ClassEdit) -> ClassEdit) -> Un
 
 @Composable
 fun WordsField(value: String, placeholder: String, onChange: (String) -> Unit) {
+    val keyboard = LocalSoftwareKeyboardController.current
     BasicTextField(
         value, onChange,
         Modifier.fillMaxWidth().heightIn(min = 56.dp, max = 120.dp).clip(CardShape).background(Ink.well).border(1.dp, Ink.ruleLift, CardShape),
         textStyle = Type.field, cursorBrush = SolidColor(Ink.strength),
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
+        // A workout is one line: the keyboard's Done closes it, leaving the route and the save button in view.
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { keyboard?.hide() }),
         decorationBox = { inner ->
             Box(Modifier.padding(16.dp), contentAlignment = Alignment.CenterStart) {
                 if (value.isEmpty()) BasicText(placeholder, style = Type.field.copy(color = Ink.porcelain2))

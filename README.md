@@ -15,7 +15,7 @@
 ![Event](https://img.shields.io/badge/%23BuildHybridAI-2026-f2a900?style=flat-square&labelColor=0b0e14)
 ![Platforms](https://img.shields.io/badge/platforms-Web_%7C_Android-2f6bff?style=flat-square&labelColor=0b0e14)
 ![Status](https://img.shields.io/badge/status-in_development-f2a900?style=flat-square&labelColor=0b0e14)
-![Tests](https://img.shields.io/badge/tests-148_web_%7C_125_Android_%7C_11_rules-1f9d55?style=flat-square&labelColor=0b0e14)
+![Tests](https://img.shields.io/badge/tests-148_web_%7C_126_Android_%7C_11_rules-1f9d55?style=flat-square&labelColor=0b0e14)
 [![Release](https://img.shields.io/badge/release-v0.2.3-f4f1e8?style=flat-square&labelColor=0b0e14)](https://github.com/padmanabhan-r/Unhinged/releases/tag/v0.2.3)
 [![Live](https://img.shields.io/badge/live-unhinged--log.web.app-2f6bff?style=flat-square&labelColor=0b0e14)](https://unhinged-log.web.app)
 ![Licence](https://img.shields.io/badge/licence-Apache--2.0-f4f1e8?style=flat-square&labelColor=0b0e14)
@@ -72,7 +72,7 @@ a notes app that cannot add anything up.
 
 1. **Say it the way you would text it.** `bench 4x8 @60, laterals 3x15, badminton 1 hr`. As you type, a route
    draws itself: a station for each lift with one tick per set, and a long station for anything measured in time.
-2. **Or say it out loud.** Hold the mic and speak. The recording is written down in the cloud and the words land in
+2. **Or say it out loud.** Tap the mic, speak, tap again (or hold it and let go). The recording is written down in the cloud and the words land in
    the box to be checked like typed ones. The app asks once first, because speaking sends everything said off the
    device.
 3. **It lands on one of four lines.** Strength, Cardio, Sport and Mobility cover everything you might do. Strength
@@ -167,7 +167,7 @@ Measured between 20 and 22 November 2026.
 | Tomorrow's session with that plan | Came back as the plan's next day, with the person's own weights, in 2.4 s | Sample week, plan stored |
 | A setting changed in the Firebase console | Reached the open app in about **4 s** and changed the planner's answer, with no build and no reload | A prompt published with `firebase deploy --only remoteconfig` while the app was open |
 | A session saved with the cloud copy cut off | Waited in the queue on the device and reached Firestore **0.4 s** after reconnecting | Firestore's network switched off, a session saved, switched back on |
-| Tests | 148 pass on the web, 125 on Android, 11 on the Firestore rules in the emulator | `npm test`; `./gradlew :app:testDebugUnitTest`; `npm run test:rules` |
+| Tests | 148 pass on the web, 126 on Android, 11 on the Firestore rules in the emulator | `npm test`; `./gradlew :app:testDebugUnitTest`; `npm run test:rules` |
 | Cold start on a phone | 499 ms | OnePlus 11R, Android 16, release-speed build, `adb shell am start -W` |
 | Frame time on a phone at 120 Hz | 50th percentile 8 ms, 90th 16 ms, 99th 26 ms; 3.1% of 581 frames slow | Same phone and build, every screen with scrolling and typing, `adb shell dumpsys gfxinfo` |
 | One prompt through Firebase AI Logic | Chrome on a Mac, on the device: **587 ms**. Same prompt in the cloud (`gemini-3.5-flash-lite`): 2,285 ms on the Mac, 3,395 ms on a phone with no on-device model | The app's "Where the reading happens" check, on unhinged-log.web.app and the Android debug build |

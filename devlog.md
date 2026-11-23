@@ -5,7 +5,7 @@
 - **Team:** padmanabhan-r and Sharmila
 - **What it does:** A workout tracker for those with no structured workout: type or say what you did in your own words and get it back as structured sets on four lines, with tomorrow's session written each evening. Notes about your body stay on the device.
 - **Problem:** People with no structured workout routine do not fit trackers that assume a programme and a form.
-- **Status:** working on the web (hosted) and built for Android (0.2.3 as a signed APK on a release and on the Play internal testing track, not yet published to testers; the production release is prepared, not yet sent for review)
+- **Status:** working on the web (hosted) and built for Android (on Google Play's internal testing track, where the team installs it; 0.2.4 follows the first test on a phone; the production release is prepared, not yet sent for review)
 - **Live app:** https://unhinged-log.web.app (web)
 - **Demo:** not recorded
 - **Repo:** private
@@ -18,7 +18,7 @@
 - **Firebase AI Logic features used:** hybrid inference in three modes (PREFER_ON_DEVICE for reading shorthand, ONLY_ON_DEVICE for notes about the body, PREFER_IN_CLOUD for tomorrow's session), cloud-only calls with audio, image and PDF input, JSON schema output, App Check enforcement
 - **On-device and cloud models:** Chrome's built-in model on the web (on our Mac, with the built-in AI flag the event's FAQ names turned on, Chrome's files name it `gemma4-2b-it`; `v3Nano` is also present) and the phone's AICore model on Android; `gemini-3.5-flash-lite` in the cloud (free tier)
 - **Started:** 2026-11-18T09:49:15+05:30
-- **Last updated:** 2026-11-22T17:42:00+05:30
+- **Last updated:** 2026-11-23T07:56:00+05:30
 
 ## Log
 
@@ -567,3 +567,30 @@ An opening screen with the mark, and a one-command install for the phones.
   renders skipped, as always). `./gradlew :app:assemblePerf :app:bundleRelease :app:assembleRelease` ran.
 - **Android build:** 0.2.3 (version code 5), a signed APK on the `v0.2.3` release.
 - **Hosted URL:** https://unhinged-log.web.app, redeployed with the opening mark.
+
+### 2026-11-23 - notes (25)
+The first test on a phone, and what it showed.
+
+- **Reported from the phone (0.2.3 from Play's internal testing track):** typing into the words box seemed to add
+  nothing, the keyboard hid the screen, and saving did not behave as expected. In Play the app shows a temporary
+  name and no icon, which is Play's behaviour for an app that has not been through review.
+- **Reproduced without a phone:** a new test (`android/.../ui/KeyboardShots.kt`) gives the app the space Android
+  reports for a keyboard (320dp) and renders the Log screen. Before the fix the save button sat 82dp above the
+  keyboard, with an empty band the height of the navigation under it, and of three things typed only the top edge
+  of the first station was on screen. The test failed on the old code with that number.
+- **Fixed:** the keyboard is allowed for once, in the app shell (`App.kt`, `Bottom`): the navigation stays where it
+  is and the keyboard slides over it, so the words box sits on the keyboard. The route follows what is typed
+  (`LogScreen.kt`): its end is kept in view while words go in, unless a station is open for editing. The keyboard's
+  Done closes it, and so does a save.
+- **Voice:** the mic takes a tap as well as a hold, on both platforms: tap, speak, tap again; a press of 0.4 s or
+  more still ends when let go. Agreeing to the mic goes straight on to Android's permission question.
+- **Failures say why:** a line the cloud could not read now says whether the cloud refused the app, could not be
+  reached, or the day's allowance is used (`ModelState.Failed`), and a reading is given up on after 20 s.
+- **Not confirmed:** whether cloud calls from the Play build pass App Check. The App Check page shows 18 requests
+  with an invalid token on 22 and 23 Nov, all before or around the time the internal track went live; none in the
+  hour of this test. It needs the phone's log, or the result of the app's own "Try it" check.
+- **Inference modes:** unchanged.
+- **Tests:** `npm test` ran, 148 passed. `./gradlew :app:testDebugUnitTest` ran, 126 passed (19 store-image renders
+  skipped, as always). `./gradlew :app:bundleRelease :app:assembleRelease :app:assemblePerf` ran.
+- **Android build:** 0.2.4 (version code 6).
+- **Hosted URL:** https://unhinged-log.web.app.

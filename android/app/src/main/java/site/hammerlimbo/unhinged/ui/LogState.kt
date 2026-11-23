@@ -51,7 +51,8 @@ sealed interface SheetItem {
 sealed interface ModelState {
     data object Pending : ModelState
     data class Done(val read: List<Read>, val served: Served) : ModelState
-    data object Failed : ModelState
+    /** [why] is what the cloud said was wrong, or null when the answer simply did not fit. */
+    data class Failed(val why: site.hammerlimbo.unhinged.core.CloudProblem? = null) : ModelState
 }
 
 /**
