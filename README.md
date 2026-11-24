@@ -6,20 +6,20 @@
 
 ### No plan. Still counts.
 
-[![Get it on Google Play](https://img.shields.io/badge/Get_it_on-Google_Play-1f9d55?style=for-the-badge&labelColor=0b0e14)](https://play.google.com/store/apps/details?id=site.hammerlimbo.unhinged)
-[![Open the web app](https://img.shields.io/badge/Open_the_web_app-unhinged--log.web.app-e23b2e?style=for-the-badge&labelColor=0b0e14)](https://unhinged-log.web.app)
-[![Devlog](https://img.shields.io/badge/Devlog-build_history-f4f1e8?style=for-the-badge&labelColor=0b0e14)](devlog.md)
-[![Product brief](https://img.shields.io/badge/Product_brief-what_it_is-e23b2e?style=for-the-badge&labelColor=0b0e14)](PRODUCT.md)
-[![Privacy](https://img.shields.io/badge/Privacy-what_leaves_the_device-1f9d55?style=for-the-badge&labelColor=0b0e14)](https://unhinged-log.web.app/privacy)
-[![Android APK](https://img.shields.io/badge/Android_APK-v0.3.0-f2a900?style=for-the-badge&labelColor=0b0e14)](https://github.com/padmanabhan-r/Unhinged/releases/tag/v0.3.0)
+[![Get it on Google Play](assets/badges/get-it-on-google-play.svg)](https://play.google.com/store/apps/details?id=site.hammerlimbo.unhinged)
+[![Open the web app](assets/badges/open-the-web-app.svg)](https://unhinged-log.web.app)
+[![Devlog](assets/badges/devlog.svg)](devlog.md)
+[![Product brief](assets/badges/product-brief.svg)](PRODUCT.md)
+[![Privacy](assets/badges/privacy.svg)](https://unhinged-log.web.app/privacy)
+[![Android APK](assets/badges/android-apk.svg)](https://github.com/padmanabhan-r/Unhinged/releases/tag/v0.3.0)
 
-![Event](https://img.shields.io/badge/%23BuildHybridAI-2026-f2a900?style=flat-square&labelColor=0b0e14)
-![Platforms](https://img.shields.io/badge/platforms-Web_%7C_Android-2f6bff?style=flat-square&labelColor=0b0e14)
-![Status](https://img.shields.io/badge/status-live_on_Google_Play-1f9d55?style=flat-square&labelColor=0b0e14)
-![Tests](https://img.shields.io/badge/tests-209_web_%7C_282_Android_%7C_11_rules-1f9d55?style=flat-square&labelColor=0b0e14)
-[![Release](https://img.shields.io/badge/release-v0.3.0-f4f1e8?style=flat-square&labelColor=0b0e14)](https://github.com/padmanabhan-r/Unhinged/releases/tag/v0.3.0)
-[![Live](https://img.shields.io/badge/live-unhinged--log.web.app-2f6bff?style=flat-square&labelColor=0b0e14)](https://unhinged-log.web.app)
-![Licence](https://img.shields.io/badge/licence-Apache--2.0-f4f1e8?style=flat-square&labelColor=0b0e14)
+![Event](assets/badges/event.svg)
+![Platforms](assets/badges/platforms.svg)
+![Status](assets/badges/status.svg)
+![Tests](assets/badges/tests.svg)
+[![Release](assets/badges/release.svg)](https://github.com/padmanabhan-r/Unhinged/releases/tag/v0.3.0)
+[![Live](assets/badges/live.svg)](https://unhinged-log.web.app)
+![Licence](assets/badges/licence.svg)
 
 <table align="center">
   <tr>
@@ -44,12 +44,12 @@
 <a href="https://play.google.com/store/apps/details?id=site.hammerlimbo.unhinged"><img src="assets/store/play-qr.png" width="132" alt="QR code that opens Unhinged - The Workout Tracker on Google Play" /></a><br />
 <sub>Scan to install on Android, from Google Play</sub>
 
-![React](https://img.shields.io/badge/React-19-61dafb?style=flat-square&labelColor=0b0e14)
-![TypeScript](https://img.shields.io/badge/TypeScript-7-3178c6?style=flat-square&labelColor=0b0e14)
-![Vite](https://img.shields.io/badge/Vite-8-f2a900?style=flat-square&labelColor=0b0e14)
-![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7f52ff?style=flat-square&labelColor=0b0e14)
-![Compose](https://img.shields.io/badge/Compose_BOM-2026.11-4285f4?style=flat-square&labelColor=0b0e14)
-![Android](https://img.shields.io/badge/Android-API_26+-1f9d55?style=flat-square&labelColor=0b0e14)
+![React](assets/badges/react.svg)
+![TypeScript](assets/badges/typescript.svg)
+![Vite](assets/badges/vite.svg)
+![Kotlin](assets/badges/kotlin.svg)
+![Compose](assets/badges/compose.svg)
+![Android](assets/badges/android.svg)
 
 </div>
 
@@ -224,7 +224,7 @@ Measured between 20 and 22 November 2026.
 | Tomorrow's session with that plan | Came back as the plan's next day, with the person's own weights, in 2.4 s | Sample week, plan stored |
 | A setting changed in the Firebase console | Reached the open app in about **4 s** and changed the planner's answer, with no build and no reload | A prompt published with `firebase deploy --only remoteconfig` while the app was open |
 | A session saved with the cloud copy cut off | Waited in the queue on the device and reached Firestore **0.4 s** after reconnecting | Firestore's network switched off, a session saved, switched back on |
-| Tests | 209 pass on the web, 282 on Android, 11 on the Firestore rules in the emulator | `npm test`; `./gradlew :app:testDebugUnitTest`; `npm run test:rules` |
+| Tests | 215 pass on the web, 288 on Android, 11 on the Firestore rules in the emulator | `npm test`; `./gradlew :app:testDebugUnitTest`; `npm run test:rules` |
 | Cold start on a phone | 499 ms | OnePlus 11R, Android 16, release-speed build, `adb shell am start -W` |
 | Frame time on a phone at 120 Hz | 50th percentile 8 ms, 90th 16 ms, 99th 26 ms; 3.1% of 581 frames slow | Same phone and build, every screen with scrolling and typing, `adb shell dumpsys gfxinfo` |
 | One prompt through Firebase AI Logic | Chrome on a Mac, on the device: **587 ms**. Same prompt in the cloud (`gemini-3.5-flash-lite`): 2,285 ms on the Mac, 3,395 ms on a phone with no on-device model | The app's one-tap check (Settings, Developer details), on unhinged-log.web.app and the Android debug build |
