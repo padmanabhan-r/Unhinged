@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { deviceStatus, type DeviceStatus } from './ai'
 import { firebaseConfigured } from './firebase'
+import { QUOTA_ERROR } from './retry'
 
 // Where the reading can happen right now, and what still works. Shown on the Log screen, so the person
 // always knows why a line was or was not read, and never has to guess whether the app is broken.
@@ -17,7 +18,7 @@ const emit = () => listeners.forEach((f) => f())
 /** What a failed cloud call says about the cloud. */
 export function cloudProblemOf(error: unknown): CloudProblem {
   const text = String(error)
-  return /quota|\b429\b|resource.?exhausted|rate.?limit|too many requests/i.test(text) ? 'quota' : /app.?check|401|unauthenticated/i.test(text) ? 'app-check' : /fetch|network|offline|failed to/i.test(text) ? 'network' : null
+  return QUOTA_ERROR.test(text) ? 'quota' : /app.?check|401|unauthenticated/i.test(text) ? 'app-check' : /fetch|network|offline|failed to/i.test(text) ? 'network' : null
 }
 
 /** Records what a failed cloud call says about the cloud. A success clears it. */

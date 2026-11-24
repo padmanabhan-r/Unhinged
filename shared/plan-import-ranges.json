@@ -1,0 +1,167 @@
+{
+ "note": "A real answer from the cloud model (gemini-3.5-flash-lite, 24 Nov 2026) to a three-day Push/Pull/Legs PDF, asked as the Android app asked before 0.3.1: JSON by example, no schema. Reps came back as text, most of them ranges. Both platforms must read all 24 lifts, taking the top of a range, as the model does when a schema makes it choose a whole number.",
+ "answer": {
+  "title": "Weekly PPL + Quad Plan",
+  "days": [
+   {
+    "name": "Tuesday Push",
+    "lifts": [
+     {
+      "name": "Flat barbell bench press",
+      "sets": 3,
+      "reps": "5-8",
+      "seconds": null
+     },
+     {
+      "name": "Seated dumbbell shoulder press",
+      "sets": 3,
+      "reps": "6-10",
+      "seconds": null
+     },
+     {
+      "name": "Incline dumbbell press",
+      "sets": 3,
+      "reps": "8-10",
+      "seconds": null
+     },
+     {
+      "name": "Cable lateral raise (one arm at a time)",
+      "sets": 3,
+      "reps": "12-20",
+      "seconds": null
+     },
+     {
+      "name": "Cable fly or pec deck",
+      "sets": 3,
+      "reps": "12-15",
+      "seconds": null
+     },
+     {
+      "name": "Reverse pec deck",
+      "sets": 3,
+      "reps": "12-15",
+      "seconds": null
+     },
+     {
+      "name": "Overhead cable triceps extension",
+      "sets": 3,
+      "reps": "10-12",
+      "seconds": null
+     },
+     {
+      "name": "Triceps pushdown",
+      "sets": 3,
+      "reps": "12-15",
+      "seconds": null
+     }
+    ]
+   },
+   {
+    "name": "Thursday Pull",
+    "lifts": [
+     {
+      "name": "Pull-ups (or lat pulldown)",
+      "sets": 3,
+      "reps": "6-10",
+      "seconds": null
+     },
+     {
+      "name": "Chest-supported row",
+      "sets": 3,
+      "reps": "8-10",
+      "seconds": null
+     },
+     {
+      "name": "Seated cable row or 1-arm DB row",
+      "sets": 3,
+      "reps": "10-12",
+      "seconds": null
+     },
+     {
+      "name": "Straight-arm pulldown",
+      "sets": 3,
+      "reps": "12-15",
+      "seconds": null
+     },
+     {
+      "name": "Face pull",
+      "sets": 3,
+      "reps": "15",
+      "seconds": null
+     },
+     {
+      "name": "EZ-bar curl",
+      "sets": 3,
+      "reps": "8-10",
+      "seconds": null
+     },
+     {
+      "name": "Hammer curl",
+      "sets": 3,
+      "reps": "10-12",
+      "seconds": null
+     },
+     {
+      "name": "Dumbbell lateral raise",
+      "sets": 3,
+      "reps": "12-15",
+      "seconds": null
+     }
+    ]
+   },
+   {
+    "name": "Saturday Legs",
+    "lifts": [
+     {
+      "name": "Bulgarian split squat — DBs or KBs",
+      "sets": 3,
+      "reps": "8-10",
+      "seconds": null
+     },
+     {
+      "name": "Romanian deadlift — DBs or 2 KBs",
+      "sets": 3,
+      "reps": "8-12",
+      "seconds": null
+     },
+     {
+      "name": "Leg press",
+      "sets": 3,
+      "reps": "10-15",
+      "seconds": null
+     },
+     {
+      "name": "Lying or seated leg curl",
+      "sets": 3,
+      "reps": "10-12",
+      "seconds": null
+     },
+     {
+      "name": "Leg extension",
+      "sets": 3,
+      "reps": "12-15",
+      "seconds": null
+     },
+     {
+      "name": "Standing calf raise",
+      "sets": 3,
+      "reps": "10-15",
+      "seconds": null
+     },
+     {
+      "name": "Superset: Dumbbell curl (palms turn up)",
+      "sets": 3,
+      "reps": "10-12",
+      "seconds": null
+     },
+     {
+      "name": "Superset: Lying dumbbell triceps extension (skull crusher)",
+      "sets": 3,
+      "reps": "10-12",
+      "seconds": null
+     }
+    ]
+   }
+  ]
+ }
+}

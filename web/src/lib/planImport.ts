@@ -43,7 +43,18 @@ interface RawPlan {
   days?: Array<{ name?: unknown; lifts?: Array<{ name?: unknown; sets?: unknown; reps?: unknown; seconds?: unknown }> }>
 }
 
-const int = (x: unknown, lo: number, hi: number) => (typeof x === 'number' && Number.isInteger(x) && x >= lo && x <= hi ? x : null)
+/**
+ * A whole number in a range. The model sometimes writes one as text ("15"), and a plan's range as text ("6–10",
+ * "8 to 12"); a range counts as its top, which is what the model picks when made to give a single number.
+ */
+const int = (x: unknown, lo: number, hi: number) => {
+  const n = typeof x === 'number' ? x : typeof x === 'string' ? topOf(x) : null
+  return n !== null && Number.isInteger(n) && n >= lo && n <= hi ? n : null
+}
+const topOf = (s: string) => {
+  const m = /^\s*(\d+)(?:\s*(?:-|–|—|to)\s*(\d+))?/i.exec(s)
+  return m ? Number(m[2] ?? m[1]) : null
+}
 const text = (x: unknown, max: number) => (typeof x === 'string' ? x.replace(/\s+/g, ' ').trim().slice(0, max) : '')
 
 /**

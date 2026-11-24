@@ -42,6 +42,28 @@ fun readerState(device: DeviceModel?, online: Boolean, problem: CloudProblem?, c
  */
 val QUOTA_ERROR = Regex("""quota|\b429\b|resource.?exhausted|rate.?limit|too many requests""", RegexOption.IGNORE_CASE)
 
+// The cloud model sometimes refuses a request because it is busy ("experiencing high demand", HTTP 500 or 503),
+// and the same request works a few seconds later. Such a refusal is asked once more after a pause before the
+// person sees anything. A used-up allowance, a refused App Check token or a timeout is not repeated: waiting a
+// moment does not fix those. The same rule as web/src/lib/retry.ts.
+private val BUSY_ERROR = Regex("""high demand|overloaded|\b50[03]\b|internal|unavailable""", RegexOption.IGNORE_CASE)
+
+/** Whether a failed cloud call is worth asking again in a moment. */
+fun isBusy(error: Throwable): Boolean {
+    val t = error.toString()
+    return !QUOTA_ERROR.containsMatchIn(t) && BUSY_ERROR.containsMatchIn(t)
+}
+
+/** Asks, and when the cloud says it is busy, asks once more after a pause. */
+suspend fun <T> onceMoreIfBusy(waitMs: Long = 2_000, ask: suspend () -> T): T =
+    try {
+        ask()
+    } catch (e: Exception) {
+        if (e is kotlinx.coroutines.CancellationException || !isBusy(e)) throw e
+        kotlinx.coroutines.delay(waitMs)
+        ask()
+    }
+
 /** What a failed cloud call says about the cloud. */
 fun cloudProblemOf(error: Throwable): CloudProblem? {
     val t = error.toString()

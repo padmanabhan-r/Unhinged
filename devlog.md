@@ -723,3 +723,29 @@ Where an answer was made is hidden from users; one switch brings it back for dem
 - **Android build:** 0.2.9 (11), with this, the summary facts leading with what looks off, and the planner's reason
   naming no day.
 
+
+### 2026-11-24 - notes (1)
+A plan imported on Android kept 1 lift of 24; fixed on both platforms, with one retry when the cloud is busy.
+
+- **Bug, seen on the OnePlus 11R (0.3.0 from Google Play):** a five-page Push/Pull/Legs PDF showed "Could not read
+  that just now" on 23 Nov. Repeated today over USB with the same file, it was read, but as one day with one lift
+  (Face pull 3 × 15) out of 24.
+- **Cause, measured:** Android asked for the plan's JSON by example only, with no schema. Sent through Firebase AI
+  Logic with the same settings, the cloud model (`gemini-3.5-flash-lite`) wrote every rep count as text: `"5-8"`,
+  `"6-10"`, even `"15"`. The app takes only whole numbers, so every lift written as a range was dropped, and two whole
+  days with them. The web sends a schema; with it the same PDF came back as all 24 lifts in 3 days, each range as its
+  top number (5–8 as 8). Five runs without the schema finished normally at 1,177 to 1,186 output tokens (cap 1,500),
+  so the length cap was not the cause.
+- **The first error:** while testing, the cloud once refused this same request with HTTP 500, "This model is
+  currently experiencing high demand"; a few seconds later it worked. Neither app retried, and the refusal fell
+  through to the generic message. Most likely what happened on 23 Nov; the phone's log from then was gone, so this
+  is not proven.
+- **Fix:** Android sends the web's schema for a plan import. Both readers now take a number written as text, and a
+  range written any common way (`6–10`, `8 to 12`), as its top, so a lift is not silently lost again. Both platforms
+  ask once more, after two seconds, when the cloud says it is busy (500 or 503, "high demand", "overloaded"); a
+  used-up allowance, a refused App Check token and a timeout are not repeated. A failed import now leaves its error
+  in the phone's log. The model's real answer is kept as `shared/plan-import-ranges.json`, and both platforms' tests
+  read it.
+- **Tests:** `npm test` ran, 215 passed. `./gradlew :app:testDebugUnitTest` ran, 288 passed (22 skipped).
+- **Web:** deployed to https://unhinged-log.web.app.
+- **Android build:** 0.3.1 (13), signed bundle built; not yet on Play.

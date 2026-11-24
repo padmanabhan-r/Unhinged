@@ -82,6 +82,36 @@ private val READING_SCHEMA: com.google.firebase.ai.type.Schema = com.google.fire
 }
 
 /**
+ * The shape a plan read from a photo or a PDF must take, enforced by the cloud model, so sets and reps come back
+ * as whole numbers. Without it the model wrote "6-10" as text and most lifts of a plan were lost. Kept in step
+ * with IMPORT_SCHEMA in web/src/lib/planImport.ts.
+ */
+private val IMPORT_SCHEMA: com.google.firebase.ai.type.Schema = com.google.firebase.ai.type.Schema.let { S ->
+    S.obj(
+        mapOf(
+            "title" to S.string(),
+            "days" to S.array(
+                S.obj(
+                    mapOf(
+                        "name" to S.string(),
+                        "lifts" to S.array(
+                            S.obj(
+                                mapOf(
+                                    "name" to S.string(),
+                                    "sets" to S.integer(),
+                                    "reps" to S.integer(nullable = true),
+                                    "seconds" to S.integer(nullable = true),
+                                ),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        ),
+    )
+}
+
+/**
  * One model for short reading jobs: on the phone when it can, in the cloud when it cannot.
  * The on-device model never downloads by itself on Android; [prepare] starts it.
  */
@@ -259,17 +289,21 @@ class ReadingModel(
                 generationConfig = generationConfig {
                     maxOutputTokens = 1500
                     responseMimeType = "application/json"
+                    responseSchema = IMPORT_SCHEMA
                 },
             )
         } ?: error("Firebase is not configured in this build")
         val trace = startTrace("model_import")
         val r = try {
-            kotlinx.coroutines.withTimeoutOrNull(45_000) {
-                m.generateContent(com.google.firebase.ai.type.content {
-                    inlineData(bytes, mimeType)
-                    text(now.importInstructions + "\nAnswer with JSON only, in this shape: {\"title\":\"\",\"days\":[{\"name\":\"\",\"lifts\":[{\"name\":\"\",\"sets\":0,\"reps\":0,\"seconds\":null}]}]}")
-                })
-            } ?: throw java.io.IOException("network: the cloud took too long")
+            // A busy cloud is asked once more before the person sees anything.
+            site.hammerlimbo.unhinged.core.onceMoreIfBusy {
+                kotlinx.coroutines.withTimeoutOrNull(45_000) {
+                    m.generateContent(com.google.firebase.ai.type.content {
+                        inlineData(bytes, mimeType)
+                        text(now.importInstructions)
+                    })
+                } ?: throw java.io.IOException("network: the cloud took too long")
+            }
         } catch (e: Exception) {
             site.hammerlimbo.unhinged.ui.CloudHealth.note(site.hammerlimbo.unhinged.core.cloudProblemOf(e))
             throw e

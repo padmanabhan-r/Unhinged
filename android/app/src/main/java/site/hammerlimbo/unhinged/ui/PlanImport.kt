@@ -129,6 +129,8 @@ fun PlanBox(
             val found = bytes?.let { reading?.importPlan(it, if (pdf) "application/pdf" else "image/jpeg") }
             if (found != null) Import.Review(found) else Import.Failed("Could not find a training plan in that. Try a clearer photo of the page.")
         } catch (e: Exception) {
+            // What failed, for logcat: the kind of error and its message, never the file.
+            android.util.Log.w("UnhingedImport", "plan import failed: $e", e)
             Import.Failed(if (QUOTA.containsMatchIn(e.toString())) "The free cloud allowance is used up for now. It resets daily." else "Could not read that just now. Try again in a moment.")
         }
     }

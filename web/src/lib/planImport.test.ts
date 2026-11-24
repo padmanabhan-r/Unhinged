@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Plan, Session } from './model'
 import { currentPlan, kindOf, planLines, toPlan } from './planImport'
 import { digest, planPrompt } from './tomorrow'
+import ranges from '../../../shared/plan-import-ranges.json'
 
 const now = new Date(2026, 10, 22, 12)
 
@@ -78,5 +79,31 @@ describe('tomorrow’s session with a plan', () => {
 
   it('says nothing about a plan when there is none', () => {
     expect(planPrompt(digest([session], now))).not.toMatch(/their plan/i)
+  })
+})
+
+describe('rep counts the model wrote as text', () => {
+  const one = (reps: unknown, sets: unknown = 3) =>
+    toPlan({ title: 't', days: [{ name: 'A', lifts: [{ name: 'squat', sets, reps, seconds: null }] }] }, 'pdf', now, 'x')?.days[0].lifts[0] ?? null
+
+  it('keeps every lift of a real answer whose reps came back as ranges, taking the top of each', () => {
+    const plan = toPlan(ranges.answer, 'pdf', now, 'r1')!
+    expect(plan.days.map((d) => d.lifts.length)).toEqual([8, 8, 8])
+    expect(plan.days[0].lifts[0]).toMatchObject({ name: 'Flat barbell bench press', sets: 3, reps: 8 })
+    expect(plan.days[1].lifts.map((l) => l.reps)).toEqual([10, 10, 12, 15, 15, 10, 12, 15])
+  })
+
+  it('reads a number or a range however it is written', () => {
+    expect(one('15')?.reps).toBe(15)
+    expect(one('6–10')?.reps).toBe(10)
+    expect(one('8 to 12')?.reps).toBe(12)
+    expect(one('8 - 10 per leg')?.reps).toBe(10)
+    expect(one(10, '3-4')?.sets).toBe(4)
+  })
+
+  it('still drops what is not a sensible number', () => {
+    expect(one('lots')).toBeNull()
+    expect(one('3-99')).toBeNull()
+    expect(one('')).toBeNull()
   })
 })

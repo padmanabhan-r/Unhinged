@@ -23,8 +23,17 @@ const val MAX_PDF_BYTES = 4 * 1024 * 1024
 private val SPACE = Regex("\\s+")
 private fun JsonObject.words(key: String, max: Int): String =
     (this[key] as? JsonElement)?.takeIf { it !is JsonNull }?.let { runCatching { it.jsonPrimitive.contentOrNull }.getOrNull() }?.replace(SPACE, " ")?.trim()?.take(max).orEmpty()
-private fun JsonObject.whole(key: String, lo: Int, hi: Int): Int? =
-    (this[key] as? JsonElement)?.takeIf { it !is JsonNull }?.let { runCatching { it.jsonPrimitive.intOrNull }.getOrNull() }?.takeIf { it in lo..hi }
+private val NUMBER_OR_RANGE = Regex("""^\s*(\d+)(?:\s*(?:-|–|—|to)\s*(\d+))?""", RegexOption.IGNORE_CASE)
+
+/**
+ * A whole number in a range. The model sometimes writes one as text ("15"), and a plan's range as text ("6–10",
+ * "8 to 12"); a range counts as its top, which is what the model picks when made to give a single number.
+ */
+private fun JsonObject.whole(key: String, lo: Int, hi: Int): Int? {
+    val p = (this[key] as? JsonElement)?.takeIf { it !is JsonNull }?.let { runCatching { it.jsonPrimitive }.getOrNull() } ?: return null
+    val n = if (p.isString) NUMBER_OR_RANGE.find(p.content)?.let { m -> (m.groups[2] ?: m.groups[1])?.value?.toIntOrNull() } else p.intOrNull
+    return n?.takeIf { it in lo..hi }
+}
 
 /**
  * Turns the model's answer into a plan, or null when there is no plan in it. Lift names are matched to the

@@ -1,6 +1,8 @@
 package site.hammerlimbo.unhinged.core
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -73,5 +75,33 @@ class PlanImportTest {
         val store = MemoryTextStore()
         localStorage(store).plans.put(plan)
         assertEquals(listOf("Push Pull Legs"), localStorage(store).plans.items.value.map { it.title })
+    }
+
+    // Rep counts the model wrote as text: a real answer to a Push/Pull/Legs PDF (shared/plan-import-ranges.json).
+    private fun one(reps: String, sets: String = "3") = toPlan(
+        Json.parseToJsonElement("""{"title":"t","days":[{"name":"A","lifts":[{"name":"squat","sets":$sets,"reps":$reps,"seconds":null}]}]}"""),
+        "pdf", now, "x",
+    )?.days?.get(0)?.lifts?.get(0)
+
+    @Test fun `keeps every lift of a real answer whose reps came back as ranges, taking the top of each`() {
+        val file = listOf("../../shared", "../shared", "shared").map { File(it, "plan-import-ranges.json") }.first { it.exists() }
+        val plan = toPlan(Json.parseToJsonElement(file.readText()).jsonObject["answer"], "pdf", now, "r1")!!
+        assertEquals(listOf(8, 8, 8), plan.days.map { it.lifts.size })
+        assertEquals(PlannedLift("Flat barbell bench press", null, 3, 8), plan.days[0].lifts[0].copy(group = null))
+        assertEquals(listOf(10, 10, 12, 15, 15, 10, 12, 15), plan.days[1].lifts.map { it.reps })
+    }
+
+    @Test fun `reads a number or a range however it is written`() {
+        assertEquals(15, one("\"15\"")?.reps)
+        assertEquals(10, one("\"6–10\"")?.reps)
+        assertEquals(12, one("\"8 to 12\"")?.reps)
+        assertEquals(10, one("\"8 - 10 per leg\"")?.reps)
+        assertEquals(4, one("10", "\"3-4\"")?.sets)
+    }
+
+    @Test fun `still drops what is not a sensible number`() {
+        assertNull(one("\"lots\""))
+        assertNull(one("\"3-99\""))
+        assertNull(one("\"\""))
     }
 }

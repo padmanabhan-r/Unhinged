@@ -18,6 +18,7 @@ import { IMPORT_SCHEMA, toPlan } from './planImport'
 import { summaryPrompt, tidySummary } from './progress'
 import { DEFAULTS, readingTag, settings } from './settings'
 import { digest, PLAN_SCHEMA, planPrompt, toSuggestion, tomorrowOf } from './tomorrow'
+import { onceMoreIfBusy } from './retry'
 import type { LastWeight, Read } from './parse'
 import { tidyTranscript } from './voice'
 
@@ -276,13 +277,16 @@ export async function importPlan(base64: string, mimeType: 'image/jpeg' | 'appli
   const started = Date.now()
   let result
   try {
-    result = await Promise.race([
-      m.generateContent([
-        { type: 'inlineData', inlineData: { mimeType, data: base64 } },
-        { type: 'text', text: now.importInstructions },
+    // A busy cloud is asked once more before the person sees anything.
+    result = await onceMoreIfBusy(() =>
+      Promise.race([
+        m.generateContent([
+          { type: 'inlineData', inlineData: { mimeType, data: base64 } },
+          { type: 'text', text: now.importInstructions },
+        ]),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('network: the cloud took too long')), 45_000)),
       ]),
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error('network: the cloud took too long')), 45_000)),
-    ])
+    )
   } catch (e) {
     noteCloudResult(e)
     throw e
