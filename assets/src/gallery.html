@@ -37,7 +37,8 @@
   /* A wide desktop screenshot goes across the top, with the words under it. */
   .frame.wide { flex-direction:column; gap:40px; padding:60px 80px 0; }
   .frame.wide .shot { height:auto; }
-  .frame.wide .shot img { height:auto; width:1340px; border-radius:22px; box-shadow:14px 16px 0 rgba(0,0,0,.5); }
+  /* A fixed height, so the words always fit under it: a taller screenshot is cropped (from the top unless a slide says otherwise). */
+  .frame.wide .shot img { height:638px; width:1340px; object-fit:cover; object-position:top; border-radius:22px; box-shadow:14px 16px 0 rgba(0,0,0,.5); }
   .frame.wide .txt { height:auto; flex:none; display:grid; grid-template-columns:600px 1fr; column-gap:60px; align-items:start; }
   .frame.wide .brand, .frame.wide .mode { display:none; }
   .frame.wide .badges { margin-top:0; grid-column:1; }
@@ -52,8 +53,8 @@ const FRAMES = [
     title: 'Open it and see how the week is going.',
     text: 'Home opens on a line about the week written by the browser’s own model, the four dials, what needs attention and tomorrow’s session. On the right, every session by day.' },
   { img: ['web-home.jpg'], badges: [['device', 'Written on the device']],
-    title: 'A push-only week, called lopsided',
-    text: 'Every number is counted in code, with fixed rules for what looks off: one side far ahead of the other, a week well over your usual, no rest day. The on-device model only puts it into words.',
+    title: 'What needs attention, said plainly',
+    text: 'Every number is counted in code, with fixed rules for what looks off: a part of the body left behind, one side far ahead of the other, a week well over your usual, no rest day. The on-device model only puts it into words.',
     mode: 'Firebase AI Logic: PREFER_ON_DEVICE. Observations, never advice' },
   { img: ['web-log.jpg'], badges: [['plain', 'Plain code, no model']],
     title: 'Clean shorthand is read as you type',
@@ -95,10 +96,9 @@ const FRAMES = [
     title: 'It says where everything happens',
     text: 'Settings keeps to your data and the terms. Folded under Developer details: where words are read and tomorrow is written, the models, Remote Config, and a one-tap check, answered here on the device in 1.1 seconds.',
     mode: 'Notes about your body: this device only. No setting can change that' },
-  { img: ['web-welcome.jpg'], badges: [['plain', 'First launch']],
-    title: 'No account. No setup. No plan.',
-    text: 'Start logging straight away, or try it with sample data that is labelled as a sample and removed in one tap.',
-    mode: 'Free. For adults. It keeps a log and does not give medical advice' },
+  { kind: 'wide', pos: 'center 80%', img: ['web-tour.jpg'], badges: [['plain', 'First launch']],
+    title: 'First launch: a short tour, then straight in.',
+    text: 'Five pages, then start logging or try sample data, labelled as a sample and removed in one tap. Free, for adults, and signing in is optional.' },
   { img: ['android-log.jpg', 'android-home.jpg'], badges: [['', 'Android, native Kotlin']],
     title: 'The same app on Android',
     text: 'Kotlin and Jetpack Compose, with every screen drawn in the app’s own style. The same reader, the same rules for what needs attention, and the same test lines as the web.',
@@ -108,7 +108,7 @@ const f = FRAMES[(+new URLSearchParams(location.search).get('i') || 1) - 1]
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
 document.body.insertAdjacentHTML('beforeend', `
   <div class="frame ${f.kind || ''}">
-    ${f.kind === 'wide' ? `<div class="shot">${f.img.map((s) => `<img src="../screens/${s}" alt="">`).join('')}</div>` : ''}
+    ${f.kind === 'wide' ? `<div class="shot">${f.img.map((s) => `<img src="../screens/${s}" alt=""${f.pos ? ` style="object-position:${f.pos}"` : ''}>`).join('')}</div>` : ''}
     <div class="txt">
       <div class="brand"><b>Unhinged</b><span>The Workout Tracker</span></div>
       <div class="badges">${f.badges.map(([c, t]) => `<span class="badge ${c}"><i></i>${esc(t)}</span>`).join('')}</div>
