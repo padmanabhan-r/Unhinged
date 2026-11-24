@@ -224,6 +224,7 @@ Measured between 20 and 22 November 2026.
 | Tomorrow's session with that plan | Came back as the plan's next day, with the person's own weights, in 2.4 s | Sample week, plan stored |
 | A setting changed in the Firebase console | Reached the open app in about **4 s** and changed the planner's answer, with no build and no reload | A prompt published with `firebase deploy --only remoteconfig` while the app was open |
 | A session saved with the cloud copy cut off | Waited in the queue on the device and reached Firestore **0.4 s** after reconnecting | Firestore's network switched off, a session saved, switched back on |
+| Accessibility of the web app | **0 failures** from axe-core 4.10 (WCAG 2.2 AA and best practice) on eight screens at desktop and phone width; no touch target under 24 px; text follows the browser's font size; nothing moves with reduced motion on | The front page, tour, Home, Log, Plan, History and Settings, at 1280 and 390 px in Chrome |
 | Tests | 215 pass on the web, 288 on Android, 11 on the Firestore rules in the emulator | `npm test`; `./gradlew :app:testDebugUnitTest`; `npm run test:rules` |
 | Cold start on a phone | 499 ms | OnePlus 11R, Android 16, release-speed build, `adb shell am start -W` |
 | Frame time on a phone at 120 Hz | 50th percentile 8 ms, 90th 16 ms, 99th 26 ms; 3.1% of 581 frames slow | Same phone and build, every screen with scrolling and typing, `adb shell dumpsys gfxinfo` |
@@ -258,7 +259,7 @@ the rules read. The figures below were measured when the model read only the par
 | Web app | React 19, TypeScript 7, Vite 8, Vitest | Phone and desktop layouts in `web/src/screens/` |
 | Android app | Kotlin 2.4, Jetpack Compose (BOM 2026.11.01), Android Gradle plugin 9.5.1, minimum API 26 | Screens in `android/app/src/main/java/site/hammerlimbo/unhinged/ui/`, drawn on a Canvas with no Material components |
 | Screen renders | Roborazzi on Robolectric | Renders every Android screen to an image during the unit tests, with no phone attached; with `STORE_SHOTS=1`, the Google Play images at phone and tablet sizes |
-| Shared test set | `shared/shorthand-cases.json`, `shared/rules-passing.json` | 53 lines with what each should be read as, and the list both readers must pass |
+| Shared test set | `shared/shorthand-cases.json`, `shared/rules-passing.json`, `shared/plan-import-ranges.json` | 53 lines with what each should be read as, the list both readers must pass, and a real plan answer with reps written as ranges that both apps must read in full |
 | Hosting | Firebase Hosting, `firebase.json` | Serves the web app at unhinged-log.web.app |
 | Continuous integration | GitHub Actions, `.github/workflows/ci.yml` | Lint, tests and build for the web; unit tests and a debug build for Android |
 | App Check | Firebase App Check: reCAPTCHA Enterprise on the web, Play Integrity on Android, debug tokens for development; `web/src/lib/firebase.ts`, `android/.../UnhingedApp.kt` | Proves requests come from these apps, so the Gemini API behind Firebase AI Logic cannot be called with our config by anyone else. Enforced |
@@ -364,7 +365,7 @@ eight weeks of sample data that is labelled and removed in one tap. The privacy 
 |---|---|
 | `web/` | The web app: React, TypeScript, Vite |
 | `android/` | The Android app: Kotlin, Jetpack Compose |
-| `shared/` | The test lines both platforms read, and the list each must pass |
+| `shared/` | The test lines both platforms read, the list each must pass, and a model's answer to a plan both must read in full |
 | `assets/` | Banner, screenshots and logos used in this README; `assets/src/banner.html` is the banner's source; `assets/store/` holds the Play icon and feature graphic and their HTML; `assets/gallery/` holds the cover and the captioned 3:2 images for the project page, drawn by `assets/src/render-gallery.sh` |
 | `PRODUCT.md` | Who it is for, what it does, and the principles it is built on |
 | `devlog.md` | What was built each day, with decisions and measurements |
