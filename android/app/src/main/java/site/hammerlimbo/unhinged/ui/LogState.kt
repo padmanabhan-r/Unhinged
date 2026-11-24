@@ -230,7 +230,20 @@ fun activeLine(items: List<SheetItem>): Line? {
     return if (stations.isEmpty() && classes.isEmpty()) null else sessionLine(stations, classes)
 }
 
-fun savedSummary(s: Session): String = buildList {
-    if (s.stations.isNotEmpty()) add("${s.stations.size} ${if (s.stations.size == 1) "lift" else "lifts"}")
-    if (s.classes.isNotEmpty()) add("${s.classes.size} ${if (s.classes.size == 1) "activity" else "activities"}")
-}.joinToString(" and ")
+/**
+ * What a saved session holds, line by line: "2 lifts on the Strength line", or "1 lift on Strength and 1 activity on
+ * Cardio" when it spans several. The same as savedLine in web/src/lib/saved.ts.
+ */
+fun savedSummary(s: Session): String {
+    val parts = site.hammerlimbo.unhinged.core.Line.entries.mapNotNull { line ->
+        val n = if (line == site.hammerlimbo.unhinged.core.Line.STRENGTH) s.stations.size else s.classes.count { it.line == line }
+        if (n == 0) null
+        else {
+            val noun = if (line == site.hammerlimbo.unhinged.core.Line.STRENGTH) (if (n == 1) "lift" else "lifts") else if (n == 1) "activity" else "activities"
+            "$n $noun" to line.label
+        }
+    }
+    if (parts.size == 1) return "${parts[0].first} on the ${parts[0].second} line"
+    val each = parts.map { "${it.first} on ${it.second}" }
+    return if (each.size > 1) each.dropLast(1).joinToString(", ") + " and " + each.last() else ""
+}

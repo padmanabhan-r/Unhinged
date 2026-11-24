@@ -91,10 +91,12 @@ fun planPrompt(d: Digest, instructions: String = DEFAULT_SETTINGS.planInstructio
     // The answer is read the evening before and in the gym the next day, so its reason names no day.
     "The session is for tomorrow, and every \"days ago\" below counts back from today. In \"why\", give the reason without the words today, yesterday or tomorrow: it is read both the evening before and on the day.",
     "Active ${d.activeDays} of the last 28 days; last session ${d.daysSinceAny?.let { "$it days ago" } ?: "never"}.",
-    "Lines: " + Line.entries.joinToString("; ") { "${it.key}: ${d.lines.getValue(it).days} days in 4 weeks, last ${ago(d.lines.getValue(it).since)}" },
+    // Only the lines the person uses: a line with nothing logged is not "rested", and was read as if it were.
+    "Lines: " + Line.entries.filter { d.lines.getValue(it).since != null }.joinToString("; ") { "${it.key}: ${d.lines.getValue(it).days} days in 4 weeks, last ${ago(d.lines.getValue(it).since)}" }.ifEmpty { "none yet" },
     "Strength by part of the body: " + Group.entries.joinToString("; ") { val g = d.groups.getValue(it); "${it.key}: ${g.sets7} sets this week, ${g.sets28} in 4 weeks, last ${ago(g.since)}" },
     "Lifts done: " + (d.lifts.take(20).joinToString("; ") { "${it.name} (${it.group?.key ?: "other"}) ${it.lastReps ?: ""} reps, ${it.since} days ago" }.ifEmpty { "none" }),
     "Activities done: " + (d.activities.joinToString("; ") { "${it.name} (${it.line.key}) ${it.times} times, ${it.minutes} min" }.ifEmpty { "none" }),
+    "Suggest only lifts and activities from the lists above. A line or an activity with nothing logged is not rested: leave it out.",
     // A plan the person imported: the planner picks the day of it that suits tomorrow.
     plan?.let { "Their plan, \"${it.title}\". Follow it: pick the day that suits tomorrow, keep to its lifts, sets and reps, and name the day in \"why\". ${planLines(it).joinToString(" | ").take(1500)}" },
     "Answer with JSON only: {\"line\":\"strength|cardio|sport|mobility\",\"why\":\"\",\"lifts\":[{\"name\":\"\",\"sets\":0,\"reps\":0,\"seconds\":null}],\"activities\":[{\"name\":\"\",\"minutes\":0}]}",
@@ -124,19 +126,48 @@ fun toSuggestion(json: JsonElement?, sessions: List<Session>, forDay: LocalDate,
         if (lifts.any { it.name == info.name }) continue
         lifts += PlannedLift(info.name, info.group, sets, reps, seconds, last(info.name))
     }
+    // An activity counts only if the person has logged it: the model once offered football to someone who never plays.
+    val done = sessions.flatMap { s -> s.classes.map { it.name.lowercase() } }.toSet()
     val activities = (p["activities"] as? JsonArray).orEmpty().mapNotNull { raw ->
         val a = raw as? JsonObject ?: return@mapNotNull null
         val minutes = a.int("minutes", 5, 240) ?: return@mapNotNull null
         val name = a.str("name") ?: return@mapNotNull null
         val info = findClass(name).info
-        PlannedActivity(info.name, minutes, info.line)
+        if (info.name.lowercase() in done) PlannedActivity(info.name, minutes, info.line) else null
     }
     if (lifts.isEmpty() && activities.isEmpty()) return null
-    val line = Line.entries.firstOrNull { it.key == p.str("line") } ?: if (lifts.isNotEmpty()) Line.STRENGTH else activities.first().line
+    // The heading line is one the session is on, whatever the model said.
+    val on = (if (lifts.isNotEmpty()) listOf(Line.STRENGTH) else emptyList()) + activities.map { it.line }
+    val line = Line.entries.firstOrNull { it.key == p.str("line") }?.takeIf { it in on } ?: if (lifts.isNotEmpty()) Line.STRENGTH else activities.first().line
     val why = p.str("why")?.trim()?.take(200)?.ifEmpty { null } ?: "A session from what you have been doing."
     return Suggestion(
         id = "suggestion-${dayKey(forDay)}-${now.toEpochMilli()}", forDay = dayKey(forDay), at = now.toString(), servedBy = servedBy,
         line = line, lifts = lifts.take(8), why = why, activities = activities.take(2),
+    )
+}
+
+/**
+ * Tomorrow's session written in plain code from the person's own log, for when the cloud cannot write one (offline,
+ * the allowance used up, the request refused): the line that has rested longest among the ones they use, with their
+ * last session on it. Null with nothing logged. The same as fallbackSuggestion in web/src/lib/tomorrow.ts.
+ */
+fun fallbackSuggestion(sessions: List<Session>, forDay: LocalDate, now: Instant): Suggestion? {
+    val own = sessions.filter { !it.sample }
+    val log = own.ifEmpty { sessions }.filter { it.stations.isNotEmpty() || it.classes.isNotEmpty() }.sortedByDescending { it.at }
+    if (log.isEmpty()) return null
+    // When each line was last done; the one done longest ago has rested longest.
+    val lastOn = linkedMapOf<Line, Session>()
+    for (s in log) {
+        if (s.stations.isNotEmpty()) lastOn.putIfAbsent(Line.STRENGTH, s)
+        for (c in s.classes) lastOn.putIfAbsent(c.line, s)
+    }
+    val (line, from) = lastOn.entries.minBy { it.value.at }.toPair()
+    val last = lastWeightFrom(log)
+    val lifts = if (line == Line.STRENGTH) from.stations.take(6).map { PlannedLift(it.name, it.group, it.sets, it.reps, it.seconds, last(it.name)) } else emptyList()
+    val activities = if (line == Line.STRENGTH) emptyList() else from.classes.filter { it.line == line }.take(1).map { PlannedActivity(it.name, it.minutes, line) }
+    return Suggestion(
+        id = "suggestion-${dayKey(forDay)}-${now.toEpochMilli()}", forDay = dayKey(forDay), at = now.toString(), servedBy = ServedBy.ON_DEVICE,
+        line = line, lifts = lifts, why = "From your own log: ${line.label} has had the longest rest of the lines you use.", activities = activities,
     )
 }
 

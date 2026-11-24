@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { fmtDate, fmtKg, fmtWork, LINE_NAME, LINES } from '../lib/format'
+import { savedLine } from '../lib/saved'
 import type { Learned } from '../lib/classes'
 import type { Line } from '../lib/lifts'
 import type { ClassBlock, Report, Session, Station, Suggestion } from '../lib/model'
@@ -420,7 +421,7 @@ export function Log({
             <div className="hint">
               {saved ? (
                 <p className="savedmsg" role="status">
-                  Saved. {savedSummary(saved)} on the {LINE_NAME[saved.line]} line.{savedNote ? ' Your note stays on this device.' : ''}
+                  Saved. {savedLine(saved)}.{savedNote ? ' Your note stays on this device.' : ''}
                 </p>
               ) : savedNote ? (
                 <p className="savedmsg" role="status">
@@ -729,13 +730,6 @@ export function Log({
 
 /** "Today's" or "Tomorrow's", for the day a session is being planned for. */
 const draftWord = (d: Draft) => (d.forDay === dayKey(new Date()) ? 'Today’s' : 'Tomorrow’s')
-
-function savedSummary(s: Session): string {
-  const parts: string[] = []
-  if (s.stations.length) parts.push(`${s.stations.length} ${s.stations.length === 1 ? 'lift' : 'lifts'}`)
-  if (s.classes.length) parts.push(`${s.classes.length} ${s.classes.length === 1 ? 'activity' : 'activities'}`)
-  return parts.join(' and ')
-}
 
 /* ------------------------------------------------------- one station */
 

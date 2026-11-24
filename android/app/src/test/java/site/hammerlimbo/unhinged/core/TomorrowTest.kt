@@ -56,10 +56,10 @@ class TomorrowTest {
     }
 
     @Test
-    fun keepsAnActivityAndDropsWhatDoesNotFit() {
-        val s = toSuggestion(parseModelText("""{"line":"cardio","why":"x","lifts":[{"name":"Squat","sets":40,"reps":5}],"activities":[{"name":"run","minutes":30},{"name":"yoga","minutes":9000}]}"""), history, today.plusDays(1), ServedBy.CLOUD, Instant.now())!!
+    fun keepsAnActivityThePersonDoesAndDropsWhatDoesNotFit() {
+        val s = toSuggestion(parseModelText("""{"line":"sport","why":"x","lifts":[{"name":"Squat","sets":40,"reps":5}],"activities":[{"name":"badminton","minutes":60},{"name":"pilates","minutes":9000}]}"""), history, today.plusDays(1), ServedBy.CLOUD, Instant.now())!!
         assertTrue(s.lifts.isEmpty())
-        assertEquals(listOf(PlannedActivity("Run", 30, Line.CARDIO)), s.activities)
+        assertEquals(listOf(PlannedActivity("Badminton", 60, Line.SPORT)), s.activities)
         assertNull(toSuggestion(parseModelText("""{"lifts":[],"activities":[]}"""), history, today, ServedBy.CLOUD, Instant.now()))
         assertNull(toSuggestion(parseModelText("nonsense"), history, today, ServedBy.CLOUD, Instant.now()))
     }
@@ -78,5 +78,51 @@ class TomorrowTest {
         val p = planPrompt(digest(emptyList(), today, zone))
         assertTrue(p.contains("The session is for tomorrow"))
         assertTrue(p.contains("without the words today, yesterday or tomorrow"))
+    }
+
+    // Seen on the live site: after one kettlebell-and-run session the planner offered "Football, 60 min", and then
+    // "Team sport match" under a Cardio heading. It suggests only what the person does, and code checks it.
+    @Test
+    fun thePromptListsOnlyTheLinesInUse() {
+        val p = planPrompt(digest(history, today, zone))
+        val lines = p.lines().first { it.startsWith("Lines: ") }
+        assertTrue(lines.contains("strength:"))
+        assertTrue(lines.contains("sport:"))
+        assertFalse(lines.contains("cardio"))
+        assertTrue(p.contains("Suggest only lifts and activities from the lists above"))
+    }
+
+    @Test
+    fun dropsAnActivityThePersonHasNeverLogged() {
+        assertNull(toSuggestion(parseModelText("""{"line":"cardio","why":"Something new.","lifts":[],"activities":[{"name":"Team sport match","minutes":60},{"name":"football","minutes":60}]}"""), history, today.plusDays(1), ServedBy.CLOUD, Instant.now()))
+    }
+
+    @Test
+    fun takesTheLineFromWhatIsSuggested() {
+        val s = toSuggestion(parseModelText("""{"line":"cardio","why":"x","lifts":[],"activities":[{"name":"badminton","minutes":60}]}"""), history, today.plusDays(1), ServedBy.CLOUD, Instant.now())!!
+        assertEquals(Line.SPORT, s.line)
+    }
+
+    @Test
+    fun fallbackPicksTheLineRestedLongestWithTheirOwnActivity() {
+        val s = fallbackSuggestion(history, today.plusDays(1), Instant.parse("2026-11-20T13:30:00Z"))!!
+        assertEquals("2026-11-21", s.forDay)
+        assertEquals(ServedBy.ON_DEVICE, s.servedBy)
+        assertEquals(Line.MOBILITY, s.line)
+        assertTrue(s.lifts.isEmpty())
+        assertEquals(listOf(PlannedActivity("Pilates", 50, Line.MOBILITY)), s.activities)
+        assertFalse(Regex("today|yesterday|tomorrow", RegexOption.IGNORE_CASE).containsMatchIn(s.why))
+    }
+
+    @Test
+    fun fallbackRepeatsTheirLastStrengthSessionWithTheirWeights() {
+        val s = fallbackSuggestion(listOf(on(1, "badminton 1 hr"), on(5, "bench 4x8 @60, ohp 3x10 @30")), today.plusDays(1), Instant.now())!!
+        assertEquals(Line.STRENGTH, s.line)
+        assertEquals(listOf(PlannedLift("Bench press", Group.PUSH, 4, 8, null, 60.0), PlannedLift("Overhead press", Group.PUSH, 3, 10, null, 30.0)), s.lifts)
+    }
+
+    @Test
+    fun fallbackIsNothingWithNothingLogged() {
+        assertNull(fallbackSuggestion(emptyList(), today.plusDays(1), Instant.now()))
     }
 }

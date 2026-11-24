@@ -61,9 +61,14 @@ data class FoundClass(val info: ActivityInfo, val known: Boolean)
  * Looks up an activity by what the user called it. A name the table does not know is kept as typed;
  * it rides on the line the user chose for it last time, or on Cardio and flagged as unsure.
  */
+/** Words that describe how or where, not what: dropped when the whole phrase is not known. The same list as the web. */
+private val FILLER = Regex("""\b(an?|the|some|of|on|in|at|then|after|before|easy|light|gentle|steady|slow|quick|fast|hard|long|short|flow|session|class)\b""")
+
 fun findClass(raw: String, learned: Learned = emptyMap()): FoundClass {
     val key = normalise(raw)
-    (INDEX[key] ?: INDEX[key.removePrefix("played ")])?.let { return FoundClass(it, true) }
+    // Words around an activity ("an easy jog", "on the bike", "vinyasa flow") are dropped before giving up on it.
+    val core = key.replace(FILLER, " ").replace(Regex("\\s+"), " ").trim()
+    (INDEX[key] ?: INDEX[key.removePrefix("played ")] ?: INDEX[core])?.let { return FoundClass(it, true) }
     val name = titled(key)
     learned[key]?.let { return FoundClass(ActivityInfo(name, it), true) }
     return FoundClass(ActivityInfo(name, Line.CARDIO), false)

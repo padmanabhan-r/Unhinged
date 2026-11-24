@@ -208,20 +208,35 @@ class AppState(
     var planError by mutableStateOf<String?>(null)
         private set
 
-    /** Writes tomorrow's session in the cloud and stores it, so Today reads it with no signal. */
+    /**
+     * Writes tomorrow's session in the cloud and stores it, so Plan reads it with no signal. When the cloud cannot
+     * write it, or writes one that fails our checks, it is written in code from the person's own log.
+     */
     suspend fun writeTomorrow(today: LocalDate, zone: ZoneId, auto: Boolean) {
         val model = reading ?: return
         if (planning || !model.available) return
+        val sessions = storage.sessions.items.value
+        if (sessions.isEmpty()) {
+            if (!auto) planError = "Log a session first: tomorrow’s is written from what you do."
+            return
+        }
+        val fromLog = { site.hammerlimbo.unhinged.core.fallbackSuggestion(sessions, today.plusDays(1), java.time.Instant.now()) }
         planning = true
         planError = null
         try {
-            val s = model.planTomorrow(storage.sessions.items.value, today, zone, site.hammerlimbo.unhinged.core.currentPlan(storage.plans.items.value))
+            val s = model.planTomorrow(sessions, today, zone, site.hammerlimbo.unhinged.core.currentPlan(storage.plans.items.value)) ?: fromLog()
             if (s != null) storage.suggestions.put(s)
             else if (!auto) planError = "That did not come back in a usable shape. Try again in a moment."
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
-            if (!auto) planError = if (site.hammerlimbo.unhinged.core.QUOTA_ERROR.containsMatchIn(e.toString()))
-                "The free cloud allowance is used up for now. It resets daily."
-            else "Could not reach the cloud. It will try again this evening while you are online."
+            val s = fromLog()
+            if (s != null) storage.suggestions.put(s)
+            else if (!auto) planError = when (site.hammerlimbo.unhinged.core.cloudProblemOf(e)) {
+                site.hammerlimbo.unhinged.core.CloudProblem.QUOTA -> "The free cloud allowance is used up for now. It resets daily."
+                site.hammerlimbo.unhinged.core.CloudProblem.APP_CHECK -> "The cloud turned this request down just now. Try again later."
+                else -> "Could not reach the cloud. It will try again this evening while you are online."
+            }
         } finally {
             planning = false
         }

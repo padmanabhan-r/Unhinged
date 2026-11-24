@@ -226,7 +226,7 @@ fun LogScreen(
                 RouteRow(ink, Stop.ORIGIN, minHeight = 150.dp) {
                     Column(Modifier.padding(start = 12.dp, top = 12.dp)) {
                         state.saved?.let { s ->
-                            SlideIn { BasicText("Saved. ${savedSummary(s)} on the ${s.line.label} line." + if (state.savedNote) " Your note stays on this phone." else "", Modifier.padding(bottom = 10.dp), style = Type.bodyBright.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.W700)) }
+                            SlideIn { BasicText("Saved. ${savedSummary(s)}." + if (state.savedNote) " Your note stays on this phone." else "", Modifier.padding(bottom = 10.dp), style = Type.bodyBright.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.W700)) }
                         }
                         if (state.saved == null && state.savedNote) {
                             SlideIn { BasicText("Noted. It stays on this phone.", Modifier.padding(bottom = 10.dp), style = Type.bodyBright.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.W700)) }

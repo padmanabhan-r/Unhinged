@@ -47,6 +47,12 @@ describe('activities logged as time', () => {
     expect(classes('yoga 1.5 hours')).toMatchObject([{ minutes: 90 }])
     expect(classes('ran 5k in 28 min')).toMatchObject([{ name: 'Run', minutes: 28, line: 'cardio' }])
   })
+  // Seen in a fresh-browser test: the words around an activity made it "new to the app" ("On bike", "Easy jog").
+  it('reads an activity with words around it', () => {
+    expect(classes('20 min on the bike')).toMatchObject([{ name: 'Cycling', minutes: 20, line: 'cardio' }])
+    expect(classes('then an easy 25 minute jog')).toMatchObject([{ name: 'Run', minutes: 25, line: 'cardio' }])
+    expect(classes('45 mins of vinyasa flow')).toMatchObject([{ name: 'Yoga', minutes: 45, line: 'mobility' }])
+  })
   it('reads sport, and puts it on the Sport line', () => {
     expect(classes('badminton 1 hr')).toMatchObject([{ name: 'Badminton', minutes: 60, line: 'sport' }])
     expect(classes('played football for 90 min')).toMatchObject([{ name: 'Football', minutes: 90, line: 'sport' }])

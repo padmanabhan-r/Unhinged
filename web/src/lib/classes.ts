@@ -57,9 +57,14 @@ export type Learned = Record<string, Line>
  * Looks up an activity by what the user called it. A name the table does not know is kept as typed;
  * it rides on the line the user chose for it last time, or on Cardio and flagged as unsure.
  */
+/** Words that describe how or where, not what: dropped when the whole phrase is not known. */
+const FILLER = /\b(an?|the|some|of|on|in|at|then|after|before|easy|light|gentle|steady|slow|quick|fast|hard|long|short|flow|session|class)\b/g
+
 export function findClass(raw: string, learned: Learned = {}): { info: ActivityInfo; known: boolean } {
   const key = raw.trim().toLowerCase().replace(/\s+/g, ' ')
-  const hit = INDEX.get(key) ?? INDEX.get(key.replace(/^played /, ''))
+  // Words around an activity ("an easy jog", "on the bike", "vinyasa flow") are dropped before giving up on it.
+  const core = key.replace(FILLER, ' ').replace(/\s+/g, ' ').trim()
+  const hit = INDEX.get(key) ?? INDEX.get(key.replace(/^played /, '')) ?? INDEX.get(core)
   if (hit) return { info: hit, known: true }
   const name = key.replace(/^\w/, (c) => c.toUpperCase())
   const line = learned[key]

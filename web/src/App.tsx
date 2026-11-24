@@ -2,11 +2,12 @@ import { flushSync } from 'react-dom'
 import { useEffect, useRef, useState } from 'react'
 import { fmtDate } from './lib/format'
 import { learn, loadLearned } from './lib/learned'
-import { planTomorrow, readNoteOnDevice } from './lib/ai'
+import { planTomorrow, readNoteOnDevice, warmReader } from './lib/ai'
 import { noteFromRules, withModelReading } from './lib/bodyNotes'
 import { currentPlan } from './lib/planImport'
 import { firebaseConfigured } from './lib/firebase'
-import { shouldPlan } from './lib/tomorrow'
+import { fallbackSuggestion, shouldPlan, tomorrowOf } from './lib/tomorrow'
+import { cloudProblemOf } from './lib/readerStatus'
 import type { BodyNote, Report, Session, Suggestion } from './lib/model'
 import { isSampleSession, isSampleSuggestion, sampleSessions, sampleSuggestion } from './lib/sample'
 import { localStorageFor, privateStorageFor } from './lib/storage'
@@ -106,21 +107,56 @@ export default function App() {
     sendReport(full)
   }
 
-  // Tomorrow's session is written in the cloud while online, and stored so Today reads it with no signal.
+  // Tomorrow's session is written in the cloud while online, and stored so Plan reads it with no signal. When the
+  // cloud cannot write it, or writes one that fails our checks, it is written in code from the person's own log.
   const writeTomorrow = (auto: boolean) => {
-    if (!firebaseConfigured || planning || (auto && !navigator.onLine)) return
+    if (planning || (auto && !navigator.onLine)) return
+    const now = new Date()
+    const fromLog = () => fallbackSuggestion(storage.sessions.current(), tomorrowOf(now), now)
+    if (!storage.sessions.current().length) {
+      if (!auto) setPlanError('Log a session first: tomorrow’s is written from what you do.')
+      return
+    }
+    if (!firebaseConfigured) {
+      const s = fromLog()
+      if (s) void storage.suggestions.put(s)
+      return
+    }
     setPlanning(true)
     setPlanError(null)
-    planTomorrow(storage.sessions.current(), new Date(), currentPlan(storage.plans.current()))
+    planTomorrow(storage.sessions.current(), now, currentPlan(storage.plans.current()))
       .then((s) => {
-        if (s) void storage.suggestions.put(s)
+        const kept = s ?? fromLog()
+        if (kept) void storage.suggestions.put(kept)
         else if (!auto) setPlanError('That did not come back in a usable shape. Try again in a moment.')
       })
       .catch((e: unknown) => {
-        if (!auto) setPlanError(/quota|429|exhausted/i.test(String(e)) ? 'The free cloud allowance is used up for now. It resets daily.' : 'Could not reach the cloud. It will try again this evening while you are online.')
+        const s = fromLog()
+        if (s) return void storage.suggestions.put(s)
+        if (auto) return
+        const problem = cloudProblemOf(e)
+        setPlanError(
+          problem === 'quota'
+            ? 'The free cloud allowance is used up for now. It resets daily.'
+            : problem === 'app-check'
+              ? 'The cloud turned this request down just now. Try again later.'
+              : 'Could not reach the cloud. It will try again this evening while you are online.',
+        )
       })
       .finally(() => setPlanning(false))
   }
+
+  // Chrome's on-device model takes seconds to start, so it is started on the first tap or key press anywhere,
+  // not only in the box for typing; by the time a line is finished it is ready. Only when already downloaded.
+  useEffect(() => {
+    const warm = () => warmReader()
+    window.addEventListener('pointerdown', warm, { once: true, capture: true })
+    window.addEventListener('keydown', warm, { once: true, capture: true })
+    return () => {
+      window.removeEventListener('pointerdown', warm, { capture: true })
+      window.removeEventListener('keydown', warm, { capture: true })
+    }
+  }, [])
 
   // In the evening, once a day, with something logged: write tomorrow's session without being asked.
   useEffect(() => {

@@ -134,4 +134,14 @@ class LinesTest {
         org.junit.Assert.assertEquals(listOf(Line.SPORT, Line.MOBILITY), linesOf(emptyList(), classes))
         org.junit.Assert.assertEquals(listOf(Line.STRENGTH), linesOf(stations))
     }
+
+    // Seen in a fresh-browser test: the words around an activity made it "new to the app" ("On bike", "Easy jog").
+    @Test
+    fun readsAnActivityWithWordsAroundIt() {
+        fun classes(t: String) = readLine(t).filterIsInstance<Read.Class>().map { it.block }
+        assertEquals(listOf("Cycling" to 20), classes("20 min on the bike").map { it.name to it.minutes })
+        assertEquals(listOf("Run" to 25), classes("then an easy 25 minute jog").map { it.name to it.minutes })
+        assertEquals(listOf("Yoga" to 45), classes("45 mins of vinyasa flow").map { it.name to it.minutes })
+        assertEquals(Line.MOBILITY, classes("45 mins of vinyasa flow").single().line)
+    }
 }

@@ -111,10 +111,12 @@ export function planPrompt(d: Digest, instructions: string = DEFAULTS.planInstru
     // The answer is read the evening before and in the gym the next day, so its reason names no day.
     'The session is for tomorrow, and every "days ago" below counts back from today. In "why", give the reason without the words today, yesterday or tomorrow: it is read both the evening before and on the day.',
     `Active ${d.activeDays} of the last 28 days; last session ${d.daysSinceAny === null ? 'never' : d.daysSinceAny + ' days ago'}.`,
-    'Lines: ' + (['strength', 'cardio', 'sport', 'mobility'] as Line[]).map(line).join('; '),
+    // Only the lines the person uses: a line with nothing logged is not "rested", and was read as if it were.
+    'Lines: ' + (LINES.filter((l) => d.lines[l].since !== null).map(line).join('; ') || 'none yet'),
     'Strength by part of the body: ' + GROUPS.map(group).join('; '),
     'Lifts done: ' + (lifts.join('; ') || 'none'),
     'Activities done: ' + (acts.join('; ') || 'none'),
+    'Suggest only lifts and activities from the lists above. A line or an activity with nothing logged is not rested: leave it out.',
     // A plan the person imported: the planner picks the day of it that suits tomorrow.
     ...(plan
       ? [`Their plan, "${plan.title}". Follow it: pick the day that suits tomorrow, keep to its lifts, sets and reps, and name the day in "why". ${planLines(plan).join(' | ').slice(0, 1500)}`]
@@ -150,14 +152,18 @@ export function toSuggestion(json: unknown, sessions: Session[], forDay: Date, s
     if (lifts.some((x) => x.name === info.name)) continue
     lifts.push({ name: info.name, group: info.group, sets, reps, seconds, kg: last(info.name) })
   }
+  // An activity counts only if the person has logged it: the model once offered football to someone who never plays.
+  const done = new Set(sessions.flatMap((s) => s.classes.map((c) => c.name.toLowerCase())))
   const activities = (p.activities ?? []).flatMap((a) => {
     const minutes = int(a?.minutes, 5, 240)
     if (typeof a?.name !== 'string' || minutes === null) return []
     const { info } = findClass(a.name)
-    return [{ name: info.name, minutes, line: info.line }]
+    return done.has(info.name.toLowerCase()) ? [{ name: info.name, minutes, line: info.line }] : []
   })
   if (!lifts.length && !activities.length) return null
-  const line = (LINES as unknown[]).includes(p.line) ? (p.line as Line) : lifts.length ? 'strength' : activities[0].line
+  // The heading line is one the session is on, whatever the model said.
+  const on = new Set<Line>([...(lifts.length ? (['strength'] as Line[]) : []), ...activities.map((a) => a.line)])
+  const line = on.has(p.line as Line) ? (p.line as Line) : lifts.length ? 'strength' : activities[0].line
   const why = typeof p.why === 'string' && p.why.trim() ? p.why.trim().slice(0, 200) : 'A session from what you have been doing.'
   return {
     id: `suggestion-${dayKey(forDay)}-${now.getTime()}`,
@@ -168,6 +174,42 @@ export function toSuggestion(json: unknown, sessions: Session[], forDay: Date, s
     lifts: lifts.slice(0, 8),
     activities: activities.slice(0, 2),
     why,
+  }
+}
+
+const LINE_NAME: Record<Line, string> = { strength: 'Strength', cardio: 'Cardio', sport: 'Sport', mobility: 'Mobility' }
+
+/**
+ * Tomorrow's session written in plain code from the person's own log, for when the cloud cannot write one (offline,
+ * the allowance used up, the request refused, or no Firebase at all): the line that has rested longest among the
+ * ones they use, with their last session on it. Null with nothing logged.
+ */
+export function fallbackSuggestion(sessions: Session[], forDay: Date, now: Date): Suggestion | null {
+  const own = sessions.filter((s) => !s.sample)
+  const log = (own.length ? own : sessions).filter((s) => s.stations.length || s.classes.length).sort((a, b) => b.at.localeCompare(a.at))
+  if (!log.length) return null
+  // When each line was last done; the one done longest ago has rested longest.
+  const lastOn = new Map<Line, Session>()
+  for (const s of log) {
+    if (s.stations.length && !lastOn.has('strength')) lastOn.set('strength', s)
+    for (const c of s.classes) if (!lastOn.has(c.line)) lastOn.set(c.line, s)
+  }
+  const [line, from] = [...lastOn.entries()].sort((a, b) => a[1].at.localeCompare(b[1].at))[0]
+  const last = lastWeightFrom(log)
+  const lifts: PlannedLift[] =
+    line === 'strength'
+      ? from.stations.slice(0, 6).map((st) => ({ name: st.name, group: st.group, sets: st.sets, reps: st.reps, seconds: st.seconds, kg: last(st.name) }))
+      : []
+  const activities = line === 'strength' ? [] : from.classes.filter((c) => c.line === line).slice(0, 1).map((c) => ({ name: c.name, minutes: c.minutes, line }))
+  return {
+    id: `suggestion-${dayKey(forDay)}-${now.getTime()}`,
+    forDay: dayKey(forDay),
+    at: now.toISOString(),
+    servedBy: 'on-device',
+    line,
+    lifts,
+    activities,
+    why: `From your own log: ${LINE_NAME[line]} has had the longest rest of the lines you use.`,
   }
 }
 

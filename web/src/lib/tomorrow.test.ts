@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Session } from './model'
 import { readLine, sessionLine } from './parse'
-import { digest, planPrompt, shouldPlan, toSuggestion, tomorrowOf } from './tomorrow'
+import { digest, fallbackSuggestion, planPrompt, shouldPlan, toSuggestion, tomorrowOf } from './tomorrow'
 
 const NOW = new Date(2026, 10, 20, 19)
 let n = 0
@@ -57,10 +57,10 @@ describe('toSuggestion', () => {
       { name: 'Pull-ups', group: 'pull', sets: 3, reps: 8, seconds: null, kg: null },
     ])
   })
-  it('keeps an activity, and drops what does not fit', () => {
-    const s = toSuggestion({ line: 'cardio', why: 'x', lifts: [{ name: 'Squat', sets: 40, reps: 5, seconds: null }], activities: [{ name: 'run', minutes: 30 }, { name: 'yoga', minutes: 9000 }] }, history, tomorrowOf(NOW), 'cloud', NOW)!
+  it('keeps an activity the person does, and drops what does not fit', () => {
+    const s = toSuggestion({ line: 'sport', why: 'x', lifts: [{ name: 'Squat', sets: 40, reps: 5, seconds: null }], activities: [{ name: 'badminton', minutes: 60 }, { name: 'pilates', minutes: 9000 }] }, history, tomorrowOf(NOW), 'cloud', NOW)!
     expect(s.lifts).toEqual([])
-    expect(s.activities).toEqual([{ name: 'Run', minutes: 30, line: 'cardio' }])
+    expect(s.activities).toEqual([{ name: 'Badminton', minutes: 60, line: 'sport' }])
     expect(toSuggestion({ lifts: [], activities: [] }, history, tomorrowOf(NOW), 'cloud', NOW)).toBeNull()
     expect(toSuggestion('nonsense', history, tomorrowOf(NOW), 'cloud', NOW)).toBeNull()
   })
@@ -81,5 +81,46 @@ describe('the planner is told the reason names no day', () => {
     const p = planPrompt(digest([], new Date(2026, 10, 20, 18)))
     expect(p).toContain('The session is for tomorrow')
     expect(p).toContain('without the words today, yesterday or tomorrow')
+  })
+})
+
+// Seen on the live site: after one kettlebell-and-run session the planner offered "Football, 60 min", and then
+// "Team sport match" under a Cardio heading. It suggests only what the person does, and code checks it.
+describe('the planner suggests only what the person does', () => {
+  it('lists only the lines the person uses, and says a line with nothing logged is not rested', () => {
+    const p = planPrompt(digest(history, NOW))
+    const lines = p.split('\n').find((l) => l.startsWith('Lines: '))!
+    expect(lines).toContain('strength:')
+    expect(lines).toContain('sport:')
+    expect(lines).not.toContain('cardio')
+    expect(p).toContain('Suggest only lifts and activities from the lists above')
+  })
+  it('drops an activity the person has never logged', () => {
+    const never = { line: 'cardio', why: 'Something new.', lifts: [], activities: [{ name: 'Team sport match', minutes: 60 }, { name: 'football', minutes: 60 }] }
+    expect(toSuggestion(never, history, tomorrowOf(NOW), 'cloud', NOW)).toBeNull()
+  })
+  it('takes the line from what is suggested, not from the model', () => {
+    const s = toSuggestion({ line: 'cardio', why: 'x', lifts: [], activities: [{ name: 'badminton', minutes: 60 }] }, history, tomorrowOf(NOW), 'cloud', NOW)!
+    expect(s.line).toBe('sport')
+  })
+})
+
+describe('a session written from the person\'s own log when the cloud cannot', () => {
+  it('picks the line that has rested longest among the ones they use, with their own activity and minutes', () => {
+    const s = fallbackSuggestion(history, tomorrowOf(NOW), NOW)!
+    expect(s).toMatchObject({ forDay: '2026-11-21', servedBy: 'on-device', line: 'mobility', lifts: [] })
+    expect(s.activities).toEqual([{ name: 'Pilates', minutes: 50, line: 'mobility' }])
+    expect(s.why).not.toMatch(/today|yesterday|tomorrow/i)
+  })
+  it('repeats their last strength session, with their own weights', () => {
+    const s = fallbackSuggestion([on(1, 'badminton 1 hr'), on(5, 'bench 4x8 @60, ohp 3x10 @30')], tomorrowOf(NOW), NOW)!
+    expect(s.line).toBe('strength')
+    expect(s.lifts).toEqual([
+      { name: 'Bench press', group: 'push', sets: 4, reps: 8, seconds: null, kg: 60 },
+      { name: 'Overhead press', group: 'push', sets: 3, reps: 10, seconds: null, kg: 30 },
+    ])
+  })
+  it('is nothing with nothing logged', () => {
+    expect(fallbackSuggestion([], tomorrowOf(NOW), NOW)).toBeNull()
   })
 })

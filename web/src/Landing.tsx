@@ -163,7 +163,7 @@ export function Landing() {
           <dl>
             <div>
               <dt>Notes about your body stay put</dt>
-              <dd>"Left knee felt twingy" is split off what you type and kept on your device only. It is never sent anywhere.</dd>
+              <dd>"Left knee felt twingy" is split off what you type and kept on your device only. Typed, it never leaves it; spoken, the recording is written down in the cloud first.</dd>
             </div>
             <div>
               <dt>Read on your device when it can</dt>
