@@ -125,4 +125,9 @@ class TomorrowTest {
     fun fallbackIsNothingWithNothingLogged() {
         assertNull(fallbackSuggestion(emptyList(), today.plusDays(1), Instant.now()))
     }
+
+    @Test
+    fun fallbackSaysPlainlyWhenOnlyOneLineIsInUse() {
+        assertEquals("From your own log: your last Cardio session again.", fallbackSuggestion(listOf(on(1, "25 min run")), today.plusDays(1), Instant.now())!!.why)
+    }
 }

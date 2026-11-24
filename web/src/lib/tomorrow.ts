@@ -209,7 +209,7 @@ export function fallbackSuggestion(sessions: Session[], forDay: Date, now: Date)
     line,
     lifts,
     activities,
-    why: `From your own log: ${LINE_NAME[line]} has had the longest rest of the lines you use.`,
+    why: lastOn.size === 1 ? `From your own log: your last ${LINE_NAME[line]} session again.` : `From your own log: ${LINE_NAME[line]} has had the longest rest of the lines you use.`,
   }
 }
 

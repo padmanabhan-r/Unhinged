@@ -167,7 +167,7 @@ fun fallbackSuggestion(sessions: List<Session>, forDay: LocalDate, now: Instant)
     val activities = if (line == Line.STRENGTH) emptyList() else from.classes.filter { it.line == line }.take(1).map { PlannedActivity(it.name, it.minutes, line) }
     return Suggestion(
         id = "suggestion-${dayKey(forDay)}-${now.toEpochMilli()}", forDay = dayKey(forDay), at = now.toString(), servedBy = ServedBy.ON_DEVICE,
-        line = line, lifts = lifts, why = "From your own log: ${line.label} has had the longest rest of the lines you use.", activities = activities,
+        line = line, lifts = lifts, why = if (lastOn.size == 1) "From your own log: your last ${line.label} session again." else "From your own log: ${line.label} has had the longest rest of the lines you use.", activities = activities,
     )
 }
 

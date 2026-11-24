@@ -123,4 +123,7 @@ describe('a session written from the person\'s own log when the cloud cannot', (
   it('is nothing with nothing logged', () => {
     expect(fallbackSuggestion([], tomorrowOf(NOW), NOW)).toBeNull()
   })
+  it('says plainly when only one line is in use', () => {
+    expect(fallbackSuggestion([on(1, '25 min run')], tomorrowOf(NOW), NOW)!.why).toBe('From your own log: your last Cardio session again.')
+  })
 })
