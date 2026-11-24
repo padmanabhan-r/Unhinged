@@ -317,7 +317,7 @@ export function Tour({
         </main>
 
         <div className="dock tourdock">
-          <div className="tournav">
+          <nav className="tournav" aria-label="Tour">
             {page > 0 ? (
               <button className="change" onClick={() => go(page - 1)}>
                 Back
@@ -338,7 +338,7 @@ export function Tour({
                 />
               ))}
             </div>
-          </div>
+          </nav>
           {last && account ? (
             <>
               <button className="save" disabled={account.busy} onClick={account.onSignIn}>
@@ -382,10 +382,12 @@ export function Tour({
             </button>
           )}
           {(page === 0 || last) && (
+            <footer>
             <p className="smallprint">
               For adults (18+). Unhinged keeps a log of what you tell it. It does not give medical advice.{' '}
               <a href="/privacy">Privacy</a>
             </p>
+            </footer>
           )}
         </div>
       </div>

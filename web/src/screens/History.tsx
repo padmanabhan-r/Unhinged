@@ -16,6 +16,7 @@ export function History({
   onRestore,
   notes = [],
   onDeleteNote,
+  inSide = false,
 }: {
   sessions: Session[]
   /** Notes about the body, kept on this device. */
@@ -26,6 +27,8 @@ export function History({
   onEdit: (s: Session) => void
   onDelete: (s: Session) => void
   onRestore: (s: Session) => void
+  /** Drawn in the desktop side panel, beside another screen's main region. */
+  inSide?: boolean
 }) {
   const [deleted, setDeleted] = useState<Session | null>(null)
   const now = new Date()
@@ -43,9 +46,12 @@ export function History({
   // Notes saved alone, with no session, are listed above the days.
   const loose = notes.filter((n) => !n.sessionId || !sessions.some((s) => s.id === n.sessionId)).sort((a, b) => b.at.localeCompare(a.at))
 
+  // One main region per page: in the side panel this is a section.
+  const Root = inSide ? 'section' : 'main'
+
   return (
     <>
-      <main className="page history">
+      <Root className="page history" {...(inSide ? { 'aria-label': 'History' } : {})}>
         {status && !deleted && (
           <p className="arrived" role="status">
             {status}
@@ -122,7 +128,7 @@ export function History({
             ))}
           </section>
         ))}
-      </main>
+      </Root>
       {deleted && (
         <div className="undo" role="status">
           <p>Session deleted.</p>

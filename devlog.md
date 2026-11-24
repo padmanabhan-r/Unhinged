@@ -749,3 +749,23 @@ A plan imported on Android kept 1 lift of 24; fixed on both platforms, with one 
 - **Tests:** `npm test` ran, 215 passed. `./gradlew :app:testDebugUnitTest` ran, 288 passed (22 skipped).
 - **Web:** deployed to https://unhinged-log.web.app.
 - **Android build:** 0.3.1 (13), signed bundle built; not yet on Play.
+
+### 2026-11-24 - notes (2)
+A fresh-browser walk and an accessibility check on the web; the accessibility failures are fixed and deployed.
+
+- **Judge path:** in a fresh Chrome profile with no flags, the front page's "Start logging" led to a saved session and
+  "Write it for me" to a suggested session with no instructions; the same in Chrome with its on-device model, through
+  the five-page tour. A messy line read in about 3 s in the cloud, about 9 s on the device on first use and 3.5 s
+  after. Chrome 158 reports its on-device model as "downloadable" even with no flags set.
+- **Found, not yet fixed:** tomorrow's session suggested a team sport never logged, twice (the planner reads a line
+  never used as the most rested); the rules' fallback reads "on the bike" as "On bike"; a refused App Check shows
+  "Could not reach the cloud" and gives no suggestion at all; "Saved. 1 lift and 1 activity on the Cardio line."
+- **Accessibility, measured with axe-core 4.10** (WCAG 2.2 AA and best practice) on eight screens at 1280 and 390 px:
+  contrast and control labels passed. Fixed: each screen and the desktop side panel were both the page's main
+  region (the panel's History and week are now labelled sections), Home skipped a heading level, the tour's
+  navigation, small print and the typing box sat outside any region. Now 0 failures on every screen at both sizes.
+- **Touch targets:** the front page's and Settings' standalone links were 18 to 22 px tall, now at least 24 px; no
+  target is under 24 px. **Text size:** all 219 font sizes were in px, so Chrome's font-size setting did nothing;
+  they are now in rem (the same at the default), and at "Very large" body text is 22 to 27 px with nothing scrolling
+  sideways. Reflow at 320 px and reduced motion passed (106 moving elements normally, none with reduced motion).
+- **Tests:** `npm test` ran, 215 passed. Web deployed to https://unhinged-log.web.app.

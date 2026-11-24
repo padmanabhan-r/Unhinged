@@ -347,6 +347,7 @@ export default function App() {
         <aside className="side" aria-label={tab === 'home' ? 'History' : 'This week'}>
           {tab === 'home' ? (
             <History
+              inSide
               sessions={sessions}
               status={null}
               onEdit={(s) => {
@@ -359,7 +360,7 @@ export default function App() {
               onDeleteNote={(n) => void privateStore.bodyNotes.remove(n.id)}
             />
           ) : (
-            <Insights sessions={sessions} />
+            <Insights sessions={sessions} inSide />
           )}
         </aside>
       )}

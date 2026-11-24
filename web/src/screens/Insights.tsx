@@ -38,7 +38,7 @@ const EMPTY: Record<Exclude<Line, 'strength'>, string> = {
  * code from saved sessions (see lib/insights.ts).
  */
 /** The week map and best lifts. `embedded` puts it inside Home, which shows this week's dials above it. */
-export function Insights({ sessions, embedded = false }: { sessions: Session[]; embedded?: boolean }) {
+export function Insights({ sessions, embedded = false, inSide = false }: { sessions: Session[]; embedded?: boolean; inSide?: boolean }) {
   const [offset, setOffset] = useState(0)
   const [allBests, setAllBests] = useState(false)
   const now = new Date()
@@ -53,7 +53,7 @@ export function Insights({ sessions, embedded = false }: { sessions: Session[]; 
   const minutes = LINES.reduce((n, l) => n + week.minutes[l], 0)
 
   return (
-    <Shell className={embedded ? 'insights embedded' : 'page insights'} embedded={embedded}>
+    <Shell className={embedded ? 'insights embedded' : 'page insights'} embedded={embedded} inSide={inSide}>
       <div className="weekbar">
         <button aria-label="Earlier week" disabled={!hasEarlier} onClick={() => setOffset((o) => o - 1)}>
           <Chevron dir="left" />
@@ -257,9 +257,10 @@ const Chevron = ({ dir }: { dir: 'left' | 'right' }) => (
 )
 
 /** A page of its own, or a section inside another page. */
-function Shell({ embedded, className, children }: { embedded: boolean; className: string; children: React.ReactNode }) {
-  return embedded ? (
-    <section className={className} aria-label="The week">
+function Shell({ embedded, inSide = false, className, children }: { embedded: boolean; inSide?: boolean; className: string; children: React.ReactNode }) {
+  // One main region per page: embedded in Home, or in the desktop side panel, this is a section.
+  return embedded || inSide ? (
+    <section className={className} aria-label={inSide ? 'This week' : 'The week'}>
       {children}
     </section>
   ) : (

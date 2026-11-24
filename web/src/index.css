@@ -106,14 +106,14 @@ button {
 }
 
 .wordmark {
-  font-size: 30px;
+  font-size: 1.875rem;
   font-weight: 800;
   letter-spacing: -0.012em;
   line-height: 40px;
 }
 
 .date {
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
   color: var(--porcelain-2);
 }
@@ -128,7 +128,7 @@ button {
 
 .empty {
   padding: 32px 16px;
-  font-size: 17px;
+  font-size: 1.0625rem;
   line-height: 24px;
   color: var(--porcelain-2);
 }
@@ -146,7 +146,7 @@ button {
   height: 16px;
   margin: 4px 16px 6px;
   font-family: var(--cond);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: 0.03em;
   color: var(--porcelain-2);
@@ -207,7 +207,7 @@ button {
 
 .network .day {
   font-family: var(--cond);
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 600;
   fill: var(--porcelain-2);
   text-anchor: middle;
@@ -355,7 +355,7 @@ button {
 .words small,
 .source {
   font-family: var(--cond);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: 0.03em;
   color: var(--porcelain-2);
@@ -368,7 +368,7 @@ button {
 }
 
 .words p {
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-style: italic;
   font-weight: 500;
   line-height: 22px;
@@ -379,11 +379,11 @@ button {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .hint {
-  font-size: 17px;
+  font-size: 1.0625rem;
   line-height: 24px;
   color: var(--porcelain-2);
   padding-top: 12px !important;
@@ -414,14 +414,14 @@ button {
 }
 
 .stn h2 {
-  font-size: 23px;
+  font-size: 1.4375rem;
   font-weight: 800;
   letter-spacing: -0.005em;
   line-height: 30px;
 }
 
 .kg {
-  font-size: 23px;
+  font-size: 1.4375rem;
   font-weight: 800;
   line-height: 30px;
   white-space: nowrap;
@@ -430,7 +430,7 @@ button {
 .kg span,
 .ask b span {
   margin-left: 3px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--porcelain-2);
 }
@@ -444,12 +444,12 @@ button {
 }
 
 .sr {
-  font-size: 19px;
+  font-size: 1.1875rem;
   font-weight: 700;
 }
 
 .unit {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 500;
   color: var(--porcelain-2);
 }
@@ -463,7 +463,7 @@ button {
 .guess em {
   font-family: var(--cond);
   font-style: normal;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -496,14 +496,14 @@ button {
 
 .ask p,
 .ask label {
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
   line-height: 19px;
 }
 
 .ask b {
   display: block;
-  font-size: 19px;
+  font-size: 1.1875rem;
   font-weight: 800;
   line-height: 22px;
 }
@@ -524,7 +524,7 @@ button {
   width: 76px;
   height: 32px;
   padding: 0 8px;
-  font-size: 19px;
+  font-size: 1.1875rem;
   font-weight: 800;
   color: var(--porcelain);
   background: var(--enamel-well);
@@ -542,7 +542,7 @@ button {
   min-width: 60px;
   padding: 0 16px;
   border-radius: 12px;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 800;
   color: var(--porcelain);
   background: transparent;
@@ -592,7 +592,7 @@ button {
   padding: 16px;
   resize: none;
   field-sizing: content;
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 500;
   line-height: 24px;
   background: var(--enamel-well);
@@ -621,7 +621,7 @@ button {
   border-radius: 14px;
   background: var(--porcelain);
   color: var(--enamel);
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 800;
   letter-spacing: -0.003em;
   text-align: left;
@@ -686,7 +686,7 @@ button {
   padding-top: 11px;
   border: 0;
   background: none;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--porcelain-2);
 }
@@ -746,7 +746,7 @@ button {
   align-items: center;
   gap: 8px;
   font-family: var(--cond);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -760,14 +760,14 @@ button {
 }
 
 .history time {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--porcelain-2);
 }
 
 .history .said {
   margin: 6px 0 10px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-style: italic;
   line-height: 20px;
   color: var(--porcelain-2);
@@ -784,7 +784,7 @@ button {
   display: grid;
   grid-template-columns: 1fr auto minmax(72px, auto);
   gap: 12px;
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 700;
   line-height: 24px;
 }
@@ -879,7 +879,7 @@ button {
 
 .hand {
   font-family: var(--cond);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: 0.03em;
   color: var(--porcelain-2);
@@ -893,7 +893,7 @@ button {
   border: 0;
   background: none;
   font-family: var(--cond);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -938,7 +938,7 @@ button {
   border: 1.5px solid var(--porcelain-3);
   border-radius: 12px;
   background: var(--enamel-well);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 700;
   line-height: 18px;
   transition: border-color 0.15s, background-color 0.15s, transform 0.15s var(--out);
@@ -990,7 +990,7 @@ button {
 .namefield span,
 .erow > span:first-child {
   font-family: var(--cond);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -1008,7 +1008,7 @@ button {
   width: 100%;
   height: 48px;
   padding: 0 12px;
-  font-size: 21px;
+  font-size: 1.3125rem;
   font-weight: 800;
   background: var(--enamel-well);
   border: 1.5px solid var(--porcelain-3);
@@ -1057,7 +1057,7 @@ button {
   border-radius: 9px;
   background: none;
   font-family: var(--cond);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -1110,12 +1110,12 @@ button {
   border-inline: 1.5px solid var(--porcelain-3);
   background: none;
   text-align: center;
-  font-size: 21px;
+  font-size: 1.3125rem;
   font-weight: 800;
 }
 
 .step input::placeholder {
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--porcelain-2);
 }
@@ -1149,7 +1149,7 @@ button {
   border: 1.5px dashed var(--porcelain-3);
   border-radius: 12px;
   background: none;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 700;
   color: var(--porcelain-2);
   transition: color 0.15s, border-color 0.15s, transform 0.15s var(--out);
@@ -1222,7 +1222,7 @@ button {
 
 .history .kind {
   font-family: var(--cond);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0.03em;
   color: var(--porcelain-2);
@@ -1243,7 +1243,7 @@ button {
   display: block;
   padding: 6px 2px 0;
   font-family: var(--sans);
-  font-size: 19px;
+  font-size: 1.1875rem;
   font-weight: 800;
   letter-spacing: -0.003em;
   text-transform: none;
@@ -1255,7 +1255,7 @@ button {
   align-items: center;
   gap: 8px;
   font-family: var(--cond);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -1293,7 +1293,7 @@ button {
 }
 
 .arrived {
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 700;
   line-height: 22px;
   animation: slide 0.4s var(--out) both;
@@ -1312,7 +1312,7 @@ button {
   border: 1px solid var(--rule-lift);
   border-radius: 14px;
   box-shadow: 0 3px 8px rgba(3, 8, 22, 0.45);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 700;
   animation: rise 0.35s var(--out) both;
 }
@@ -1362,7 +1362,7 @@ button {
 }
 
 .weekbar h2 {
-  font-size: 23px;
+  font-size: 1.4375rem;
   font-weight: 800;
   letter-spacing: -0.005em;
   line-height: 28px;
@@ -1370,7 +1370,7 @@ button {
 
 .weekbar p {
   font-family: var(--cond);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0.03em;
   line-height: 18px;
@@ -1405,14 +1405,14 @@ button {
 .weektotal {
   margin: 10px 0 14px;
   text-align: center;
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 500;
   line-height: 24px;
   color: var(--porcelain-2);
 }
 
 .weektotal b {
-  font-size: 19px;
+  font-size: 1.1875rem;
   font-weight: 800;
   color: var(--porcelain);
 }
@@ -1445,7 +1445,7 @@ button {
 
 .map h3,
 .block h3 {
-  font-size: 21px;
+  font-size: 1.3125rem;
   font-weight: 800;
   letter-spacing: -0.005em;
   line-height: 30px;
@@ -1454,7 +1454,7 @@ button {
 .tot {
   margin-left: auto;
   font-family: var(--cond);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0.03em;
   color: var(--porcelain-2);
@@ -1462,7 +1462,7 @@ button {
 
 .tot b {
   font-family: var(--sans);
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 800;
   letter-spacing: 0;
   color: var(--porcelain);
@@ -1535,7 +1535,7 @@ button {
 }
 
 .map h4 {
-  font-size: 19px;
+  font-size: 1.1875rem;
   font-weight: 700;
   line-height: 28px;
 }
@@ -1545,14 +1545,14 @@ button {
 }
 
 .msets b {
-  font-size: 23px;
+  font-size: 1.4375rem;
   font-weight: 800;
   line-height: 28px;
 }
 
 .msets span {
   margin-left: 4px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--porcelain-2);
 }
@@ -1576,7 +1576,7 @@ button {
 
 .since {
   font-family: var(--cond);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0.03em;
   line-height: 18px;
@@ -1608,13 +1608,13 @@ button {
 }
 
 .other h4 {
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
   color: var(--porcelain-2);
 }
 
 .other .msets b {
-  font-size: 19px;
+  font-size: 1.1875rem;
 }
 
 /* Classes and best lifts: plain timetable rows, each marked with its line. */
@@ -1652,7 +1652,7 @@ button {
 
 .rname {
   grid-area: name;
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 700;
   line-height: 24px;
 }
@@ -1660,7 +1660,7 @@ button {
 .rnote {
   grid-area: note;
   font-family: var(--cond);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0.03em;
   line-height: 18px;
@@ -1670,14 +1670,14 @@ button {
 .rval {
   grid-area: val;
   text-align: right;
-  font-size: 21px;
+  font-size: 1.3125rem;
   font-weight: 800;
   white-space: nowrap;
 }
 
 .rval small {
   margin-left: 3px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--porcelain-2);
 }
@@ -1685,14 +1685,14 @@ button {
 .rval em {
   margin-left: 8px;
   font-style: normal;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--porcelain-2);
 }
 
 .none {
   margin-top: 6px;
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 22px;
   color: var(--porcelain-2);
 }
@@ -1734,7 +1734,7 @@ button {
 .tally {
   padding-top: 8px !important;
   font-family: var(--cond);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0.03em;
   color: var(--porcelain-2);
@@ -1746,7 +1746,7 @@ button {
 }
 
 .quiet h2 {
-  font-size: 23px;
+  font-size: 1.4375rem;
   font-weight: 800;
   letter-spacing: -0.005em;
   line-height: 30px;
@@ -1755,7 +1755,7 @@ button {
 .quiet p {
   max-width: 34em;
   margin-top: 8px;
-  font-size: 17px;
+  font-size: 1.0625rem;
   line-height: 24px;
   color: var(--porcelain-2);
 }
@@ -1771,7 +1771,7 @@ button {
   align-items: center;
   gap: 8px;
   padding: 6px 0;
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 700;
   line-height: 24px;
 }
@@ -1801,7 +1801,7 @@ button {
   display: block;
   margin-bottom: 14px;
   font-family: var(--cond);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -1810,7 +1810,7 @@ button {
 
 /* The tagline. */
 .pitch h2 {
-  font-size: 34px;
+  font-size: 2.125rem;
   font-weight: 800;
   letter-spacing: -0.018em;
   line-height: 38px;
@@ -1820,7 +1820,7 @@ button {
 .pitch p {
   max-width: 34em;
   margin-top: 8px;
-  font-size: 17px;
+  font-size: 1.0625rem;
   line-height: 24px;
   color: var(--porcelain-2);
 }
@@ -1828,12 +1828,12 @@ button {
 .btn.wide {
   width: 100%;
   height: 52px;
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 
 .smallprint {
   padding: 2px 2px 4px;
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 19px;
   color: var(--porcelain-2);
 }
@@ -1850,7 +1850,7 @@ button {
   border: 1.5px dashed var(--porcelain-3);
   border-radius: 12px;
   font-family: var(--cond);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -1871,7 +1871,7 @@ button {
   border-radius: 4px;
   font-family: var(--cond);
   font-style: normal;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -1931,7 +1931,7 @@ button {
     height: 48px;
     padding: 0 8px 0 0;
     border-radius: 24px;
-    font-size: 16px;
+    font-size: 1rem;
   }
 
   .app:not(.solo) .nav .pill {
@@ -1968,7 +1968,7 @@ button {
     display: block;
     margin-top: 6px;
     font-family: var(--cond);
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 600;
     letter-spacing: 0.03em;
     color: var(--porcelain-2);
@@ -2045,12 +2045,12 @@ button {
 .erow > span:first-child,
 .unitpick button,
 .history h3 {
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .change,
 .samplebar {
-  font-size: 12.5px;
+  font-size: 0.7812rem;
 }
 
 .erow small {
@@ -2079,7 +2079,7 @@ button {
 }
 
 .kg {
-  font-size: 30px;
+  font-size: 1.875rem;
 }
 
 .kg span,
@@ -2087,41 +2087,41 @@ button {
 .rval small,
 .msets span {
   font-family: var(--cond);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
 .sr {
-  font-size: 21px;
+  font-size: 1.3125rem;
 }
 
 .msets b {
-  font-size: 28px;
+  font-size: 1.75rem;
 }
 
 .rval {
-  font-size: 26px;
+  font-size: 1.625rem;
 }
 
 .rval em {
   font-family: var(--cond);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 700;
 }
 
 .step input {
-  font-size: 24px;
+  font-size: 1.5rem;
 }
 
 .history li span:not(:first-child):not(.kind) {
-  font-size: 19px;
+  font-size: 1.1875rem;
 }
 
 .tot b,
 .weektotal b {
-  font-size: 21px;
+  font-size: 1.3125rem;
 }
 
 .guess .kg {
@@ -2146,15 +2146,15 @@ button {
 }
 
 .btn {
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .btn.wide {
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .save {
-  font-size: 15px;
+  font-size: 0.9375rem;
   box-shadow:
     inset 0 1px 0 #fff,
     inset 0 -3px 0 rgba(11, 14, 20, 0.16),
@@ -2162,7 +2162,7 @@ button {
 }
 
 .addlift {
-  font-size: 13px;
+  font-size: 0.8125rem;
   border-color: var(--rule-lift);
 }
 
@@ -2197,7 +2197,7 @@ button {
 /* The current place is the bright one. No pill. */
 .nav button {
   font-family: var(--cond);
-  font-size: 11.5px;
+  font-size: 0.7188rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -2291,7 +2291,7 @@ button {
 
 .ring b {
   font-family: var(--cond);
-  font-size: 26px;
+  font-size: 1.625rem;
   font-weight: 800;
   line-height: 26px;
 }
@@ -2300,7 +2300,7 @@ button {
   display: block;
   margin-top: 1px;
   font-family: var(--cond);
-  font-size: 9px;
+  font-size: 0.5625rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   line-height: 10px;
@@ -2310,7 +2310,7 @@ button {
 
 .dname {
   font-family: var(--cond);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   line-height: 14px;
@@ -2359,7 +2359,7 @@ button {
   }
 
   .ring b {
-    font-size: 22px;
+    font-size: 1.375rem;
   }
 }
 
@@ -2368,7 +2368,7 @@ button {
 @media (min-width: 1040px) {
   .app:not(.solo) .nav button {
     gap: 4px;
-    font-size: 13px;
+    font-size: 0.8125rem;
     padding-left: 4px;
   }
 
@@ -2403,7 +2403,7 @@ button {
   gap: 5px;
   padding: 0;
   font-family: var(--cond);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   line-height: 18px;
@@ -2412,7 +2412,7 @@ button {
 }
 
 .muscles b {
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 800;
   letter-spacing: 0;
   color: var(--porcelain);
@@ -2474,7 +2474,7 @@ button {
 }
 
 .acbar h2 {
-  font-size: 23px;
+  font-size: 1.4375rem;
   font-weight: 800;
   letter-spacing: -0.005em;
   line-height: 30px;
@@ -2487,7 +2487,7 @@ button {
 .acintro {
   max-width: 34em;
   margin-top: 6px;
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 22px;
   color: var(--porcelain-2);
 }
@@ -2513,7 +2513,7 @@ button {
 
 .acrows dt {
   font-family: var(--cond);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -2521,7 +2521,7 @@ button {
 }
 
 .acrows dd {
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 700;
   line-height: 22px;
   overflow-wrap: anywhere;
@@ -2551,7 +2551,7 @@ button {
   padding: 0 12px;
   line-height: 38px;
   font-family: var(--cond);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -2568,13 +2568,13 @@ button {
 
 .acanswer p {
   margin: 8px 0 4px;
-  font-size: 17px;
+  font-size: 1.0625rem;
   line-height: 23px;
 }
 
 .acanswer small {
   font-family: var(--cond);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   color: var(--porcelain-2);
@@ -2589,7 +2589,7 @@ button {
   padding: 0 10px;
   border-radius: 13px;
   font-family: var(--cond);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -2611,14 +2611,14 @@ button {
 
 .acerror {
   margin-top: 12px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 21px;
   color: var(--strength);
 }
 
 .acnote {
   margin-bottom: 12px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 21px;
   color: var(--porcelain-2);
 }
@@ -2630,7 +2630,7 @@ button {
   align-items: center;
   gap: 6px;
   font-family: var(--cond);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -2651,7 +2651,7 @@ button {
 
 .reading .said {
   margin: 4px 0 2px;
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-style: italic;
   font-weight: 500;
   line-height: 22px;
@@ -2662,7 +2662,7 @@ button {
 /* Why nothing is on the route for words that are there. */
 .reading .why {
   margin: 4px 0 2px;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
   line-height: 22px;
   color: var(--porcelain);
@@ -2671,7 +2671,7 @@ button {
 
 .readingnow {
   font-family: var(--cond);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -2702,7 +2702,7 @@ button {
 
 .reported {
   font-family: var(--cond);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -2717,13 +2717,17 @@ button {
 
 .smallprint a,
 .acfoot a {
+  /* A taller tap area (24 px and more) without moving the text. */
+  display: inline-block;
+  padding: 6px 0;
+  margin: -6px 0;
   color: var(--porcelain);
   text-underline-offset: 3px;
 }
 
 .acfoot {
   margin-top: 28px;
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 19px;
   color: var(--porcelain-2);
 }
@@ -2738,7 +2742,7 @@ button {
 }
 
 .words.notecard p {
-  font-size: 16px;
+  font-size: 1rem;
   color: var(--porcelain-2);
 }
 
@@ -2751,7 +2755,7 @@ button {
   align-items: center;
   gap: 6px;
   font-family: var(--cond);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: 0.03em;
   line-height: 18px;
@@ -2801,7 +2805,7 @@ button {
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 20px;
 }
 
@@ -2818,7 +2822,7 @@ button {
 
 .hnote p {
   margin-top: 2px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-style: italic;
   line-height: 20px;
   overflow-wrap: anywhere;
@@ -2827,7 +2831,7 @@ button {
 .hnote .picked {
   display: block;
   margin-top: 2px;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--porcelain-2);
 }
@@ -2925,7 +2929,7 @@ button {
 .micline {
   margin-top: 6px;
   font-family: var(--cond);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: 0.03em;
   line-height: 19px;
@@ -2943,7 +2947,7 @@ button {
   border: 1px solid var(--rule);
   border-radius: 14px;
   background: var(--card);
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 21px;
   animation: rise 0.28s var(--out) both;
 }
@@ -2957,7 +2961,7 @@ button {
 
 .achead {
   margin: 30px 0 12px;
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 800;
   line-height: 26px;
 }
@@ -2978,7 +2982,7 @@ button {
   border-radius: 14px;
   background: var(--card);
   text-align: left;
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 21px;
 }
 
@@ -2992,7 +2996,7 @@ button {
 }
 
 .planbox h3 {
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 800;
   line-height: 24px;
 }
@@ -3010,7 +3014,7 @@ button {
 
 .plandays b {
   font-family: var(--cond);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -3024,7 +3028,7 @@ button {
 }
 
 .plansmall {
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 18px;
   color: var(--porcelain-2);
 }
@@ -3054,7 +3058,7 @@ button {
 .changeplan h3 {
   margin-bottom: 2px;
   font-family: var(--cond);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -3075,7 +3079,7 @@ button {
 .aclabel {
   margin: 24px 0 -6px;
   font-family: var(--cond);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -3102,7 +3106,7 @@ button {
 .devtoggle {
   display: block;
   margin: 36px 0 0 -8px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--porcelain-3);
 }
 
@@ -3119,9 +3123,12 @@ button {
 /* Section labels. Scoped, so the week map's own headings below keep their style. */
 .homesum > h3,
 .attention > h3,
-.nextcard > h3 {
+.nextcard > h3,
+.homesum > h2,
+.attention > h2,
+.nextcard > h2 {
   font-family: var(--cond);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -3142,7 +3149,7 @@ button {
 }
 
 .homeempty h2 {
-  font-size: 26px;
+  font-size: 1.625rem;
   font-weight: 800;
   line-height: 32px;
   letter-spacing: -0.01em;
@@ -3150,7 +3157,7 @@ button {
 
 .homeempty p {
   margin-top: 8px;
-  font-size: 17px;
+  font-size: 1.0625rem;
   line-height: 24px;
   color: var(--porcelain-2);
 }
@@ -3163,7 +3170,7 @@ button {
 
 .homesum p {
   max-width: 30em;
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 650;
   line-height: 25px;
   text-wrap: pretty;
@@ -3184,7 +3191,7 @@ button {
   align-items: baseline;
   gap: 12px;
   padding: 9px 0;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
   line-height: 22px;
 }
@@ -3231,7 +3238,7 @@ button {
 }
 
 .nextcard b {
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 800;
 }
 
@@ -3240,7 +3247,7 @@ button {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 21px;
   color: var(--porcelain-2);
 }
@@ -3256,7 +3263,7 @@ button {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 650;
 }
 
@@ -3268,14 +3275,14 @@ button {
 }
 
 .nextcard .more {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--porcelain-2);
 }
 
 .nextcard .open {
   justify-self: end;
   font-family: var(--cond);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -3289,7 +3296,7 @@ button {
 }
 
 .nextcard .quietcard p {
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 650;
   color: var(--porcelain-2);
 }
@@ -3321,13 +3328,13 @@ button {
 .devswitch span {
   display: grid;
   gap: 3px;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 700;
   line-height: 22px;
 }
 
 .devswitch small {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   line-height: 19px;
   color: var(--porcelain-2);
@@ -3438,7 +3445,7 @@ button {
   border: 1px solid var(--rule-lift);
   border-radius: 12px;
   background: var(--card);
-  font-size: 16px;
+  font-size: 1rem;
   font-style: italic;
   font-weight: 500;
   line-height: 22px;
@@ -3464,7 +3471,7 @@ button {
 
 .willsay > h3 {
   font-family: var(--cond);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -3481,7 +3488,7 @@ button {
   align-items: baseline;
   gap: 12px;
   padding: 9px 0;
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 22px;
   color: var(--porcelain-2);
 }
@@ -3531,13 +3538,13 @@ button {
 
 .choice b {
   margin-top: 10px;
-  font-size: 19px;
+  font-size: 1.1875rem;
   font-weight: 800;
   line-height: 24px;
 }
 
 .choice > span:last-child {
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 20px;
   color: var(--porcelain-2);
 }
@@ -3570,7 +3577,7 @@ button {
 .trylabel {
   margin-top: 22px;
   font-family: var(--cond);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -3591,7 +3598,7 @@ button {
   display: block;
   margin-top: -2px;
   font-family: var(--cond);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.16em;
   line-height: 16px;
@@ -3613,13 +3620,13 @@ button {
 }
 
 .tourpage .pitch h2 {
-  font-size: 36px;
+  font-size: 2.25rem;
   line-height: 40px;
 }
 
 .tourpage .pitch p {
   margin-top: 12px;
-  font-size: 18px;
+  font-size: 1.125rem;
   line-height: 26px;
 }
 
@@ -3689,14 +3696,14 @@ button {
   display: flex;
   align-items: baseline;
   gap: 10px;
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 800;
   line-height: 28px;
 }
 
 .linemap h3 small {
   font-family: var(--cond);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -3725,7 +3732,7 @@ button {
 .linemap ol li {
   position: relative;
   flex: 1;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--porcelain-2);
 }
@@ -3787,7 +3794,7 @@ button {
   }
 
   .tourapp .tourpage .pitch h2 {
-    font-size: 60px;
+    font-size: 3.75rem;
     line-height: 62px;
     letter-spacing: -0.03em;
   }
@@ -3795,7 +3802,7 @@ button {
   .tourapp .tourpage .pitch p {
     max-width: 26em;
     margin-top: 20px;
-    font-size: 20px;
+    font-size: 1.25rem;
     line-height: 30px;
   }
 
@@ -3907,20 +3914,20 @@ button {
   border-radius: 50%;
   background: var(--strength);
   color: var(--porcelain);
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 800;
 }
 
 .who b {
   display: block;
-  font-size: 19px;
+  font-size: 1.1875rem;
   font-weight: 800;
   line-height: 24px;
 }
 
 .who span:not(.avatar) {
   display: block;
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 20px;
   color: var(--porcelain-2);
   overflow-wrap: anywhere;
@@ -3932,7 +3939,7 @@ button {
   gap: 10px;
   margin-top: 14px;
   font-family: var(--cond);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   color: var(--porcelain-2);
@@ -3981,14 +3988,14 @@ button {
 }
 
 .confirm h4 {
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 800;
   line-height: 24px;
 }
 
 .confirm p {
   margin-top: 6px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 21px;
   color: var(--porcelain-2);
 }
@@ -4012,7 +4019,7 @@ button {
 
 .acerror {
   margin-top: 10px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 21px;
   color: #ff8a7e;
 }
@@ -4046,7 +4053,7 @@ button {
   display: block;
   margin-bottom: 14px;
   font-family: var(--cond);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -4067,7 +4074,7 @@ button {
 
 .minist b {
   display: block;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 800;
   line-height: 20px;
 }
@@ -4076,7 +4083,7 @@ button {
   display: block;
   margin-top: 2px;
   font-family: var(--cond);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 800;
 }
 
@@ -4124,7 +4131,7 @@ button {
 .dusual {
   margin-top: -3px;
   font-family: var(--cond);
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0.1em;
   line-height: 13px;
@@ -4214,7 +4221,7 @@ button {
 
 .weekstrip b {
   font-family: var(--cond);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.1em;
   color: var(--porcelain-2);
@@ -4227,7 +4234,7 @@ button {
 .weekstrip small {
   margin-top: -4px;
   font-family: var(--cond);
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -4266,7 +4273,7 @@ button {
 }
 
 .dhead h2 {
-  font-size: 24px;
+  font-size: 1.5rem;
   font-weight: 800;
   line-height: 30px;
 }
@@ -4301,7 +4308,7 @@ button {
 }
 
 .dweek {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--porcelain-2);
 }
 
@@ -4349,7 +4356,7 @@ button {
 
 .bigdial b {
   font-family: var(--cond);
-  font-size: 52px;
+  font-size: 3.25rem;
   font-weight: 800;
   line-height: 50px;
   font-variant-numeric: tabular-nums;
@@ -4357,7 +4364,7 @@ button {
 
 .bigdial small {
   font-family: var(--cond);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -4371,7 +4378,7 @@ button {
 }
 
 .dfacts p {
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 22px;
   color: var(--porcelain-2);
 }
@@ -4386,7 +4393,7 @@ button {
 }
 
 .utag {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--porcelain-2);
 }
 
@@ -4397,7 +4404,7 @@ button {
 
 .dsec h3 {
   position: relative;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--porcelain-2);
 }
 
@@ -4435,7 +4442,7 @@ button {
 
 .dname2 {
   grid-area: name;
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 800;
   line-height: 24px;
 }
@@ -4443,7 +4450,7 @@ button {
 .dval {
   grid-area: val;
   font-family: var(--cond);
-  font-size: 24px;
+  font-size: 1.5rem;
   font-weight: 800;
   line-height: 26px;
   font-variant-numeric: tabular-nums;
@@ -4451,7 +4458,7 @@ button {
 
 .dval small {
   margin-left: 4px;
-  font-size: 12px;
+  font-size: 0.75rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--porcelain-2);
@@ -4464,7 +4471,7 @@ button {
 .dlast {
   grid-area: last;
   justify-self: end;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--porcelain-3);
 }
 
@@ -4522,7 +4529,7 @@ button {
   justify-content: space-between;
   margin-top: 8px;
   font-family: var(--cond);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -4587,13 +4594,13 @@ button {
 .chart text {
   fill: var(--porcelain);
   font-family: var(--cond);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 800;
 }
 
 .chart text.axis {
   fill: var(--porcelain-3);
-  font-size: 10px;
+  font-size: 0.625rem;
   letter-spacing: 0.08em;
 }
 
@@ -4603,7 +4610,7 @@ button {
   align-items: center;
   gap: 6px 10px;
   margin-top: 8px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--porcelain-3);
 }
 
@@ -4660,12 +4667,12 @@ button {
 }
 
 .chart .vlabel {
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 
 .chart .vlabel.est {
   fill: var(--porcelain-2);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .liftrows,
@@ -4706,7 +4713,7 @@ button {
 
 .lmeta {
   grid-area: meta;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--porcelain-2);
 }
 
@@ -4719,13 +4726,13 @@ button {
 
 .lhero small {
   display: block;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--porcelain-2);
 }
 
 .lhero b {
   font-family: var(--cond);
-  font-size: 46px;
+  font-size: 2.875rem;
   font-weight: 800;
   line-height: 48px;
   font-variant-numeric: tabular-nums;
@@ -4733,14 +4740,14 @@ button {
 
 .lhero b span {
   margin: 0 4px 0 2px;
-  font-size: 16px;
+  font-size: 1rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--porcelain-2);
 }
 
 .lhero .est b {
-  font-size: 30px;
+  font-size: 1.875rem;
   color: var(--porcelain-2);
 }
 
@@ -4766,11 +4773,11 @@ button {
 
 .lsessions .dname2 {
   flex: 1;
-  font-size: 16px;
+  font-size: 1rem;
 }
 
 .chg {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--porcelain-2);
 }
 
@@ -4812,7 +4819,7 @@ button {
 
 .unlock p,
 .dempty {
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 21px;
   color: var(--porcelain-2);
 }
@@ -4884,7 +4891,7 @@ button {
   background: var(--porcelain);
   color: var(--enamel);
   font-family: var(--cond);
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 800;
   letter-spacing: 0.16em;
   line-height: 16px;
@@ -4939,7 +4946,7 @@ button {
 .bestplate.small {
   margin: 0 0 0 8px;
   padding: 1px 5px 0;
-  font-size: 9.5px;
+  font-size: 0.5938rem;
   font-style: normal;
   line-height: 14px;
   vertical-align: 2px;

@@ -188,7 +188,7 @@ export function Home({
         ) : (
           <>
             <section className="homesum" aria-live="polite">
-              <h3>How you&rsquo;re doing</h3>
+              <h2>How you&rsquo;re doing</h2>
               <p key={model ? 'model' : 'code'}>{model?.text ?? progressLine(p)}</p>
               {model && showWhere && (
                 <span className={`servedtag ${model.served}`}>
@@ -200,7 +200,7 @@ export function Home({
             <WeekStrip sessions={sessions} now={new Date()} onDay={onDay} />
             {p.attention.length > 0 && (
               <section className="attention" aria-label="Needs attention">
-                <h3>Needs attention</h3>
+                <h2>Needs attention</h2>
                 <ul>
                   {p.attention.map((a) => (
                     <li key={a.kind + a.text} style={{ ['--line' as string]: `var(--${a.line})` }}>
@@ -216,7 +216,7 @@ export function Home({
 
         {(!p.empty || next) && (
           <section className="nextcard" aria-label="Next session">
-            <h3>Next session</h3>
+            <h2>Next session</h2>
             {next ? (
               <button className="card" onClick={onPlan}>
                 <b>{next.when === 'today' ? 'Today' : 'Tomorrow'}</b>

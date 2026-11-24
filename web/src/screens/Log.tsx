@@ -634,7 +634,7 @@ export function Log({
             </div>
           </div>
         )}
-        <div className="entry">
+        <div className="entry" role="region" aria-label="Say what you did">
           <div className="entryrow">
           <textarea
             ref={field}
