@@ -3,22 +3,22 @@
 - **Project:** Unhinged - The Workout Tracker ("No plan. Still counts.")
 - **Event:** #BuildHybridAI 2026 (Google / Firebase, on Devpost)
 - **Team:** padmanabhan-r and Sharmila
-- **What it does:** A workout tracker for those with no structured workout: type or say what you did in your own words and get it back as structured sets on four lines, with tomorrow's session written each evening. Notes about your body stay on the device.
+- **What it does:** A workout tracker for people who train however the day allows: type or say what you did in your own words and get it back as structured sets on four lines, with tomorrow's session written each evening. Notes about your body stay on the device.
 - **Problem:** People with no structured workout routine do not fit trackers that assume a programme and a form.
-- **Status:** working on the web (hosted) and live on Google Play (0.2.7 in production since 23 Nov; 0.2.8 on internal testing)
+- **Status:** working on the web (hosted) and live on Google Play (0.3.0 in production; 0.3.1 on internal testing)
 - **Live app:** https://unhinged-log.web.app (web)
 - **Demo:** not recorded
-- **Repo:** private
+- **Repo:** private until submission (public before the deadline)
 - **Stack:** TypeScript, React 19, Vite 8, Vitest (web app in `web/`); Kotlin 2.4, Jetpack Compose, Roborazzi (Android app in `android/`)
 - **Hosting:** Firebase Hosting, https://unhinged-log.web.app
-- **Auth:** Firebase Authentication, anonymous, only when the optional cloud copy is turned on or a report is sent
-- **External services:** Firebase: AI Logic, App Check, Hosting, Remote Config, Authentication, Cloud Firestore, Performance Monitoring; Google Play (listing prepared)
+- **Auth:** Firebase Authentication, optional: Google sign-in to keep one log on the phone and the web (linking an earlier anonymous ID used for reports)
+- **External services:** Firebase: AI Logic, App Check, Hosting, Remote Config, Authentication, Cloud Firestore, Performance Monitoring; Google Play (live)
 - **AI models (product):** `gemini-3.5-flash-lite` in the cloud through Firebase AI Logic; the device's built-in model where available (Chrome's built-in model on the web, the phone's AICore model on Android)
 - **Platforms:** Web (Chrome) and Android
-- **Firebase AI Logic features used:** hybrid inference in three modes (PREFER_ON_DEVICE for reading shorthand, ONLY_ON_DEVICE for notes about the body, PREFER_IN_CLOUD for tomorrow's session), cloud-only calls with audio, image and PDF input, JSON schema output, App Check enforcement
+- **Firebase AI Logic features used:** hybrid inference in four modes (PREFER_ON_DEVICE for reading lines and Home's sentence, ONLY_ON_DEVICE for notes about the body, PREFER_IN_CLOUD for tomorrow's session, ONLY_IN_CLOUD for voice and plan import) with audio, image and PDF input, JSON schema output, App Check enforcement
 - **On-device and cloud models:** Chrome's built-in model on the web (on our Mac, with the built-in AI flag the event's FAQ names turned on, Chrome's files name it `gemma4-2b-it`; `v3Nano` is also present) and the phone's AICore model on Android; `gemini-3.5-flash-lite` in the cloud (free tier)
 - **Started:** 2026-11-18T09:49:15+05:30
-- **Last updated:** 2026-11-23T14:45:00+05:30
+- **Last updated:** 2026-11-24T13:30:00+05:30
 
 ## Log
 

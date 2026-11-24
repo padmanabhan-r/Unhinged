@@ -64,12 +64,21 @@ comes back in one fixed schema. Notes about your body are read on the device onl
 session, a spoken line and a photographed plan are worked out in the cloud. Signing in with Google is optional, and
 keeps one log in step between the phone and the web.
 
+Built for **Web (Chrome) and Android, both shipping**: the web app is live at
+[unhinged-log.web.app](https://unhinged-log.web.app), and the native Android app (Kotlin and Jetpack Compose) is on
+[Google Play](https://play.google.com/store/apps/details?id=site.hammerlimbo.unhinged). Each feature uses the same
+Firebase AI Logic inference mode on both.
+
 ## The problem
 
 Form-based trackers ask for a plan up front, then a lift picked from a list, then a number in every box, one set at
 a time. That suits someone following a programme. It does not suit someone who did whatever the day allowed, and it
 has no place at all for the game of football that replaced the gym. So unstructured training goes unlogged, or into
 a notes app that cannot add anything up.
+
+It is not only us. A 2024 review in the Journal of Medical Internet Research found that in most of the studies it
+covered, more than half of the people using a health app had stopped within 100 days, and it lists burdensome data
+entry among the reasons ([Kidman and colleagues, JMIR 2024](https://www.jmir.org/2024/1/e56897/)).
 
 ## How it works
 
@@ -211,7 +220,9 @@ written by code.
 
 ## Real runs
 
-Measured between 20 and 22 November 2026.
+Measured between 20 and 24 November 2026. The line-reading scores use 53 test lines we wrote
+(`shared/shorthand-cases.json`), measured with the earlier reader, which sent the model only the parts the rules
+could not read; today's reader sends the whole line.
 
 | What | Result | How it was measured |
 |---|---|---|
@@ -225,14 +236,27 @@ Measured between 20 and 22 November 2026.
 | A setting changed in the Firebase console | Reached the open app in about **4 s** and changed the planner's answer, with no build and no reload | A prompt published with `firebase deploy --only remoteconfig` while the app was open |
 | A session saved with the cloud copy cut off | Waited in the queue on the device and reached Firestore **0.4 s** after reconnecting | Firestore's network switched off, a session saved, switched back on |
 | Accessibility of the web app | **0 failures** from axe-core 4.10 (WCAG 2.2 AA and best practice) on eight screens at desktop and phone width; no touch target under 24 px; text follows the browser's font size; nothing moves with reduced motion on | The front page, tour, Home, Log, Plan, History and Settings, at 1280 and 390 px in Chrome |
-| Tests | 215 pass on the web, 288 on Android, 11 on the Firestore rules in the emulator | `npm test`; `./gradlew :app:testDebugUnitTest`; `npm run test:rules` |
+| Tests | 225 pass on the web, 276 on Android (plus 22 screen renders run on request), 11 on the Firestore rules in the emulator | `npm test`; `./gradlew :app:testDebugUnitTest`; `npm run test:rules` |
 | Cold start on a phone | 499 ms | OnePlus 11R, Android 16, release-speed build, `adb shell am start -W` |
 | Frame time on a phone at 120 Hz | 50th percentile 8 ms, 90th 16 ms, 99th 26 ms; 3.1% of 581 frames slow | Same phone and build, every screen with scrolling and typing, `adb shell dumpsys gfxinfo` |
 | One prompt through Firebase AI Logic | Chrome on a Mac, on the device: **587 ms**. Same prompt in the cloud (`gemini-3.5-flash-lite`): 2,285 ms on the Mac, 3,395 ms on a phone with no on-device model | The app's one-tap check (Settings, Developer details), on unhinged-log.web.app and the Android debug build |
 
 The rules read clean shorthand instantly with no model. The model then reads the whole line into a fixed schema
 (enforced in the cloud, given in the prompt on the device) and its answer is checked in code before it replaces what
-the rules read. The figures below were measured when the model read only the parts the rules could not.
+the rules read.
+
+## Why each part runs where it does
+
+Four of Firebase AI Logic's inference modes are in use, one chosen per feature:
+
+| Feature | Mode | Why there |
+|---|---|---|
+| Reading a line | `PREFER_ON_DEVICE` | It happens between sets, often with no signal, many times a session: on the device it is free and needs no network. A phone or browser with no model reads it in the cloud, so nobody is locked out |
+| Notes about the body | `ONLY_ON_DEVICE` | Private by design: no cloud path exists, the answer is kept only if `inferenceSource` says on-device, and the note is removed from the line before any cloud prompt is built |
+| How you are doing (Home's sentence) | `PREFER_ON_DEVICE` | Phrases facts already counted in code; short, and fine on the device |
+| Tomorrow's session | `PREFER_IN_CLOUD` | Weighs four weeks of counts, so it runs in the cloud in the evening while online and is stored for the gym; on the device when offline; written in code from your own log when neither can answer |
+| Voice | `ONLY_IN_CLOUD` | The on-device models take no audio through Firebase AI Logic. The app asks once first, because speaking sends everything said |
+| Plan import | `ONLY_IN_CLOUD` | A photo or a PDF of a page of small type; the on-device models take neither |
 
 ## The tech, part by part
 
@@ -240,7 +264,7 @@ the rules read. The figures below were measured when the model read only the par
 |---|---|---|
 | Reader | Plain code, no model: `web/src/lib/parse.ts`, `android/.../core/Parse.kt` | Turns clean shorthand into lifts and timed activities as you type. The instant path, and the fallback when no model is available |
 | Model reader | Firebase AI Logic, PREFER_ON_DEVICE: the device's built-in model, else `gemini-3.5-flash-lite`; `web/src/lib/modelReader.ts`, `web/src/lib/ai.ts`, `android/.../core/ModelReader.kt`, `android/.../ai/ReadingModel.kt` | Reads the whole line into a response schema: an intent (log, note, question, unclear) and each lift or activity, with an activity's line. Code checks it before use; a missing weight is offered from last time as a guess. A note about the body is removed before anything is sent |
-| Tomorrow's session | Firebase AI Logic, PREFER_IN_CLOUD, `gemini-3.5-flash-lite`; `web/src/lib/tomorrow.ts`, `android/.../core/Tomorrow.kt` | Counts the last 28 days in code, asks the model for tomorrow from those counts alone, checks its answer and fills weights from history. Measured: 3.4 s in the cloud |
+| Tomorrow's session | Firebase AI Logic, PREFER_IN_CLOUD, `gemini-3.5-flash-lite`; `web/src/lib/tomorrow.ts`, `android/.../core/Tomorrow.kt` | Counts the last 28 days in code, asks the model for tomorrow from those counts alone, checks its answer (only lines and activities the person has logged) and fills weights from history; when the cloud cannot answer, writes a session in code from the line that has rested longest. Measured: 2.5 to 3.4 s in the cloud |
 | Body notes | Firebase AI Logic, ONLY_ON_DEVICE, behind our own check that the model is there; `web/src/lib/bodyNotes.ts`, `notes.ts`, `android/.../core/BodyNotes.kt`, `Notes.kt` | Splits what is said about the body off the line, reads it with plain code and then the on-device model, keeps only the person's own words, and marks the lifts a note touches in tomorrow's session. A private store on the device; never in a cloud prompt, never copied |
 | Voice | Firebase AI Logic, ONLY_IN_CLOUD, `gemini-3.5-flash-lite` with audio; `web/src/lib/voice.ts`, `android/.../core/Voice.kt`, `ai/VoiceRecorder.kt`, `ui/Voice.kt` | Records up to 20 seconds as 16 kHz mono WAV, sends it to be written down, and puts the words in the box. Silence is not sent |
 | Plan import | Firebase AI Logic, ONLY_IN_CLOUD, `gemini-3.5-flash-lite` with an image or a PDF; `web/src/lib/planImport.ts`, `android/.../core/PlanImport.kt`, `ui/PlanImport.kt` | Reads a training plan into days and lifts, checks it in code, shows it to be confirmed, and gives it to the planner |
@@ -265,21 +289,21 @@ the rules read. The figures below were measured when the model read only the par
 | App Check | Firebase App Check: reCAPTCHA Enterprise on the web, Play Integrity on Android, debug tokens for development; `web/src/lib/firebase.ts`, `android/.../UnhingedApp.kt` | Proves requests come from these apps, so the Gemini API behind Firebase AI Logic cannot be called with our config by anyone else. Enforced |
 
 Every model call goes through Firebase AI Logic, behind Firebase App Check, and each one is timed by where it was
-served. Three inference modes are in use: PREFER_ON_DEVICE for reading shorthand, ONLY_ON_DEVICE for notes about the
-body, and the cloud for tomorrow's session, voice and plan import. On-device calls wait their turn, since the
-on-device model answers one question at a time.
+served. Four inference modes are in use: PREFER_ON_DEVICE for reading lines and phrasing Home's sentence,
+ONLY_ON_DEVICE for notes about the body, PREFER_IN_CLOUD for tomorrow's session, and ONLY_IN_CLOUD for voice and plan
+import. On-device calls wait their turn, since the on-device model answers one question at a time.
 
 ## Run it yourself
 
-**Web.** Needs Node 20 or newer.
+**Web.** Needs Node 24.12 or newer (the Firebase SDK's own requirement).
 
 ```bash
 git clone https://github.com/padmanabhan-r/Unhinged.git
 cd Unhinged/web
 npm ci
-npm run dev      # then open the URL it prints
-npm test         # unit tests
-npm run test:rules   # the Firestore rules, in the emulator (needs Java and the Firebase CLI)
+npm test             # unit tests
+npm run test:rules   # the Firestore rules, in the emulator (needs a JDK and the Firebase CLI)
+npm run dev          # then open the URL it prints
 ```
 
 The hosted copy is at [unhinged-log.web.app](https://unhinged-log.web.app). To deploy your own, with the Firebase CLI
@@ -293,7 +317,7 @@ firebase deploy --only hosting,firestore,remoteconfig,auth
 That publishes the site, the Firestore rules, the Remote Config template and anonymous sign-in, all from
 `firebase.json`.
 
-**Android.** Needs JDK 17 or newer and the Android SDK (Android Studio provides both). Gradle finds the SDK through
+**Android.** Needs JDK 17 or newer and the Android SDK with Platform 37.2 (Android Studio provides both). Gradle finds the SDK through
 `ANDROID_HOME`, or a `local.properties` in `android/` with `sdk.dir=` pointing at it (Android Studio writes one when
 it opens the project).
 
@@ -310,7 +334,9 @@ Release builds are signed with an upload key kept outside the repository, read f
 `~/.config/hammerlimbo/keys/unhinged-upload.properties` or the file `UNHINGED_SIGNING` points to. Without it the
 release build is left unsigned, so a fresh clone still builds.
 
-Both apps run fully without Firebase: no sign-in, no cloud reading, and everything else works. To connect your own
+Without Firebase both apps still log, read clean shorthand with the rules, count the week and write tomorrow's
+session from your own log; no model runs, on the device or in the cloud, so reading messy lines, notes about the body,
+voice and plan import need a Firebase project with AI Logic and App Check. To connect your own
 Firebase project, copy `web/.env.example` to `web/.env.local` and fill it in, and put your Android app's
 `google-services.json` in `android/app/`. Neither file is committed. For sign-in, turn on Google under
 Authentication > Sign-in method, add the SHA-1 of each key that signs your Android builds (debug, upload and Play
@@ -353,8 +379,8 @@ eight weeks of sample data that is labelled and removed in one tap. The privacy 
 
 - **Phone runs.** Every feature on the OnePlus 11R and the Galaxy S25, with the on-device model on the S25, logged
   with path, latency and quality.
-- **Google Play.** Live since 23 Nov 2026 (0.2.7, reviewed the same day). Newer builds go to the internal testing
-  track first, then out as updates.
+- **Outside testers.** A few people beyond the two of us logging a real week from the Play listing, and what they
+  found hardest.
 - **A weekly report.** Last week, closed, each Monday: the week against your usual, new bests and the parts of the
   body left behind.
 - **Tomorrow's session read aloud.** Cloud text to speech through Firebase AI Logic.
