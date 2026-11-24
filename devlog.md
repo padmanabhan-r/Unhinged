@@ -769,3 +769,24 @@ A fresh-browser walk and an accessibility check on the web; the accessibility fa
   they are now in rem (the same at the default), and at "Very large" body text is 22 to 27 px with nothing scrolling
   sideways. Reflow at 320 px and reduced motion passed (106 moving elements normally, none with reduced motion).
 - **Tests:** `npm test` ran, 215 passed. Web deployed to https://unhinged-log.web.app.
+
+### 2026-11-24 - notes (3)
+Fixes from testing: tomorrow's session suggests only what the person does.
+
+- **Review:** four checks ran in parallel (a fresh clone with every test, the public text against the build, the
+  rules re-read and outside research, and an independent AI judge given only the public materials). Scored 7.5 of 10
+  before the fixes; the AI judge gave 7.25. Rules unchanged; the organisers' new schedule asks for features locked
+  today and the video by Fri 27 Nov.
+- **Fixed, both platforms:** the planner offered "Football" and "Team sport match" to someone who never plays: it now
+  sees only the lines the person uses, code drops any activity never logged and takes the heading line from the
+  suggestion, and when the cloud cannot answer (offline, refused, allowance used up, no Firebase) a session is written
+  in code from the line that has rested longest. Measured on the live site: two cloud runs both "Run 25 min" with a
+  sensible reason, 3.0 s and 2.5 s; the fallback in about 1.5 s. Activities are read with the words around them ("on
+  the bike", "an easy jog", "vinyasa flow"); the save line names each line; a refused request no longer says the
+  cloud could not be reached; Chrome's model starts on the first tap.
+- **Public text:** README (both platforms shipping, the JMIR figure, a feature-by-feature table of where each part
+  runs and why, four modes, Node 24.12, the eval caveat), the gallery redrawn from current screens, the History
+  screenshot retaken.
+- **Tests:** `npm test` ran, 225 passed. `./gradlew :app:testDebugUnitTest` ran, 276 passed (22 skipped).
+- **Web:** deployed to https://unhinged-log.web.app.
+- **Android build:** 0.3.2 (14) on internal testing.
