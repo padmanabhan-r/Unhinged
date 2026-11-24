@@ -185,7 +185,7 @@ it is counted in code; nothing here is asked of a model.
 
 | A plan read from a photo | Every session, by day |
 |---|---|
-| <img src="assets/screens/web-plan.jpg" alt="An imported plan on the Plan screen: Upper / Lower, 4 days, each day listed with its lifts, sets and reps, with Replace it and Remove it, and a line saying the photo or PDF is sent to the cloud to be read and is not kept." /> | <img src="assets/screens/web-history.jpg" alt="The History screen: sessions grouped under Yesterday and earlier dates, each with the line it is on in that line's colour, the words as typed, its lifts and activities, and Change and Delete." /> |
+| <img src="assets/screens/web-plan.jpg" alt="An imported plan on the Plan screen: Upper / Lower, 4 days, each day listed with its lifts, sets and reps, with Replace it and Remove it, and a line saying the photo or PDF is sent to the cloud to be read and is not kept." /> | <img src="assets/screens/web-history.jpg" alt="The History screen with sample data: sessions grouped under Today and Yesterday, each with the line it is on in that line's colour, the words as typed, its lifts and activities with New best plates on Bench press and Overhead press, and Change and Delete." /> |
 
 | Settings: the account, your data and the terms | Developer details, opened |
 |---|---|
