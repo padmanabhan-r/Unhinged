@@ -11,7 +11,7 @@ import { firebaseApp, startAppCheck } from './firebase'
 import { noteCloudResult } from './readerStatus'
 import { recordModelCall } from './perf'
 import { DailyShareUsed, cacheReading, cachedReading, cloudCallsLeft, spendCloudCall } from './budget'
-import { fromModel, intentOf, modelInput, parseModelText, READING_SCHEMA, readingPrompt, untimed, type Intent } from './modelReader'
+import { fromModel, intentOf, modelInput, parseModelText, READING_SCHEMA, readingPrompt, type Intent } from './modelReader'
 import { NOTE_SCHEMA, notePrompt } from './bodyNotes'
 import type { Plan, Session, Suggestion } from './model'
 import { IMPORT_SCHEMA, toPlan } from './planImport'
@@ -145,7 +145,8 @@ export function workoutReader(mode: InferenceMode = readingMode()): GenerativeMo
     mode,
     inCloudParams: {
       model,
-      generationConfig: { maxOutputTokens: 600, responseMimeType: 'application/json', responseJsonSchema: READING_SCHEMA as unknown as Record<string, unknown> },
+      // Room for a long session: each item is about 60 tokens, and a line of nine items was cut off at 600 (25 Nov).
+      generationConfig: { maxOutputTokens: 1000, responseMimeType: 'application/json', responseJsonSchema: READING_SCHEMA as unknown as Record<string, unknown> },
     },
     onDeviceParams: { createOptions: EXPECT, promptOptions: { responseConstraint: READING_SCHEMA } },
   }))
@@ -157,8 +158,6 @@ export interface ModelReading {
   ms: number
   /** What the model judged the line was for. */
   intent: Intent | null
-  /** Activities named with no time given, to be asked about. */
-  untimed: string[]
 }
 
 /**
@@ -184,7 +183,7 @@ export async function readWithModel(
   const cached = kv ? cachedReading(kv, cacheAs) : null
   if (cached) {
     recordModelCall('model_read', 'cache', Date.now(), 1)
-    return { read: fromModel(cached.json, source, learned, lastWeight), served: cached.served, ms: 0, intent: intentOf(cached.json), untimed: untimed(cached.json) }
+    return { read: fromModel(cached.json, source, learned, lastWeight), served: cached.served, ms: 0, intent: intentOf(cached.json) }
   }
   // A cloud call needs a share of today's allowance. With the share spent, a device that has the model reads
   // on the device only; one that does not cannot read this line today.
@@ -224,7 +223,7 @@ export async function readWithModel(
   const read = fromModel(json, source, learned, lastWeight)
   const intent = intentOf(json)
   if (kv && (read?.length || intent)) cacheReading(kv, cacheAs, { json, served })
-  return { read, served, ms, intent, untimed: untimed(json) }
+  return { read, served, ms, intent }
 }
 
 /**

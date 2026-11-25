@@ -51,6 +51,8 @@ export function applyEdit(read: Station, e: Edit | undefined): Station {
 
 /** Why a station still needs a glance, or null when it does not. */
 export function openQuestion(shown: Station, e: Edit | undefined): 'kg-guess' | 'kg-missing' | null {
+  // A lift logged with no amount said is not asked about its weight either.
+  if (shown.sets === 0) return null
   if (shown.guess.includes('kg')) return 'kg-guess'
   if (shown.kg === null && !e?.kgChecked && !(e && 'kg' in e) && !isBodyweight(shown.name)) return 'kg-missing'
   return null

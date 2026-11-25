@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { newBests } from '../lib/depth'
-import { fmtKg, fmtMinutes, fmtWork, LINE_NAME } from '../lib/format'
+import { fmtClassTime, fmtKg, fmtWork, LINE_NAME } from '../lib/format'
 import type { BodyNote, Session } from '../lib/model'
 import { linesOf } from '../lib/parse'
 import { byDay, dayLabel } from '../lib/week'
@@ -134,7 +134,7 @@ export function History({
                     <li key={'c' + i}>
                       <span>{c.name}</span>
                       <span className="kind">{LINE_NAME[c.line]}</span>
-                      <span>{fmtMinutes(c.minutes)}</span>
+                      <span>{fmtClassTime(c.minutes)}</span>
                     </li>
                   ))}
                 </ul>

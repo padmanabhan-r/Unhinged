@@ -2,6 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { readShorthand } from './parse'
 import { applyClassEdit, applyEdit, blankClass, blankStation, changedByHand, classChangedByHand, openQuestion } from './sheet'
 
+describe('a lift whose amount was not said', () => {
+  it('is not asked about a weight', () => {
+    expect(openQuestion({ source: 'kb swings', name: 'Kettlebell swing', group: 'legs', sets: 0, reps: null, seconds: null, kg: null, guess: [] }, undefined)).toBeNull()
+  })
+})
+
 const read = (text: string, last: Record<string, number> = {}) => readShorthand(text, (n) => last[n] ?? null)[0]
 
 describe('applyEdit', () => {

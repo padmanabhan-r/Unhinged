@@ -33,8 +33,8 @@ const railText = (r: OffRail) => (r.count !== null ? `${r.name} ×${r.count}` : 
 
 function trainedText(stations: Station[], classes: ClassBlock[]): string {
   const parts = [
-    ...stations.map((s) => (s.reps !== null ? `${s.name} ${s.sets * s.reps} reps` : `${s.name} ${s.sets * (s.seconds ?? 0)} s`)),
-    ...classes.map((c) => `${c.name} ${c.minutes} min`),
+    ...stations.map((s) => (s.sets === 0 ? s.name : s.reps !== null ? `${s.name} ${s.sets * s.reps} reps` : s.seconds !== null ? `${s.name} ${s.sets * s.seconds} s` : `${s.name} ${s.sets} sets`)),
+    ...classes.map((c) => (c.minutes === 0 ? c.name : `${c.name} ${c.minutes} min`)),
   ]
   return parts.length ? parts.join(', ') : 'nothing'
 }
@@ -59,7 +59,10 @@ function trainedWords(stations: Station[], classes: ClassBlock[]): string | null
     secs ? `${secs} seconds of holding still` : '',
     mins ? (classes.length === 1 ? `${mins} minutes of ${DOING[lower(classes[0].name)] ?? lower(classes[0].name)}` : `${mins} minutes moving`) : '',
   ].filter(Boolean)
-  return parts.length ? list(parts) : null
+  if (parts.length) return list(parts)
+  // Training done with no amount said: named, so it still counts against the rest.
+  const named = [...stations.map((s) => plural(lower(s.name))), ...classes.map((c) => lower(c.name))]
+  return named.length ? `some ${list(named)}` : null
 }
 
 const seedOf = (seed: string) => [...seed].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7)

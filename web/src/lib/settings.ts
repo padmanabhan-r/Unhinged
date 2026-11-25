@@ -106,6 +106,7 @@ export const READING_RULES =
   'For an activity give its line: "strength", "cardio", "sport" or "mobility"; for a lift give line null. ' +
   'Anything they did that is not exercise, such as a drink or food, is kind "other": one item for each separate thing written, its name in a word or two, and "count" when a number is said or can be counted ("a beer, another, another one" is 3), else null. Only what is written: never add an item. Exercise is never "other": push-ups, a run or a class is a lift or an activity. How they or their body feel is still not an item. ' +
   'Give "count" null for every lift and activity. ' +
+  'An exercise named with no numbers anywhere in the entry, even one with no numbers ("glute bridges, bird dog"), is still an item, with its sets, reps, seconds and minutes null. ' +
   '"4x8" is 4 sets of 8 reps, in the order written. A number before the x is a weight only when it has a unit or is too large to be sets ("60x8" is 60 kg for 8 reps); for a bodyweight lift (pull-ups, chin-ups, push-ups, dips) it is never a weight: "20x1 pullups" is 20 sets of 1.'
 
 export function readingTag(s: Settings): string {

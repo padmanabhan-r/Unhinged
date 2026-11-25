@@ -14,15 +14,6 @@ import type { Line } from './lifts'
 /** What the person meant by the line, as the model judged it. */
 export type Intent = 'log' | 'note' | 'question' | 'unclear'
 
-/** Activities the model found with no time given ("a 5k run"): not logged, but asked about by name. */
-export function untimed(json: unknown): string[] {
-  const items = (json as { items?: unknown })?.items
-  if (!Array.isArray(items)) return []
-  // An activity the model filed as something else ("run", count 1) is asked about too.
-  const activity = (i: ModelItem) => i?.kind === 'activity' || (i?.kind === 'other' && typeof i.name === 'string' && !isLiftName(i.name) && findClass(i.name).known)
-  return (items as ModelItem[]).filter((i) => activity(i) && typeof i.name === 'string' && i.name.trim() && !(Number(i.minutes) > 0)).map((i) => i.name.trim())
-}
-
 /** The model's judgement of what the line is for, or null when it did not say. */
 export function intentOf(json: unknown): Intent | null {
   const k = String((json as { intent?: unknown })?.intent ?? '').trim().toLowerCase()
@@ -87,11 +78,15 @@ const LB = 0.45359237
 const roundKg = (kg: number) => Math.round(kg * 2) / 2
 
 function toStation(item: ModelItem, source: string, lastWeight: LastWeight): Station | null {
-  const sets = item.sets ?? 1
-  if (!Number.isInteger(sets) || sets < 1 || sets > 20) return null
   const timed = item.seconds !== null && item.seconds > 0 && (item.reps === null || item.reps === 0)
-  const reps = timed ? null : item.reps
-  if (!timed && (reps === null || !Number.isInteger(reps) || reps < 1 || reps > 200)) return null
+  // A lift named with no sets, reps or time ("glute bridges") is logged as done, the amount not known: sets 0.
+  const unsaid = item.sets === null && !timed && item.reps === null
+  const sets = unsaid ? 0 : (item.sets ?? 1)
+  if (!unsaid && (!Number.isInteger(sets) || sets < 1 || sets > 20)) return null
+  // Sets said but no reps ("3 sets of planks") keeps the sets, the reps not known.
+  // Reps of 0 is a bad reading, not an unsaid amount, and is refused below.
+  const reps = timed || unsaid || item.reps === null ? null : item.reps
+  if (reps !== null && (!Number.isInteger(reps) || reps < 1 || reps > 200)) return null
   // A number is a weight whatever unit came with it: the model sometimes says "none" for "at 80".
   let kg: number | null = null
   if (item.weight !== null && item.weight > 0) {
@@ -99,18 +94,21 @@ function toStation(item: ModelItem, source: string, lastWeight: LastWeight): Sta
     if (kg > 500) return null
   }
   const { info } = findLift(item.name)
-  // No weight said, and not said to be bodyweight: last time's weight, marked as a guess to confirm.
-  const guessed = kg === null && item.unit !== 'none' && !timed ? lastWeight(info.name) : null
+  // No weight said, and not said to be bodyweight: last time's weight, marked as a guess to confirm (not for a lift
+  // whose reps were not said either).
+  const guessed = kg === null && item.unit !== 'none' && reps !== null ? lastWeight(info.name) : null
   return { source, name: info.name, group: info.group, sets, reps, seconds: timed ? item.seconds : null, kg: kg ?? guessed, guess: guessed !== null ? ['kg'] : [] }
 }
 
 function toBlock(item: ModelItem, source: string, learned: Learned): ClassBlock | null {
-  if (item.minutes === null || item.minutes < 1 || item.minutes > 600) return null
+  // An activity with no time said ("a 5k run") is logged as done, the time not known: minutes 0.
+  const minutes = item.minutes ?? 0
+  if (!Number.isInteger(minutes) || minutes < 0 || minutes > 600) return null
   const { info, known } = findClass(item.name, learned)
-  if (known) return { source, name: info.name, minutes: item.minutes, line: info.line }
+  if (known) return { source, name: info.name, minutes, line: info.line }
   // An activity the app does not know rides on the line the model gave it, so nothing is asked.
   const said = (['strength', 'cardio', 'sport', 'mobility'] as const).find((l) => l === String(item.line ?? '').trim().toLowerCase())
-  return said ? { source, name: info.name, minutes: item.minutes, line: said } : { source, name: info.name, minutes: item.minutes, line: info.line, unsure: true }
+  return said ? { source, name: info.name, minutes, line: said } : { source, name: info.name, minutes, line: info.line, unsure: true }
 }
 
 /** A thing that is not training, tidied: a short name with a capital, and a count only when it is a sensible whole number. */
@@ -178,7 +176,18 @@ export function fromModel(json: unknown, source: string, learned: Learned = {}, 
     const each = said.map((c) => c ?? 1)
     r.item = { ...r.item, count: each.some((c) => c > 1) ? Math.max(...each) : each.reduce((a, b) => a + b, 0) }
   }
-  return out.length ? out : null
+  // A lift or activity mentioned with no numbers and again with them ("a pull up session ... 20x1 pullups") is the
+  // same thing once: the mention with no amount is dropped.
+  const counted = new Set(out.flatMap((r) => (r.kind === 'lift' && r.station.sets > 0 ? [`l:${r.station.name}`] : r.kind === 'class' && r.block.minutes > 0 ? [`c:${r.block.name}`] : [])))
+  const seen = new Set<string>()
+  const kept = out.filter((r) => {
+    const key = r.kind === 'lift' && r.station.sets === 0 ? `l:${r.station.name}` : r.kind === 'class' && r.block.minutes === 0 ? `c:${r.block.name}` : null
+    if (key === null) return true
+    if (counted.has(key) || seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+  return kept.length ? kept : null
 }
 
 /** Parses the model's text, which may arrive wrapped in a code fence. */

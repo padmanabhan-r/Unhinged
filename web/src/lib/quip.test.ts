@@ -139,3 +139,13 @@ describe('the line of a session that was changed', () => {
     expect(revisedQuip(was, [], [], [beers], '3 beers, then the hospital', false)).toBeNull()
   })
 })
+
+describe('a lift whose amount was not said, in the line', () => {
+  const bridges: Station = { source: 'glute bridges', name: 'Glute bridge', group: 'legs', sets: 0, reps: null, seconds: null, kg: null, guess: [] }
+  it('is named in the facts with no number', () => {
+    expect(quipFacts([bridges], [], [beers])).toBe('Off the rails: Beer ×3. Trained: Glute bridge.')
+  })
+  it('counts as training in the line written in code', () => {
+    for (const seed of ['a', 'b', 'c']) expect(fallbackQuip([bridges], [], [beers], seed)).toMatch(/glute bridge/i)
+  })
+})

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fromModel, modelInput, parseModelText, readingPrompt, untimed, type ModelItem } from './modelReader'
+import { fromModel, modelInput, parseModelText, readingPrompt, type ModelItem } from './modelReader'
 import { scrubForCloud, splitNote } from './notes'
 
 const lift = (name: string, sets: number | null, reps: number | null, weight: number | null, unit: ModelItem['unit'] = weight === null ? null : 'kg', seconds: number | null = null): ModelItem => ({
@@ -91,13 +91,27 @@ describe('the whole-line reader', () => {
     const r = fromModel({ items: [lift('laterals', 3, 15, null), lift('push ups', 3, 20, null, 'none')] }, 'x', {}, (n) => (n === 'Lateral raise' ? 8 : null))!
     expect(r.map((x) => x.kind === 'lift' && [x.station.kg, x.station.guess])).toEqual([[8, ['kg']], [null, []]])
   })
-  it('takes a number for a weight whatever unit came with it, and asks about an activity with no time', async () => {
-    const { untimed } = await import('./modelReader')
+  it('takes a number for a weight whatever unit came with it, and logs an activity with no time as time not known', () => {
     const [r] = fromModel({ items: [lift('Squat', 5, 5, 80, 'none')] }, 'x')!
     expect(r.kind === 'lift' && r.station.kg).toBe(80)
     const json = { intent: 'log', items: [{ kind: 'activity', name: '5k run', sets: null, reps: null, seconds: null, weight: null, unit: null, minutes: null, line: 'cardio' }] }
-    expect(untimed(json)).toEqual(['5k run'])
-    expect(fromModel(json, 'x')).toBeNull()
+    expect(fromModel(json, 'x')).toEqual([{ kind: 'class', block: expect.objectContaining({ minutes: 0 }) }])
+  })
+
+  it('logs a lift named with no numbers, the amount not known', () => {
+    const none = { sets: null, reps: null, seconds: null, weight: null, unit: null, minutes: null, line: null }
+    expect(fromModel({ items: [{ kind: 'lift', name: 'glute bridges', ...none }] }, 'x')).toEqual([
+      { kind: 'lift', station: expect.objectContaining({ name: 'Glute bridge', sets: 0, reps: null, seconds: null, kg: null, guess: [] }) },
+    ])
+    expect(fromModel({ items: [{ kind: 'lift', name: 'plank', ...none, sets: 3 }] }, 'x')).toEqual([
+      { kind: 'lift', station: expect.objectContaining({ name: 'Plank', sets: 3, reps: null, seconds: null }) },
+    ])
+  })
+
+  it('drops a mention with no numbers of a lift or activity counted elsewhere in the line', () => {
+    const none = { sets: null, reps: null, seconds: null, weight: null, unit: null, minutes: null, line: null }
+    const r = fromModel({ items: [{ kind: 'lift', name: 'pull ups', ...none }, { kind: 'activity', name: 'run', ...none }, lift('pull-ups', 20, 1, null, 'none'), { kind: 'activity', name: 'run', ...none, minutes: 20 }] }, 'x')!
+    expect(r.map((x) => (x.kind === 'lift' ? `${x.station.name} ${x.station.sets}` : x.kind === 'class' ? `${x.block.name} ${x.block.minutes}` : ''))).toEqual(['Pull-ups 20', 'Run 20'])
   })
 })
 
@@ -125,8 +139,8 @@ describe('things that are not training', () => {
     expect(fromModel({ intent: 'log', items: [other('beer', 1), other('Beers', 2)] }, 'x')).toEqual([{ kind: 'other', item: { name: 'Beer', count: 2 } }])
   })
 
-  it('asks how long an activity took when the model filed it as something else', () => {
-    expect(untimed({ intent: 'log', items: [other('run', 1)] })).toEqual(['run'])
+  it('logs an activity the model filed as something else, the time not known', () => {
+    expect(fromModel({ intent: 'log', items: [other('run', 1)] }, 'x')).toEqual([{ kind: 'class', block: expect.objectContaining({ name: 'Run', minutes: 0 }) }])
   })
 
   it('counts each mention when none has a number', () => {
@@ -158,6 +172,10 @@ describe('things that are not training', () => {
 
   it('tells the reader about them, in the rules kept in code', () => {
     expect(readingPrompt('3 beers')).toMatch(/kind "other"/)
+  })
+
+  it('asks for every exercise named, even one with no numbers', () => {
+    expect(readingPrompt('glute bridges, bird dog, planks')).toMatch(/even one with no numbers/)
   })
 
   it('tells sets from a weight, so "20x1 pullups" is not 20 kg', () => {

@@ -112,6 +112,13 @@ describe('a session written from the person\'s own log when the cloud cannot', (
     expect(s.activities).toEqual([{ name: 'Pilates', minutes: 50, line: 'mobility' }])
     expect(s.why).not.toMatch(/today|yesterday|tomorrow/i)
   })
+  it('leaves out a lift or activity whose amount was not said', () => {
+    const last = on(5, 'bench 4x8 @60')
+    last.stations.push({ source: 'glute bridges', name: 'Glute bridge', group: 'legs', sets: 0, reps: null, seconds: null, kg: null, guess: [] })
+    const s = fallbackSuggestion([on(1, 'badminton 1 hr'), last], tomorrowOf(NOW), NOW)!
+    expect(s.lifts.map((l) => l.name)).toEqual(['Bench press'])
+  })
+
   it('repeats their last strength session, with their own weights', () => {
     const s = fallbackSuggestion([on(1, 'badminton 1 hr'), on(5, 'bench 4x8 @60, ohp 3x10 @30')], tomorrowOf(NOW), NOW)!
     expect(s.line).toBe('strength')

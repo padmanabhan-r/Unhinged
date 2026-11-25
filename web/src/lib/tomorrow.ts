@@ -198,9 +198,9 @@ export function fallbackSuggestion(sessions: Session[], forDay: Date, now: Date)
   const last = lastWeightFrom(log)
   const lifts: PlannedLift[] =
     line === 'strength'
-      ? from.stations.slice(0, 6).map((st) => ({ name: st.name, group: st.group, sets: st.sets, reps: st.reps, seconds: st.seconds, kg: last(st.name) }))
+      ? from.stations.filter((st) => st.sets > 0 && (st.reps !== null || st.seconds !== null)).slice(0, 6).map((st) => ({ name: st.name, group: st.group, sets: st.sets, reps: st.reps, seconds: st.seconds, kg: last(st.name) }))
       : []
-  const activities = line === 'strength' ? [] : from.classes.filter((c) => c.line === line).slice(0, 1).map((c) => ({ name: c.name, minutes: c.minutes, line }))
+  const activities = line === 'strength' ? [] : from.classes.filter((c) => c.line === line && c.minutes > 0).slice(0, 1).map((c) => ({ name: c.name, minutes: c.minutes, line }))
   return {
     id: `suggestion-${dayKey(forDay)}-${now.getTime()}`,
     forDay: dayKey(forDay),

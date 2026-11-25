@@ -59,7 +59,7 @@ interface ClassItem {
 /** What the model made of the whole line. */
 type ModelState =
   | { state: 'pending' }
-  | { state: 'done'; read: Read[]; served: Served; intent: Intent | null; untimed: string[] }
+  | { state: 'done'; read: Read[]; served: Served; intent: Intent | null }
   | { state: 'failed'; why: CloudProblem }
 
 /** The model's answer and the text it was given, so an answer for words since changed is not shown. */
@@ -182,7 +182,7 @@ export function Log({
       setLineRead({ input, answer: { state: 'pending' } })
       const settle = (a: ModelState) => setLineRead((l) => (l?.input === input ? { input, answer: a } : l))
       readWithModel(said, said, learned, undefined, lastWeight)
-        .then((r) => settle({ state: 'done', read: r.read ?? [], served: r.served, intent: r.intent, untimed: r.untimed }))
+        .then((r) => settle({ state: 'done', read: r.read ?? [], served: r.served, intent: r.intent }))
         .catch((e) => settle({ state: 'failed', why: cloudProblemOf(e) }))
     }, finished ? 0 : MODEL_PAUSE_MS)
     return () => clearTimeout(t)
@@ -224,8 +224,6 @@ export function Log({
                 ? 'Can not be read right now. Add it by hand below.'
                 : 'Read when there is a signal, or add it by hand below.'
               : null
-  // Something named with no time to count ("a 5k run"): asked about rather than dropped.
-  const untimedNames = answer?.state === 'done' ? answer.untimed : []
   const servedBy = read.find((x) => x.served)?.served
   // What was said about the body: split off the line, shown apart, and kept on this device only.
   const notes = parts.map((p) => p.note).filter(Boolean)
@@ -672,15 +670,7 @@ export function Log({
             </div>
           </div>
         )}
-        {untimedNames.length > 0 && (
-          <div className="row stn dashed" key="untimed">
-            <Rail kind="open" />
-            <div className="stnbody reading" role="status">
-              <p className="why">{untimedNames.join(' and ')}: how long? Say the time ("5k run in 30 min") or add it by hand below.</p>
-            </div>
-          </div>
-        )}
-        {emptyWhy && !untimedNames.length && (
+        {emptyWhy && (
           <div className="row stn dashed" key="why">
             <Rail kind="open" />
             <div className="stnbody reading" role="status">
@@ -956,7 +946,7 @@ function StationRow({
                   />
                 )}
               </>
-            ) : (
+            ) : s.sets === 0 || (s.reps === null && s.seconds === null) ? null : (
               <span className="unit">{s.seconds !== null ? 'sets × hold' : 'sets × reps'}</span>
             )}
             <button className="change" onClick={() => onEdit('name')}>
@@ -1020,11 +1010,15 @@ function ClassRow({
                 {c.name}
               </button>
             </h2>
-            <button className="tap" onClick={onEdit} aria-label={`${c.minutes} minutes, change the time`}>
-              <span className="kg">
-                {c.minutes}
-                <span>min</span>
-              </span>
+            <button className="tap" onClick={onEdit} aria-label={c.minutes === 0 ? 'Time not known, add the time' : `${c.minutes} minutes, change the time`}>
+              {c.minutes === 0 ? (
+                <span className="unit">Time not known</span>
+              ) : (
+                <span className="kg">
+                  {c.minutes}
+                  <span>min</span>
+                </span>
+              )}
             </button>
           </div>
           <div className="r2">

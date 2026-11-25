@@ -12,8 +12,12 @@ export const fmtDate = (d: Date) =>
 export const fmtKg = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1))
 
 /** "4 × 8" for reps, "3 × 45s" for a timed hold. */
+/** "4 × 8", "3 × 45s"; "3 sets" when only the sets were said; "Amount not known" when nothing was (sets 0). */
 export const fmtWork = (s: { sets: number; reps: number | null; seconds: number | null }) =>
-  s.seconds !== null ? `${s.sets} × ${s.seconds}s` : `${s.sets} × ${s.reps ?? 0}`
+  s.sets === 0 ? 'Amount not known' : s.seconds !== null ? `${s.sets} × ${s.seconds}s` : s.reps === null ? `${s.sets} ${s.sets === 1 ? 'set' : 'sets'}` : `${s.sets} × ${s.reps}`
 
 /** "50 min", "1 h 30". */
 export const fmtMinutes = (m: number) => (m < 90 || m % 60 ? `${m} min` : `${m / 60} h`)
+
+/** One activity's time: "Time not known" when none was said (0), else as fmtMinutes. Totals use fmtMinutes. */
+export const fmtClassTime = (m: number) => (m === 0 ? 'Time not known' : fmtMinutes(m))
