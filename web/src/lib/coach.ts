@@ -116,6 +116,16 @@ export function toCoachReply(json: unknown, current: Plan | null, now: Date, id:
   return { text: r.reply.trim(), proposal: plan && changes.length ? { plan, changes } : null }
 }
 
+/**
+ * An answer added to the conversation as it is when the answer arrives, not as it was when the question went: a card
+ * applied meanwhile stays applied. If the conversation was started over meanwhile, the answer is dropped.
+ */
+export function addReply(now: CoachTurn[], asked: CoachTurn[], reply: CoachTurn): CoachTurn[] {
+  const q = asked.length - 1
+  const same = now.length === asked.length && q >= 0 && now[q].role === 'user' && now[q].text === asked[q].text
+  return same ? [...now, reply] : now
+}
+
 /** The four weeks the coach is told about: counts only, as the planner gets them. */
 function weeks(d: Digest): string[] {
   const ago = (n: number | null) => (n === null ? 'never' : `${n} days ago`)

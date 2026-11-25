@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BodyNote, Plan, Session } from './model'
-import { coachContext, limitsFrom, planDiff, toCoachReply } from './coach'
+import { addReply, coachContext, limitsFrom, planDiff, toCoachReply, type CoachTurn } from './coach'
 import { activeNiggles } from './bodyNotes'
 import { digest } from './tomorrow'
 import { readLine, sessionLine } from './parse'
@@ -66,5 +66,25 @@ describe('what the coach is told', () => {
     expect(c).toContain('Wednesday 25 November')
     expect(c).toMatch(/never diagnose/i)
     expect(c).toMatch(/no sets or load to lifts that work that part of the body/)
+  })
+})
+
+describe('an answer that arrives later', () => {
+  const asked: CoachTurn[] = [
+    { role: 'user', text: 'Harder legs' },
+    { role: 'coach', text: 'Here you go', proposal: { plan: {} as Plan, changes: ['x'] } },
+    { role: 'user', text: 'And my core?' },
+  ]
+  const reply: CoachTurn = { role: 'coach', text: 'Add a plank' }
+
+  it('joins the conversation as it is now, keeping a card applied while it was thinking', () => {
+    const now = asked.map((t, i) => (i === 1 ? { ...t, applied: true } : t))
+    expect(addReply(now, asked, reply)).toEqual([...now, reply])
+  })
+
+  it('is dropped when the conversation was started over meanwhile', () => {
+    expect(addReply([], asked, reply)).toEqual([])
+    const fresh: CoachTurn[] = [{ role: 'user', text: 'Should I rest today?' }]
+    expect(addReply(fresh, asked, reply)).toEqual(fresh)
   })
 })

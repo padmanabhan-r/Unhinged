@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { askCoach } from '../lib/ai'
 import { activeNiggles } from '../lib/bodyNotes'
-import { coachContext, limitsFrom, toCoachReply, type CoachTurn, type Limit } from '../lib/coach'
+import { addReply, coachContext, limitsFrom, toCoachReply, type CoachTurn, type Limit } from '../lib/coach'
 import { firebaseConfigured } from '../lib/firebase'
 import type { BodyNote, Plan, Session } from '../lib/model'
 import { cloudProblemOf } from '../lib/readerStatus'
@@ -87,7 +87,12 @@ export function Coach({
       const history = asked.map((t) => ({ ...t, text: t.proposal ? `${t.text}\n(Proposed: ${t.proposal.changes.join('; ')}${t.applied ? '; applied' : ''})` : t.text }))
       const { json } = await askCoach(history, context)
       const reply = toCoachReply(json, plan, new Date(), crypto.randomUUID())
-      setTurns([...asked, reply ? { role: 'coach', text: reply.text, proposal: reply.proposal } : { role: 'coach', text: 'That did not come back in a usable shape. Ask again in a moment.' }])
+      const turn: CoachTurn = reply ? { role: 'coach', text: reply.text, proposal: reply.proposal } : { role: 'coach', text: 'That did not come back in a usable shape. Ask again in a moment.' }
+      // Joined to the conversation as kept now (a card may have been applied, or the conversation started over), and
+      // kept straight away, so an answer that lands after Done is there next time.
+      const next = addReply(load<CoachTurn[]>(TURNS_KEY, []), asked, turn)
+      keep(TURNS_KEY, next)
+      setTurns(next)
     } catch (e) {
       const p = cloudProblemOf(e)
       setProblem(
