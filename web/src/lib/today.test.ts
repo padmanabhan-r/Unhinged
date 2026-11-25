@@ -30,6 +30,10 @@ describe('todayView', () => {
     expect(todayView([suggestion('a', '2026-11-19')], [session(18)], NOW)).toEqual({ kind: 'empty', hasHistory: true })
     expect(todayView([], [], NOW)).toEqual({ kind: 'empty', hasHistory: false })
   })
+  it('does not take a rest day logged today for a workout done', () => {
+    const rest = { ...session(20), id: 'r', rest: true, stations: [], classes: [] }
+    expect(todayView([suggestion('a', '2026-11-20')], [rest], NOW)).toMatchObject({ kind: 'plan', when: 'today', suggestion: { id: 'a' } })
+  })
 })
 
 describe('toStation', () => {

@@ -28,6 +28,7 @@ import {
 } from '../lib/sheet'
 import { fromSheet, toClass, toStation, type Draft } from '../lib/today'
 import { dayKey, lastWeightFrom } from '../lib/week'
+import { phraseFor, splitDays } from '../lib/days'
 import { Dials } from './Dials'
 
 type Field = 'name' | 'sets' | 'work' | 'kg'
@@ -113,6 +114,19 @@ export function Log({
   onNote?: (words: string, sessionId?: string) => void
 }) {
   const [words, setWords] = useState(startWords ?? '')
+  // A line can name earlier days and rest days ("rested Monday, Saturday bench 4x8 @60, Sunday 5k"): it is split
+  // into days, and the sheet holds one day at a time, the oldest first. Not while changing a session or a plan.
+  const dayed = !revise && !plan && !draft
+  const split = useMemo(() => (dayed ? splitDays(words, new Date()) : null), [words, dayed])
+  const multi = !!split?.named
+  const active = multi ? (split?.parts[0] ?? null) : null
+  const readText = multi ? (active?.text ?? '') : words
+  // A day picked by hand, for a line that names none.
+  const [dayPick, setDayPick] = useState<string | null>(null)
+  const forDay = active?.day ?? (dayed ? dayPick : null)
+  // What the last save kept beyond the session: rest days, and a day that was saved before the next one.
+  const [restNote, setRestNote] = useState<string | null>(null)
+  const [lastDay, setLastDay] = useState<string | null>(null)
   const showWhere = useShowWhere()
   const [edits, setEdits] = useState<Record<string, Edit>>({})
   const [classEdits, setClassEdits] = useState<Record<string, ClassEdit>>({})
@@ -136,7 +150,7 @@ export function Log({
   const nextId = useRef(0)
 
   const lastWeight = useMemo(() => lastWeightFrom(sessions), [sessions])
-  const parts = useMemo(() => readParts(words, lastWeight, learned), [words, lastWeight, learned])
+  const parts = useMemo(() => readParts(readText, lastWeight, learned), [readText, lastWeight, learned])
   const [lineRead, setLineRead] = useState<LineRead | null>(null)
   // True once the words are finished: Enter, leaving the field, or the mic's words written in. Typing clears it.
   const [finished, setFinished] = useState(Boolean(startWords))
@@ -144,7 +158,7 @@ export function Log({
   // With no way to read a messy line right now (offline with no device model, or the cloud refused), it waits.
   const modelCanRead = !['offline-rules', 'quota-rules', 'blocked', 'rules'].includes(status.state)
   // What is sent to the model for the words as they stand: never a body note.
-  const input = useMemo(() => modelInput(words.trim()), [words])
+  const input = useMemo(() => modelInput(readText.trim()), [readText])
   const answer = lineRead?.input === input ? lineRead.answer : undefined
 
   // The whole line goes to the model once it is finished, in whatever words it was typed or said: on the device
@@ -155,7 +169,7 @@ export function Log({
     if (!firebaseConfigured || !modelCanRead || !input) return
     if (answer && answer.state !== 'failed') return
     const t = setTimeout(() => {
-      const said = words.trim()
+      const said = readText.trim()
       setLineRead({ input, answer: { state: 'pending' } })
       const settle = (a: ModelState) => setLineRead((l) => (l?.input === input ? { input, answer: a } : l))
       readWithModel(said, said, learned, undefined, lastWeight)
@@ -363,11 +377,21 @@ export function Log({
   const clear = () => {
     setSpoken(false)
     setWords('')
+    setDayPick(null)
     setEdits({})
     setClassEdits({})
     setAdded([])
     setEditing(null)
     field.current?.focus()
+  }
+
+  /** Keeps a rest record for each day not already kept as rest; returns the days. */
+  const saveRests = (days: string[]) => {
+    const kept = new Set(sessions.filter((x) => x.rest).map((x) => dayKey(new Date(x.at))))
+    for (const d of days.filter((day) => !kept.has(day))) {
+      onSave({ id: crypto.randomUUID(), at: atOn(d, 12), words: 'Rest day', line: 'mobility', stations: [], classes: [], readBy: 'manual', rest: true })
+    }
+    return days
   }
 
   const save = () => {
@@ -388,15 +412,24 @@ export function Log({
       clear()
       return
     }
+    // A line that names rest days with nothing to log keeps the rest days.
+    if (multi && split && !count && split.rests.length) {
+      setRestNote(restSummary(saveRests(split.rests), split.empty))
+      setSaved(null)
+      setSavedNote(false)
+      setLastDay(null)
+      clear()
+      return
+    }
     if (!line || !count) return
     // The session keeps the words about the workout. What was said about the body is kept apart, in the
     // private store, so nothing about the body is in a record that could ever be synced.
-    const said = notes.length ? parts.map((p) => p.workout).filter(Boolean).join(', ') : words.trim()
+    const said = notes.length ? parts.map((p) => p.workout).filter(Boolean).join(', ') : readText.trim()
     const s: Session = revise
       ? { ...revise, words: [revise.words, said].filter(Boolean).join(', '), line, stations, classes }
       : {
           id: crypto.randomUUID(),
-          at: new Date().toISOString(),
+          at: forDay ? atOn(forDay) : new Date().toISOString(),
           words: said,
           line,
           stations,
@@ -407,7 +440,17 @@ export function Log({
     if (notes.length) onNote?.(notes.join(', '), s.id)
     setSaved(s)
     setSavedNote(notes.length > 0)
+    // The first save of a line that covers several days also keeps its rest days; the next day's words go back
+    // in the box, already read, and so on until every day is saved.
+    const later = multi && split ? split.parts.slice(1) : []
+    setRestNote(multi && split && split.rests.length ? restSummary(saveRests(split.rests), later.length ? [] : split.empty) : null)
+    setLastDay(multi && later.length ? s.at : null)
     clear()
+    if (later.length) {
+      const now = new Date()
+      setWords(later.map((p) => `${phraseFor(p.day, now)} ${p.text}`).join(', '))
+      setFinished(true)
+    }
   }
 
   return (
@@ -419,9 +462,16 @@ export function Log({
           <div className="row start">
             <Rail kind="origin" />
             <div className="hint">
+              {restNote && !saved && (
+                <p className="savedmsg" role="status">
+                  {restNote}
+                </p>
+              )}
               {saved ? (
                 <p className="savedmsg" role="status">
-                  Saved. {savedLine(saved)}.{savedNote ? ' Your note stays on this device.' : ''}
+                  Saved{dayKey(new Date(saved.at)) === dayKey(new Date()) ? '' : ` for ${longDay(dayKey(new Date(saved.at)))}`}. {savedLine(saved)}.
+                  {savedNote ? ' Your note stays on this device.' : ''}
+                  {restNote ? ` ${restNote}` : ''}
                 </p>
               ) : savedNote ? (
                 <p className="savedmsg" role="status">
@@ -715,10 +765,44 @@ export function Log({
             </p>
           )}
         </div>
-        <button className="save" disabled={draft ? !count : !count && !notes.length} onClick={save}>
+        {dayed && (multi || words.trim()) && (
+          <div className="dayline" role="status">
+            {multi && split ? (
+              <>
+                {lastDay && <span className="daydone">{longDay(dayKey(new Date(lastDay)))} saved. </span>}
+                <span className="daynow">{active ? longDay(active.day) : 'Rest days'}</span>
+                {split.parts.length > 1 && <span> · then {split.parts.slice(1).map((p) => shortDay(p.day)).join(', ')}</span>}
+                {split.rests.length > 0 && <span> · Rest: {split.rests.map(shortDay).join(', ')}</span>}
+                {split.empty.length > 0 && <span> · Nothing to log yet for {split.empty.map(shortDay).join(', ')}</span>}
+              </>
+            ) : (
+              <label className="daypick">
+                For
+                <select value={dayPick ?? dayKey(new Date())} onChange={(e) => setDayPick(e.target.value === dayKey(new Date()) ? null : e.target.value)}>
+                  {lastWeek().map((d, i) => (
+                    <option key={d} value={d}>
+                      {i === 0 ? 'Today' : i === 1 ? 'Yesterday' : longDay(d)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+        )}
+        <button className="save" disabled={draft ? !count : !count && !notes.length && !(multi && split?.rests.length)} onClick={save}>
           <span className="roundel" aria-hidden="true" />
           <span>
-            {draft ? `Save as ${draftWord(draft).toLowerCase()} session` : revise ? 'Save changes' : !count && notes.length ? 'Save note' : 'Save session'}
+            {draft
+              ? `Save as ${draftWord(draft).toLowerCase()} session`
+              : revise
+                ? 'Save changes'
+                : !count && notes.length
+                  ? 'Save note'
+                  : multi && split && !count && split.rests.length
+                    ? `Save ${split.rests.length === 1 ? 'the rest day' : `${split.rests.length} rest days`}`
+                    : forDay && forDay !== dayKey(new Date())
+                      ? `Save ${weekdayOf(forDay)}`
+                      : 'Save session'}
             {open > 0 ? `, ${open} to check` : ''}
           </span>
           <ArrowIcon />
@@ -1285,3 +1369,32 @@ function ServedTag({ served }: { served: Served }) {
   return <span className={`servedtag ${served}`}>{served === 'on-device' ? 'Read on this device' : 'Read in the cloud'}</span>
 }
 
+/* ------------------------------------------------------------- days */
+
+/** The moment a session on `day` is kept at: now for today; for an earlier day, that day at this time of day. */
+function atOn(day: string, hour?: number): string {
+  const now = new Date()
+  const [y, m, d] = day.split('-').map(Number)
+  if (day === dayKey(now) && hour === undefined) return now.toISOString()
+  return new Date(y, m - 1, d, hour ?? now.getHours(), hour === undefined ? now.getMinutes() : 0).toISOString()
+}
+
+const asDate = (day: string) => {
+  const [y, m, d] = day.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+const longDay = (day: string) => asDate(day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })
+const shortDay = (day: string) => asDate(day).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })
+const weekdayOf = (day: string) => asDate(day).toLocaleDateString('en-GB', { weekday: 'long' })
+
+/** Today and the six days before it, as YYYY-MM-DD, newest first. */
+function lastWeek(): string[] {
+  const now = new Date()
+  return Array.from({ length: 7 }, (_, i) => dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - i)))
+}
+
+/** What was kept as rest, and what is still to say. */
+function restSummary(rests: string[], empty: string[]): string {
+  const kept = rests.length === 1 ? `${longDay(rests[0])} kept as a rest day.` : `Rest days kept: ${rests.map(shortDay).join(', ')}.`
+  return empty.length ? `${kept} Now say what you did on ${empty.map(longDay).join(' and ')}.` : kept
+}

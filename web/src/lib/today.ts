@@ -20,7 +20,7 @@ function latestFor(suggestions: Suggestion[], day: string): Suggestion | undefin
  */
 export function todayView(suggestions: Suggestion[], sessions: Session[], now: Date): TodayView {
   const today = dayKey(now)
-  const loggedToday = sessions.filter((s) => dayKey(new Date(s.at)) === today)
+  const loggedToday = sessions.filter((s) => !s.rest && dayKey(new Date(s.at)) === today)
   const forToday = latestFor(suggestions, today)
   const forTomorrow = latestFor(suggestions, dayKey(tomorrowOf(now)))
 

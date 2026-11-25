@@ -34,7 +34,7 @@ export interface ClassBlock {
 
 export interface Session {
   id: string
-  /** ISO timestamp of when it was saved. */
+  /** ISO timestamp of the day it was done: when it was saved, or that day when an earlier day was named. */
   at: string
   /** The user's words about the workout, as typed. Anything said about the body is kept apart, in a BodyNote. */
   words: string
@@ -44,6 +44,8 @@ export interface Session {
   readBy: ReadBy
   /** True for the labelled sample data offered on first launch. */
   sample?: boolean
+  /** A rest day the person logged: no lifts and no activities, kept so History shows it and it is not taken for a gap. */
+  rest?: boolean
   /** When it was last changed, on whichever device: settles a change made on two devices. */
   changedAt?: string
 }

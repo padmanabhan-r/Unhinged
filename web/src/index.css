@@ -3001,6 +3001,56 @@ button {
   line-height: 24px;
 }
 
+/* Which day the sheet is for: the day said, what comes after it, rest days; or a picker for an earlier day. */
+/* A rest day in History: one muted line. */
+.history article.restday {
+  opacity: 0.8;
+}
+
+.history article.restday header h3 {
+  color: var(--porcelain-2);
+}
+
+.dayline {
+  margin: 0 0 8px;
+  font-family: var(--cond);
+  font-size: 0.8125rem;
+  letter-spacing: 0.04em;
+  line-height: 18px;
+  color: var(--porcelain-2);
+}
+
+.dayline .daynow {
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--porcelain);
+}
+
+.dayline .daydone {
+  color: var(--mobility);
+}
+
+.daypick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.daypick select {
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--rule-lift);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--porcelain);
+  font: inherit;
+  text-transform: none;
+  letter-spacing: 0.02em;
+}
+
 .plandays {
   display: grid;
 }

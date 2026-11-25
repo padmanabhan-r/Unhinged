@@ -69,7 +69,29 @@ export function History({
         {groups.map((g) => (
           <section key={g.day}>
             <h2 className="day">{dayLabel(new Date(g.sessions[0].at), now)}</h2>
-            {g.sessions.map((s) => (
+            {g.sessions.map((s) =>
+              s.rest ? (
+                <article key={s.id} className="restday" aria-label="Rest day">
+                  <header>
+                    <h3>
+                      <span style={{ ['--line' as string]: 'var(--porcelain-3)' }}>
+                        <i /> Rest day
+                      </span>
+                    </h3>
+                  </header>
+                  <footer>
+                    <button
+                      className="change"
+                      onClick={() => {
+                        onDelete(s)
+                        setDeleted(s)
+                      }}
+                    >
+                      Delete
+                    </button>
+                  </footer>
+                </article>
+              ) : (
               <article key={s.id}>
                 <header>
                   <h3>
@@ -125,7 +147,8 @@ export function History({
                   </button>
                 </footer>
               </article>
-            ))}
+              ),
+            )}
           </section>
         ))}
       </Root>
