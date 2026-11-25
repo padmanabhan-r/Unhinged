@@ -7,7 +7,19 @@ import type { ClassBlock, OffRail, Session, Station } from './model'
 
 const lower = (s: string) => s.toLowerCase()
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
-const plural = (s: string) => (/s$/i.test(s) ? s : `${s}s`)
+/** The usual English plural of a word; a word already ending in a single s is taken as plural already ("beers"). */
+const pluralWord = (w: string) =>
+  /ss$/i.test(w) || /(?:sh|ch|x|z)$/i.test(w) ? `${w}es` : /[^aeiou]y$/i.test(w) ? `${w.slice(0, -1)}ies` : /s$/i.test(w) ? w : `${w}s`
+/** A name made plural: "glass of wine" becomes "glasses of wine". */
+const plural = (s: string) => {
+  const m = /^(\S+)( of .+)$/i.exec(s)
+  return m ? pluralWord(m[1]) + m[2] : pluralWord(s)
+}
+/** An activity said as the doing of it: "20 minutes of running", not "of run". */
+const DOING: Record<string, string> = {
+  run: 'running', swim: 'swimming', walk: 'walking', ride: 'riding', row: 'rowing', hike: 'hiking', jog: 'jogging',
+  cycle: 'cycling', spin: 'spinning', climb: 'climbing', skate: 'skating', ski: 'skiing', dance: 'dancing', box: 'boxing', stretch: 'stretching',
+}
 const one = (n: number) => String(Math.round(n * 10) / 10)
 
 /** Words that mean the day was not a joke: illness, injury, grief, medicine, diets, the body's weight. */
@@ -45,7 +57,7 @@ function trainedWords(stations: Station[], classes: ClassBlock[]): string | null
   const parts = [
     reps ? `${reps} reps` : '',
     secs ? `${secs} seconds of holding still` : '',
-    mins ? (classes.length === 1 ? `${mins} minutes of ${lower(classes[0].name)}` : `${mins} minutes moving`) : '',
+    mins ? (classes.length === 1 ? `${mins} minutes of ${DOING[lower(classes[0].name)] ?? lower(classes[0].name)}` : `${mins} minutes moving`) : '',
   ].filter(Boolean)
   return parts.length ? list(parts) : null
 }
@@ -117,4 +129,14 @@ export function firstQuip(stations: Station[], classes: ClassBlock[], rails: Off
 export function lateQuip(current: Session | undefined, codeLine: string, text: string): Session | null {
   if (!current || current.quip !== codeLine) return null
   return { ...current, quip: text }
+}
+
+/**
+ * The line of a session that was changed: the line it had while the same things are off the rails and the day is not
+ * touchy; otherwise the line written in code afresh, or none.
+ */
+export function revisedQuip(was: Session, stations: Station[], classes: ClassBlock[], rails: OffRail[], words: string, bodyNote: boolean): string | null {
+  const same = JSON.stringify(was.offRails ?? []) === JSON.stringify(rails)
+  if (same && was.quip && !bodyNote && !touchy(words)) return was.quip
+  return firstQuip(stations, classes, rails, words, was.id, bodyNote)
 }

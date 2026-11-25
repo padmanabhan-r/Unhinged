@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ClassBlock, OffRail, Session, Station } from './model'
-import { fallbackQuip, firstQuip, lateQuip, quipFacts, quipPrompt, tidyQuip, touchy } from './quip'
+import { fallbackQuip, firstQuip, lateQuip, quipFacts, quipPrompt, revisedQuip, tidyQuip, touchy } from './quip'
 
 const pushups: Station = { source: '10 push-ups', name: 'Push-ups', group: 'push', sets: 1, reps: 10, seconds: null, kg: null, guess: [] }
 const ride: ClassBlock = { source: 'bike 20 min', name: 'Cycling', minutes: 20, line: 'cardio' }
@@ -106,5 +106,36 @@ describe('more days that are not a joke', () => {
   it('covers illness, hospitals, loss and medicine in everyday words', () => {
     for (const line of ['had the flu, 2 teas', 'visited mum in the ICU, 2 coffees', 'physiotherapy then 2 beers', 'migraine all day, pizza', 'took 2 ibuprofen', 'grandad passed away, 3 whiskies', 'covid, netflix', 'fever, 2 soups', 'headache, chips', 'A&E at midnight', 'paracetamol and tea', 'antibiotics, wine'])
       expect(touchy(line)).toBe(true)
+  })
+})
+
+describe('the line written in code reads naturally', () => {
+  const run: ClassBlock = { source: 'run 20 min', name: 'Run', minutes: 20, line: 'cardio' }
+  const seeds = ['a', 'b', 'c', 'd', 'e', 'f']
+
+  it('says a run as running', () => {
+    for (const seed of seeds) expect(fallbackQuip([], [run], [beers], seed)).toMatch(/20 minutes of running/)
+  })
+
+  it('makes plurals the usual way', () => {
+    const say = (r: OffRail) => seeds.map((seed) => fallbackQuip([], [], [r], seed)).join(' ')
+    expect(say({ name: 'Glass', count: 5 })).toMatch(/5 glasses/)
+    expect(say({ name: 'Whisky', count: 3 })).toMatch(/3 whiskies/)
+    expect(say({ name: 'Glass of wine', count: 2 })).toMatch(/2 glasses of wine/)
+    expect(say({ name: 'Beers', count: 3 })).toMatch(/3 beers/)
+    expect(say({ name: 'Sandwich', count: 2 })).toMatch(/2 sandwiches/)
+  })
+})
+
+describe('the line of a session that was changed', () => {
+  const was: Session = { id: 's1', at: '2026-11-25T04:00:00.000Z', words: '3 beers', line: 'mobility', stations: [], classes: [], readBy: 'cloud', offRails: [beers], quip: 'the old line' }
+
+  it('is kept when the same things are still off the rails', () => {
+    expect(revisedQuip(was, [], [], [beers], '3 beers, then 10 push-ups', false)).toBe('the old line')
+  })
+
+  it('is written again when the things changed, and dropped when the day turned touchy', () => {
+    expect(revisedQuip(was, [], [], [pizza], 'pizza', false)).toBe(firstQuip([], [], [pizza], 'pizza', 's1'))
+    expect(revisedQuip(was, [], [], [beers], '3 beers, then the hospital', false)).toBeNull()
   })
 })

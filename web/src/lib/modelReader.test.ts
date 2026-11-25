@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fromModel, modelInput, parseModelText, readingPrompt, type ModelItem } from './modelReader'
+import { fromModel, modelInput, parseModelText, readingPrompt, untimed, type ModelItem } from './modelReader'
 import { scrubForCloud, splitNote } from './notes'
 
 const lift = (name: string, sets: number | null, reps: number | null, weight: number | null, unit: ModelItem['unit'] = weight === null ? null : 'kg', seconds: number | null = null): ModelItem => ({
@@ -119,6 +119,14 @@ describe('things that are not training', () => {
     expect(fromModel({ intent: 'log', items: [other('push-ups', 10)] }, 'x')).toEqual([
       { kind: 'lift', station: expect.objectContaining({ name: 'Push-ups', sets: 1, reps: 10 }) },
     ])
+  })
+
+  it('takes a thing and its plural as the same thing', () => {
+    expect(fromModel({ intent: 'log', items: [other('beer', 1), other('Beers', 2)] }, 'x')).toEqual([{ kind: 'other', item: { name: 'Beer', count: 2 } }])
+  })
+
+  it('asks how long an activity took when the model filed it as something else', () => {
+    expect(untimed({ intent: 'log', items: [other('run', 1)] })).toEqual(['run'])
   })
 
   it('counts each mention when none has a number', () => {

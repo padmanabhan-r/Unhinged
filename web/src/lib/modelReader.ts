@@ -18,7 +18,9 @@ export type Intent = 'log' | 'note' | 'question' | 'unclear'
 export function untimed(json: unknown): string[] {
   const items = (json as { items?: unknown })?.items
   if (!Array.isArray(items)) return []
-  return (items as ModelItem[]).filter((i) => i?.kind === 'activity' && typeof i.name === 'string' && i.name.trim() && !(Number(i.minutes) > 0)).map((i) => i.name.trim())
+  // An activity the model filed as something else ("run", count 1) is asked about too.
+  const activity = (i: ModelItem) => i?.kind === 'activity' || (i?.kind === 'other' && typeof i.name === 'string' && !isLiftName(i.name) && findClass(i.name).known)
+  return (items as ModelItem[]).filter((i) => activity(i) && typeof i.name === 'string' && i.name.trim() && !(Number(i.minutes) > 0)).map((i) => i.name.trim())
 }
 
 /** The model's judgement of what the line is for, or null when it did not say. */
@@ -119,6 +121,12 @@ function toOffRail(item: ModelItem): OffRail {
   return { name: name.charAt(0).toUpperCase() + name.slice(1), count: Number.isInteger(n) && n >= 1 && n <= 100 ? n : null }
 }
 
+/** A thing and its plural are the same thing: "Beer" and "Beers" share a key ("glass" keeps its double s). */
+const railKey = (name: string) => {
+  const k = name.toLowerCase()
+  return /ss$/.test(k) ? k : k.replace(/s$/, '')
+}
+
 const sameSet = (a: Station, b: Station) =>
   a.name === b.name && a.reps === b.reps && a.seconds === b.seconds && a.kg === b.kg
 
@@ -141,7 +149,7 @@ export function fromModel(json: unknown, source: string, learned: Learned = {}, 
     else if (raw.kind === 'other' && findClass(raw.name, learned).known) raw = { ...raw, kind: 'activity' }
     if (raw.kind === 'other') {
       const item = toOffRail(raw)
-      const key = item.name.toLowerCase()
+      const key = railKey(item.name)
       const seen = counts.get(key)
       if (seen) seen.push(item.count)
       else {
@@ -165,7 +173,7 @@ export function fromModel(json: unknown, source: string, learned: Learned = {}, 
   // largest is kept ("beer 3, beer 1, beer 1" is 3); otherwise each mention is one more ("beer, beer, beer" is 3).
   for (const r of out) {
     if (r.kind !== 'other') continue
-    const said = counts.get(r.item.name.toLowerCase()) ?? []
+    const said = counts.get(railKey(r.item.name)) ?? []
     if (said.length < 2) continue
     const each = said.map((c) => c ?? 1)
     r.item = { ...r.item, count: each.some((c) => c > 1) ? Math.max(...each) : each.reduce((a, b) => a + b, 0) }

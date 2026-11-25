@@ -7,7 +7,7 @@ import type { ClassBlock, OffRail, Report, Session, Station, Suggestion } from '
 import { modelInput, type Intent } from '../lib/modelReader'
 import { ReportButton } from './ReportButton'
 import { readWithModel, transcribe, warmReader, writeQuip, type Served } from '../lib/ai'
-import { firstQuip, quipFacts } from '../lib/quip'
+import { firstQuip, quipFacts, revisedQuip } from '../lib/quip'
 import { agreeToMic, MAX_SECONDS, micAgreed, Recorder, toBase64, wavFrom } from '../lib/voice'
 import { firebaseConfigured } from '../lib/firebase'
 import { newBests } from '../lib/depth'
@@ -269,7 +269,8 @@ export function Log({
   const firstOpen = questions.findIndex(Boolean)
   const count = stations.length + classes.length
   // Things that are not training ride apart, on a grey line of their own, and are never counted; each can be taken off.
-  const rails: Array<{ key: string; item: OffRail }> = plan || draft
+  // A session being planned ahead has none; one being started from a suggestion keeps what was said with it.
+  const rails: Array<{ key: string; item: OffRail }> = draft
     ? []
     : [
         ...(revise?.offRails ?? []).map((item, i) => ({ key: `saved-rail#${i}`, item })),
@@ -455,11 +456,14 @@ export function Log({
         }
     const { offRails: _rails, quip: _quip, ...rest } = base
     // The app's line about the day: the one written in code at once, a model's when it arrives (never for touchy days).
-    const first = revise ? (revise.quip ?? null) : firstQuip(stations, classes, railItems, readText, base.id, notes.length > 0)
+    const first = revise
+      ? revisedQuip(revise, stations, classes, railItems, readText, notes.length > 0)
+      : firstQuip(stations, classes, railItems, readText, base.id, notes.length > 0)
     const s: Session = { ...rest, ...(railItems.length ? { offRails: railItems } : {}), ...(railItems.length && first ? { quip: first } : {}) }
     onSave(s)
     setQuip(s.quip ? { id: s.id, text: s.quip, served: null } : null)
-    if (!revise && s.quip) {
+    // A model's line is asked for whenever the line is new: a new session, or a changed one whose things changed.
+    if (s.quip && s.quip !== revise?.quip) {
       const codeLine = s.quip
       void writeQuip(quipFacts(stations, classes, railItems)).then((r) => {
         if (!r) return
