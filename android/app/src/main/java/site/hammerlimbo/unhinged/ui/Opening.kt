@@ -40,8 +40,8 @@ object OpeningTimes {
     /** The last letter is in place. */
     val LETTERS = (Wordmark.letters.size - 1) * LETTER_GAP + LETTER
 
-    /** A moment with the whole name in, then it lifts away in [LIFT]. */
-    const val HOLD = 80L
+    /** The whole name held long enough to read, then it lifts away in [LIFT]. */
+    const val HOLD = 700L
     const val LIFT = 240L
     val LIFT_AT = LETTERS + HOLD
     val END = LIFT_AT + LIFT
