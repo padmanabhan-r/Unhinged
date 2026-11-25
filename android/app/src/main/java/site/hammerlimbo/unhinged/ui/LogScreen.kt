@@ -149,7 +149,7 @@ fun LogScreen(
         if (had is ModelState.Done || had == ModelState.Pending) return@LaunchedEffect
         if (!state.finished) delay(MODEL_PAUSE_MS)
         // For words that cover several days, only the day on the sheet is read.
-        val words = state.readText.trim()
+        val words = state.modelText.trim()
         state.line = LineRead(input, ModelState.Pending)
         // Not tied to this effect: the answer is kept even if the screen recomposes, and dropped if the words moved on.
         scope.launch {

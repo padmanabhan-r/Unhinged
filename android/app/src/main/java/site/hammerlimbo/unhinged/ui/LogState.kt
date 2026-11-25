@@ -142,8 +142,11 @@ class LogState(
     /** The day on the sheet, for words that name days; null when they name only rest days, or none. */
     val active: DayPart? get() = if (multi) split?.parts?.firstOrNull() else null
 
-    /** What is read: the oldest named day's words, or the words as they are when they name no day. */
+    /** What the rules read and the session keeps: the oldest named day's words without the day, or the words as they are. */
     val readText: String get() = if (multi) active?.text.orEmpty() else words
+
+    /** What the model reads: a line about one day exactly as typed, else the oldest named day's words. */
+    val modelText: String get() = site.hammerlimbo.unhinged.core.readingText(split, words)
 
     /** A day picked by hand for a line that names none, as YYYY-MM-DD; null for today. Reset after a save. */
     var dayPick by mutableStateOf<String?>(null)
@@ -225,7 +228,7 @@ class LogState(
     var line by mutableStateOf<LineRead?>(null)
 
     /** What is sent to the model for the words as they stand: never a body note. */
-    val input: String get() = site.hammerlimbo.unhinged.core.modelInput(readText.trim())
+    val input: String get() = site.hammerlimbo.unhinged.core.modelInput(modelText.trim())
 
     /** The model's answer for the words as they stand, or null while there is none. */
     val current: ModelState? get() = line?.takeIf { it.input == input }?.state

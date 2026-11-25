@@ -160,6 +160,12 @@ describe('things that are not training', () => {
     expect(readingPrompt('3 beers')).toMatch(/kind "other"/)
   })
 
+  it('tells sets from a weight, so "20x1 pullups" is not 20 kg', () => {
+    const p = readingPrompt('20x1 pullups')
+    expect(p).toMatch(/"4x8" is 4 sets of 8/)
+    expect(p).toMatch(/bodyweight lift/)
+  })
+
   it('asks for one item per separate thing, and never an added one', () => {
     const p = readingPrompt('4 beers and a pizza')
     expect(p).toMatch(/one item for each separate thing/)

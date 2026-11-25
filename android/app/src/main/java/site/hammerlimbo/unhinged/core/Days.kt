@@ -167,3 +167,15 @@ fun splitDays(text: String, today: LocalDate): DaySplit {
         empty = empty.sorted(),
     )
 }
+
+/**
+ * The words the readers get. A line about one day only is read exactly as typed: rewriting it (the day dropped, its
+ * full stops made commas) left the model listing each lift twice and running out of room. A line that covers several
+ * days, or names rest days, is read one day at a time: the first day's words. The same as readingText in
+ * web/src/lib/days.ts.
+ */
+fun readingText(split: DaySplit?, words: String): String {
+    if (split == null || !split.named) return words
+    val oneDay = split.parts.size == 1 && split.rests.isEmpty() && split.empty.isEmpty()
+    return if (oneDay) words else split.parts.firstOrNull()?.text.orEmpty()
+}

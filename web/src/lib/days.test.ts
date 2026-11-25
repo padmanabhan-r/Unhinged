@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { phraseFor, resolveDay, splitDays } from './days'
+import { dayText, phraseFor, readingText, resolveDay, splitDays } from './days'
 
 // Wednesday 25 November 2026, morning.
 const NOW = new Date(2026, 10, 25, 9)
@@ -75,5 +75,26 @@ describe('a day put back into words', () => {
     expect(phraseFor('2026-11-24', NOW)).toBe('yesterday')
     expect(phraseFor('2026-11-21', NOW)).toBe('Saturday')
     expect(phraseFor('2026-11-18', NOW)).toBe('last Wednesday')
+  })
+})
+
+describe('the words that are read', () => {
+  it('are the line as typed when it is about one day only', () => {
+    const line = 'today was a pull up, kettlebells deadlift and kb shoulder press session. then glute bridges, bird dog, planks. 20x1 pullups, 20kg kbs , 8x4 and 12kg kb alternating shoulder press 4 x 8'
+    expect(readingText(splitDays(line, NOW), line)).toBe(line)
+    expect(readingText(splitDays('yesterday bench 4x8 @60', NOW), 'yesterday bench 4x8 @60')).toBe('yesterday bench 4x8 @60')
+    expect(readingText(null, 'bench 4x8 @60')).toBe('bench 4x8 @60')
+  })
+
+  it('are the first day’s words when the line covers several days or rest days', () => {
+    const line = 'rested Monday and Tuesday, Saturday bench 4x8 @60, Sunday 5k run in 28 min'
+    expect(readingText(splitDays(line, NOW), line)).toBe('bench 4x8 @60')
+  })
+})
+
+describe('the words the rules read at once', () => {
+  it('leave out the day, so "Sunday" is not taken for part of an activity', () => {
+    expect(dayText(splitDays('Sunday 5k run in 28 min', NOW), 'Sunday 5k run in 28 min')).toBe('5k run in 28 min')
+    expect(dayText(null, 'bench 4x8 @60')).toBe('bench 4x8 @60')
   })
 })

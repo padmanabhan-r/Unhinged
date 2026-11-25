@@ -84,4 +84,20 @@ class DaysTest {
         assertEquals(listOf("2026-11-24"), s.rests)
         assertEquals(listOf(DayPart("2026-11-25", "bench 4x8 @60")), s.parts)
     }
+
+    @Test
+    fun aLineAboutOneDayIsReadAsTyped() {
+        val today = LocalDate.of(2026, 11, 25)
+        val line = "today was a pull up, kettlebells deadlift and kb shoulder press session. then glute bridges, bird dog, planks. 20x1 pullups, 20kg kbs , 8x4 and 12kg kb alternating shoulder press 4 x 8"
+        assertEquals(line, readingText(splitDays(line, today), line))
+        assertEquals("yesterday bench 4x8 @60", readingText(splitDays("yesterday bench 4x8 @60", today), "yesterday bench 4x8 @60"))
+        assertEquals("bench 4x8 @60", readingText(null, "bench 4x8 @60"))
+    }
+
+    @Test
+    fun aLineAboutSeveralDaysIsReadADayAtATime() {
+        val today = LocalDate.of(2026, 11, 25)
+        val line = "rested Monday and Tuesday, Saturday bench 4x8 @60, Sunday 5k run in 28 min"
+        assertEquals("bench 4x8 @60", readingText(splitDays(line, today), line))
+    }
 }

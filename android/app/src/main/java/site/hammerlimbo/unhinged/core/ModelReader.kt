@@ -43,7 +43,8 @@ const val READING_RULES = "Say what the entry is for in \"intent\": \"log\" when
     "A session given only by muscle or type and time (\"chest day for an hour\", \"legs 45 min\") is one activity with its minutes. " +
     "For an activity give its line: \"strength\", \"cardio\", \"sport\" or \"mobility\"; for a lift give line null. " +
     "Anything they did that is not exercise, such as a drink or food, is kind \"other\": one item for each separate thing written, its name in a word or two, and \"count\" when a number is said or can be counted (\"a beer, another, another one\" is 3), else null. Only what is written: never add an item. Exercise is never \"other\": push-ups, a run or a class is a lift or an activity. How they or their body feel is still not an item. " +
-    "Give \"count\" null for every lift and activity."
+    "Give \"count\" null for every lift and activity. " +
+    "\"4x8\" is 4 sets of 8 reps, in the order written. A number before the x is a weight only when it has a unit or is too large to be sets (\"60x8\" is 60 kg for 8 reps); for a bodyweight lift (pull-ups, chin-ups, push-ups, dips) it is never a weight: \"20x1 pullups\" is 20 sets of 1."
 
 /**
  * The prompt sent with a line: the instructions (the same words as the web app; they can be changed from

@@ -29,7 +29,7 @@ import {
 } from '../lib/sheet'
 import { fromSheet, toClass, toStation, type Draft } from '../lib/today'
 import { dayKey, lastWeightFrom } from '../lib/week'
-import { phraseFor, splitDays } from '../lib/days'
+import { dayText, phraseFor, readingText, splitDays } from '../lib/days'
 import { Dials } from './Dials'
 
 type Field = 'name' | 'sets' | 'work' | 'kg'
@@ -124,7 +124,9 @@ export function Log({
   const split = useMemo(() => (dayed ? splitDays(words, new Date()) : null), [words, dayed])
   const multi = !!split?.named
   const active = multi ? (split?.parts[0] ?? null) : null
-  const readText = multi ? (active?.text ?? '') : words
+  // The rules (and the saved session) take the day's words without the day; the model takes a one-day line as typed.
+  const readText = dayText(split, words)
+  const modelText = readingText(split, words)
   // A day picked by hand, for a line that names none.
   const [dayPick, setDayPick] = useState<string | null>(null)
   const forDay = active?.day ?? (dayed ? dayPick : null)
@@ -165,7 +167,7 @@ export function Log({
   // With no way to read a messy line right now (offline with no device model, or the cloud refused), it waits.
   const modelCanRead = !['offline-rules', 'quota-rules', 'blocked', 'rules'].includes(status.state)
   // What is sent to the model for the words as they stand: never a body note.
-  const input = useMemo(() => modelInput(readText.trim()), [readText])
+  const input = useMemo(() => modelInput(modelText.trim()), [modelText])
   const answer = lineRead?.input === input ? lineRead.answer : undefined
 
   // The whole line goes to the model once it is finished, in whatever words it was typed or said: on the device
@@ -176,7 +178,7 @@ export function Log({
     if (!firebaseConfigured || !modelCanRead || !input) return
     if (answer && answer.state !== 'failed') return
     const t = setTimeout(() => {
-      const said = readText.trim()
+      const said = modelText.trim()
       setLineRead({ input, answer: { state: 'pending' } })
       const settle = (a: ModelState) => setLineRead((l) => (l?.input === input ? { input, answer: a } : l))
       readWithModel(said, said, learned, undefined, lastWeight)

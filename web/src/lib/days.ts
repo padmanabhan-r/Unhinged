@@ -145,3 +145,19 @@ export function splitDays(text: string, now: Date): DaySplit {
     empty: [...empty].sort(byDay),
   }
 }
+
+/**
+ * The words the model gets. A line about one day only is read exactly as typed: rewriting it (the day dropped, its
+ * full stops made commas) left the model listing each lift twice and running out of room. A line that covers several
+ * days, or names rest days, is read one day at a time: the first day's words.
+ */
+export function readingText(split: DaySplit | null, words: string): string {
+  if (!split?.named) return words
+  const oneDay = split.parts.length === 1 && split.rests.length === 0 && split.empty.length === 0
+  return oneDay ? words : (split.parts[0]?.text ?? '')
+}
+
+/** The words the rules read at once and the session keeps: the first day's words, without the day itself. */
+export function dayText(split: DaySplit | null, words: string): string {
+  return split?.named ? (split.parts[0]?.text ?? '') : words
+}

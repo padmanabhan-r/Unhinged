@@ -187,4 +187,11 @@ class ModelReaderTest {
         assertFalse(p.contains("late night"))
         assertTrue(p.contains("Exercise is never \"other\""))
     }
+
+    @Test
+    fun theRulesTellSetsFromAWeight() {
+        val p = readingPrompt("20x1 pullups")
+        assertTrue(p.contains("\"4x8\" is 4 sets of 8"))
+        assertTrue(p.contains("bodyweight lift"))
+    }
 }
