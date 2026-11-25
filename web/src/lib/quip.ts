@@ -1,0 +1,91 @@
+import type { ClassBlock, OffRail, Station } from './model'
+
+// The app's one line about a day that went off the rails ("Three beers, ten push-ups. The beers are winning."). A
+// model writes it from facts made here in code, never from the words as typed; when no model can answer, a line
+// written here is used. It jokes about the ratio, never about the person or their body, and says nothing at all
+// about anything touchy. The same as android/.../core/Quip.kt.
+
+const lower = (s: string) => s.toLowerCase()
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+const plural = (s: string) => (/s$/i.test(s) ? s : `${s}s`)
+const one = (n: number) => String(Math.round(n * 10) / 10)
+
+/** Words that mean the day was not a joke: illness, injury, grief, diets, the body's weight. */
+const TOUCHY =
+  /\b(?:hospitals?|funerals?|sick|ill|illness|diet\w*|weight|weigh|pain\w*|injur\w*|medicine|medication|meds|therap\w*|rehab|doctors?|surgery|chemo|cancer|died|death|dead|grief|grieving|depress\w*|anxiety|calories?|pregnan\w*|miscarriage)\b/i
+
+/** Whether the line should not be written at all. */
+export const touchy = (text: string): boolean => TOUCHY.test(text)
+
+const railText = (r: OffRail) => (r.count !== null ? `${r.name} ×${r.count}` : r.name)
+
+function trainedText(stations: Station[], classes: ClassBlock[]): string {
+  const parts = [
+    ...stations.map((s) => (s.reps !== null ? `${s.name} ${s.sets * s.reps} reps` : `${s.name} ${s.sets * (s.seconds ?? 0)} s`)),
+    ...classes.map((c) => `${c.name} ${c.minutes} min`),
+  ]
+  return parts.length ? parts.join(', ') : 'nothing'
+}
+
+/** What the model is told: each thing, what was trained, and one ratio worked out here. */
+export function quipFacts(stations: Station[], classes: ClassBlock[], rails: OffRail[]): string {
+  const reps = stations.reduce((n, s) => n + (s.reps !== null ? s.sets * s.reps : 0), 0)
+  const counted = rails.filter((r) => r.count !== null)
+  const ratio = counted.length === 1 && reps > 0 ? ` That is ${one(reps / counted[0].count!)} reps per ${lower(counted[0].name)}.` : ''
+  return `Off the rails: ${rails.map(railText).join(', ')}. Trained: ${trainedText(stations, classes)}.${ratio}`
+}
+
+const railWords = (r: OffRail) => (r.count !== null && r.count > 1 ? `${r.count} ${plural(lower(r.name))}` : lower(r.name))
+const list = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs[0] ?? '')
+
+function trainedWords(stations: Station[], classes: ClassBlock[]): string | null {
+  const reps = stations.reduce((n, s) => n + (s.reps !== null ? s.sets * s.reps : 0), 0)
+  const secs = stations.reduce((n, s) => n + (s.reps === null ? s.sets * (s.seconds ?? 0) : 0), 0)
+  const mins = classes.reduce((n, c) => n + c.minutes, 0)
+  const parts = [
+    reps ? `${reps} reps` : '',
+    secs ? `${secs} seconds of holding still` : '',
+    mins ? (classes.length === 1 ? `${mins} minutes of ${lower(classes[0].name)}` : `${mins} minutes moving`) : '',
+  ].filter(Boolean)
+  return parts.length ? list(parts) : null
+}
+
+const seedOf = (seed: string) => [...seed].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7)
+
+/** A line written in code, for when no model can answer: the same line for the same session. */
+export function fallbackQuip(stations: Station[], classes: ClassBlock[], rails: OffRail[], seed: string): string {
+  const items = list(rails.map(railWords))
+  const first = rails[0]
+  const many = first && first.count !== null && first.count > 1
+  const thing = first ? (many ? plural(lower(first.name)) : lower(first.name)) : 'rest'
+  const trained = trainedWords(stations, classes)
+  const lines = trained
+    ? [
+        `${cap(items)}, ${trained}. The ${thing} ${many ? 'are' : 'is'} winning.`,
+        `${cap(trained)} and ${items}. Balance, of a kind.`,
+        `${cap(items)} against ${trained}. Bold strategy.`,
+      ]
+    : [`${cap(items)} logged. No training to report. The rails are officially off.`, `${cap(items)}. A rest day with extra steps.`]
+  return lines[seedOf(seed) % lines.length]
+}
+
+/** The model's line, tidied: no quotes or emoji, two sentences at most; null when too long, empty or touchy. */
+export function tidyQuip(text: string): string | null {
+  const t = text
+    .replace(/\p{Extended_Pictographic}/gu, '')
+    .replace(/^[\s"'“”‘’`*]+|[\s"'“”‘’`*]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  const kept = t.split(/(?<=[.!?])\s+/).slice(0, 2).join(' ').trim()
+  if (!kept || kept.length > 160 || touchy(kept)) return null
+  return kept
+}
+
+/** The prompt for the line: the rules, then the facts. */
+export function quipPrompt(facts: string): string {
+  return (
+    'You are Unhinged, a workout tracker with a dry sense of humour. In one or two short sentences (under 25 words), react to this day. ' +
+    'Be funny about the ratio of training to the rest, never about the person, their body or their weight. No health numbers, no advice, no emojis.\n' +
+    facts
+  )
+}

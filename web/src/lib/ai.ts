@@ -16,6 +16,7 @@ import { NOTE_SCHEMA, notePrompt } from './bodyNotes'
 import type { Plan, Session, Suggestion } from './model'
 import { IMPORT_SCHEMA, toPlan } from './planImport'
 import { summaryPrompt, tidySummary } from './progress'
+import { quipPrompt, tidyQuip } from './quip'
 import { DEFAULTS, readingTag, settings } from './settings'
 import { digest, PLAN_SCHEMA, planPrompt, toSuggestion, tomorrowOf } from './tomorrow'
 import { onceMoreIfBusy } from './retry'
@@ -484,6 +485,46 @@ export async function writeSummary(facts: string): Promise<{ text: string; serve
       if (kv) spendCloudCall(kv)
     }
     const text = tidySummary(result.response.text())
+    return text ? { text, served } : null
+  } catch (e) {
+    noteCloudResult(e)
+    return null
+  }
+}
+
+/**
+ * The app's one line about a day off the rails, from facts made in code (lib/quip.ts), never the words as typed: on
+ * the device when it can, in the cloud otherwise. Null when no model can answer or the line is not usable; the screen
+ * then keeps the line written in code.
+ */
+export async function writeQuip(facts: string): Promise<{ text: string; served: Served } | null> {
+  if (!firebaseApp()) return null
+  const kv = typeof localStorage === 'undefined' ? null : localStorage
+  let mode: InferenceMode = InferenceMode.PREFER_ON_DEVICE
+  // With today's cloud share spent, only a device with the model can still write it.
+  if (kv && cloudCallsLeft(kv, new Date(), settings().cloudCallsPerDay) === 0) {
+    if ((await deviceStatus()) !== 'available') return null
+    mode = InferenceMode.ONLY_ON_DEVICE
+  }
+  const m = modelFor(`quip|${mode}`, (model) => ({
+    mode,
+    inCloudParams: { model, generationConfig: { maxOutputTokens: 80 } },
+    onDeviceParams: { createOptions: EXPECT },
+  }))
+  if (!m) return null
+  let started = Date.now()
+  try {
+    const result = await inTurn(() => {
+      started = Date.now()
+      return m.generateContent(quipPrompt(facts))
+    })
+    const served: Served = result.response.inferenceSource === InferenceSource.ON_DEVICE ? 'on-device' : 'cloud'
+    recordModelCall('model_quip', served, started, Date.now() - started)
+    if (served === 'cloud') {
+      noteCloudResult(null)
+      if (kv) spendCloudCall(kv)
+    }
+    const text = tidyQuip(result.response.text())
     return text ? { text, served } : null
   } catch (e) {
     noteCloudResult(e)

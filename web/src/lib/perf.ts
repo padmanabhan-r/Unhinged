@@ -19,7 +19,7 @@ function performance(): FirebasePerformance | null {
 }
 
 /** Records one model call that started at `startMs` (epoch ms) and took `ms`. */
-export function recordModelCall(name: 'model_read' | 'model_plan' | 'model_note' | 'model_say' | 'model_import' | 'model_summary' | 'model_coach', served: 'on-device' | 'cloud' | 'cache', startMs: number, ms: number): void {
+export function recordModelCall(name: 'model_read' | 'model_plan' | 'model_note' | 'model_say' | 'model_import' | 'model_summary' | 'model_coach' | 'model_quip', served: 'on-device' | 'cloud' | 'cache', startMs: number, ms: number): void {
   const p = performance()
   if (!p) return
   try {
