@@ -932,6 +932,20 @@
           }
         ]
       }
+    },
+    {
+      "id": "class-11",
+      "category": "class",
+      "text": "Cardio for 5 minutes 37 seconds",
+      "expect": {
+        "lifts": [],
+        "classes": [
+          {
+            "name": "Cardio",
+            "minutes": 6
+          }
+        ]
+      }
     }
   ]
 }

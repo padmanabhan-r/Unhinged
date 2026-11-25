@@ -45,9 +45,21 @@ fun readingPrompt(text: String, instructions: String = DEFAULT_SETTINGS.readingI
     instructions,
     READING_RULES,
     "Lift names to use when they fit: ${LIFT_NAMES.joinToString(", ")}.",
-    "Answer with JSON only, in this shape: {\"intent\":\"log\",\"items\":[{\"kind\":\"lift\",\"name\":\"\",\"sets\":0,\"reps\":0,\"seconds\":null,\"weight\":0,\"unit\":\"kg\",\"minutes\":null,\"line\":null,\"count\":null}]}",
+    // The phone's model may write about 256 tokens. With every key on every item a line of six things ran past that
+    // and was cut off (25 Nov, S25), so each item carries only the keys of its kind, and none that is null.
+    "Answer with JSON only, in this shape: {\"intent\":\"log\",\"items\":[]}. Each item has only the keys of its kind, and a key whose value is null is left out: " +
+        "a lift {\"kind\":\"lift\",\"name\":\"\",\"sets\":0,\"reps\":0,\"seconds\":0,\"weight\":0,\"unit\":\"kg\"}, " +
+        "an activity {\"kind\":\"activity\",\"name\":\"\",\"minutes\":0,\"line\":\"cardio\"}, " +
+        "anything else {\"kind\":\"other\",\"name\":\"\",\"count\":0}.",
     "Entry: $text",
 ).joinToString("\n")
+
+/**
+ * Whether to ask the cloud after the phone answered: only when the phone's answer did not parse, which is how an
+ * answer cut off at the phone's output limit arrives, and only when the cloud may be asked today.
+ */
+fun askCloudAfter(onDevice: Boolean, json: JsonElement?, mode: Mode, cloudCallsLeft: Int): Boolean =
+    onDevice && json == null && mode != Mode.ONLY_ON_DEVICE && cloudCallsLeft > 0
 
 /** What is sent to the model for one part: never a body note, since the model may be in the cloud. */
 fun modelInput(workout: String): String = scrubForCloud(workout)

@@ -19,6 +19,9 @@ private val WEIGHT = Regex(
 private val BARE = Regex("(?:^|\\s)(\\d{1,3}(?:\\.\\d+)?)(?:\\s|$)")
 private const val LB = 0.45359237
 private val DURATION = Regex("(\\d+(?:\\.\\d+)?)\\s*(hours?|hrs?|h|minutes?|mins?|m)\\b", I)
+
+/** Seconds said straight after the minutes: "5 minutes 37 seconds", "5m 37s". */
+private val AND_SECONDS = Regex("^\\s*(?:and\\s+)?(\\d{1,2})\\s*(?:s|secs?|seconds?)\\b", I)
 private val DISTANCE = Regex("\\d+(?:\\.\\d+)?\\s*(?:km|k|mi|miles?)\\b", I)
 private val FILLER = Regex("\\b(?:class|session|workout|of|for|in|a|an|did|went|to|the|today|this|morning|evening)\\b", I)
 private val NOT_LETTERS = Regex("[^a-zA-Z\\- ]+")
@@ -75,9 +78,11 @@ private fun readLift(source: String, lastWeight: LastWeight): Station? {
 private fun readClass(source: String, learned: Learned): ClassBlock? {
     val d = DURATION.find(source) ?: return null
     val hours = d.groupValues[2].startsWith("h", ignoreCase = true)
-    val minutes = (d.groupValues[1].toDouble() * (if (hours) 60 else 1)).roundToInt()
+    val secs = if (hours) null else AND_SECONDS.find(source.substring(d.range.last + 1))
+    val minutes = (d.groupValues[1].toDouble() * (if (hours) 60 else 1) + (secs?.groupValues?.get(1)?.toDouble() ?: 0.0) / 60).roundToInt()
     if (minutes < 1 || minutes > 600) return null
-    val label = source.replaceRange(d.range, " ")
+    val end = d.range.last + 1 + (secs?.range?.last?.plus(1) ?: 0)
+    val label = source.replaceRange(d.range.first, end, " ")
         .replace(DISTANCE, " ")
         .replace(FILLER, " ")
         .replace(NOT_LETTERS, " ")

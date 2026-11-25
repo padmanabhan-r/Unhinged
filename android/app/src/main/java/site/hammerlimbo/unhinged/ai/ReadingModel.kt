@@ -246,30 +246,41 @@ class ReadingModel(
             }
             mode = Mode.ONLY_ON_DEVICE
         }
-        val m = reader(mode) ?: error("Firebase is not configured in this build")
-        var t0 = 0L
-        var trace: com.google.firebase.perf.metrics.Trace? = null
-        val r = try {
-            turn.withLock {
-                t0 = SystemClock.elapsedRealtime()
-                trace = startTrace("model_read")
-                // A reading that has not come back in 20 seconds is given up on, so a station never waits for ever.
-                kotlinx.coroutines.withTimeoutOrNull(20_000) {
-                    m.generateContent(site.hammerlimbo.unhinged.core.readingPrompt(input, now.readingInstructions))
-                } ?: throw java.io.IOException("network: the model took too long")
+        val prompt = site.hammerlimbo.unhinged.core.readingPrompt(input, now.readingInstructions)
+        val t0 = SystemClock.elapsedRealtime()
+        suspend fun ask(m: GenerativeModel): Pair<Served, kotlinx.serialization.json.JsonElement?> {
+            var trace: com.google.firebase.perf.metrics.Trace? = null
+            val r = try {
+                turn.withLock {
+                    trace = startTrace("model_read")
+                    // A reading that has not come back in 20 seconds is given up on, so a station never waits for ever.
+                    kotlinx.coroutines.withTimeoutOrNull(20_000) { m.generateContent(prompt) }
+                        ?: throw java.io.IOException("network: the model took too long")
+                }
+            } catch (e: Exception) {
+                site.hammerlimbo.unhinged.ui.CloudHealth.note(site.hammerlimbo.unhinged.core.cloudProblemOf(e))
+                throw e
             }
-        } catch (e: Exception) {
-            site.hammerlimbo.unhinged.ui.CloudHealth.note(site.hammerlimbo.unhinged.core.cloudProblemOf(e))
-            throw e
+            val served = if (r.inferenceSource == InferenceSource.ON_DEVICE) Served.ON_DEVICE else Served.CLOUD
+            stopTrace(trace, if (served == Served.ON_DEVICE) "on-device" else "cloud")
+            if (served == Served.CLOUD) {
+                site.hammerlimbo.unhinged.ui.CloudHealth.note(null)
+                budget.spend()
+            }
+            return served to site.hammerlimbo.unhinged.core.parseModelText(r.text.orEmpty())
+        }
+        var (served, json) = ask(reader(mode) ?: error("Firebase is not configured in this build"))
+        // A long line can run past what the phone's model may write; its answer is then cut off and does not parse.
+        // The cloud reads it instead, once, when it may be asked today.
+        if (site.hammerlimbo.unhinged.core.askCloudAfter(served == Served.ON_DEVICE, json, mode, budget.callsLeft(perDay = now.cloudCallsPerDay))) {
+            val cloud = reader(Mode.ONLY_IN_CLOUD)
+            if (cloud != null) {
+                val again = ask(cloud)
+                served = again.first
+                json = again.second
+            }
         }
         val ms = SystemClock.elapsedRealtime() - t0
-        val served = if (r.inferenceSource == InferenceSource.ON_DEVICE) Served.ON_DEVICE else Served.CLOUD
-        stopTrace(trace, if (served == Served.ON_DEVICE) "on-device" else "cloud")
-        if (served == Served.CLOUD) {
-            site.hammerlimbo.unhinged.ui.CloudHealth.note(null)
-            budget.spend()
-        }
-        val json = site.hammerlimbo.unhinged.core.parseModelText(r.text.orEmpty())
         val read = site.hammerlimbo.unhinged.core.fromModel(json, source, learned, lastWeight)
         val intent = site.hammerlimbo.unhinged.core.intentOf(json)
         if (json != null && (!read.isNullOrEmpty() || intent != null)) budget.remember(cacheAs, json, served == Served.ON_DEVICE)

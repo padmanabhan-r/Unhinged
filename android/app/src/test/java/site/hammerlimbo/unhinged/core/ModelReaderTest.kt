@@ -208,7 +208,47 @@ class ModelReaderTest {
     fun tellsTheReaderAboutThemInTheRulesKeptInCode() {
         assertTrue(readingPrompt("3 beers").contains("kind \"other\""))
         // The on-device model has no schema to follow on Android, only the shape in the prompt: it asks for a count too.
-        assertTrue(readingPrompt("3 beers").contains("\"line\":null,\"count\":null}"))
+        assertTrue(readingPrompt("3 beers").contains("{\"kind\":\"other\",\"name\":\"\",\"count\":0}"))
+    }
+
+    // Sharmila's line on the S25 (25 Nov): in the old shape, every key on every item, its answer was about 315 tokens
+    // against the phone's 256, was cut off, did not parse, and only the rules' "Cardio seconds 5 min" was left.
+    private val sharmila = "I did: - 4 sets of squats, 5 reps each, with progressive weights: 8 kg (1 set), 10 kg (1 set), 12 kg (1 set), " +
+        "16 kg (1 set), 2 sets of one-arm lateral press with an 8 kg kettlebell, Cardio for 5 minutes 37 seconds"
+
+    @Test
+    fun asksTheSmallModelForShortAnswersWithNoNullKeys() {
+        val p = readingPrompt(sharmila)
+        assertTrue(p.contains("a key whose value is null is left out"))
+        val shape = p.lines().single { it.startsWith("Answer with JSON only") }
+        assertFalse(shape, shape.contains(":null"))
+    }
+
+    @Test
+    fun readsAShortAnswerWithTheNullKeysLeftOut() {
+        val answer = """{"intent":"log","items":[""" +
+            listOf(8, 10, 12, 16).joinToString(",") { """{"kind":"lift","name":"Squat","sets":1,"reps":5,"weight":$it,"unit":"kg"}""" } +
+            "," + """{"kind":"lift","name":"One-arm lateral press","sets":2,"weight":8,"unit":"kg"}""" +
+            "," + """{"kind":"activity","name":"Cardio","minutes":6,"line":"cardio"}]}"""
+        // Well under the phone's 256 tokens at about three characters a token.
+        assertTrue(answer.length / 3 < 200)
+        val r = fromModel(parseModelText(answer), sharmila)!!
+        assertEquals(listOf(8.0, 10.0, 12.0, 16.0), r.take(4).map { (it as Read.Lift).station.kg })
+        assertEquals(2, (r[4] as Read.Lift).station.sets)
+        assertEquals(ClassBlock(sharmila, "Cardio", 6, Line.CARDIO, unsure = false), (r[5] as Read.Class).block.copy(unsure = false))
+    }
+
+    @Test
+    fun anOnDeviceAnswerThatIsCutOffGoesToTheCloudOnce() {
+        val cut = parseModelText("""{"intent":"log","items":[{"kind":"lift","name":"Squat","sets":1,"reps":5,"wei""")
+        assertNull(cut)
+        assertTrue(askCloudAfter(onDevice = true, json = cut, mode = Mode.PREFER_ON_DEVICE, cloudCallsLeft = 5))
+        // Not when it came from the cloud already, when the phone must answer alone, or when today's share is spent.
+        assertFalse(askCloudAfter(onDevice = false, json = cut, mode = Mode.PREFER_ON_DEVICE, cloudCallsLeft = 5))
+        assertFalse(askCloudAfter(onDevice = true, json = cut, mode = Mode.ONLY_ON_DEVICE, cloudCallsLeft = 5))
+        assertFalse(askCloudAfter(onDevice = true, json = cut, mode = Mode.PREFER_ON_DEVICE, cloudCallsLeft = 0))
+        // Not when the phone's answer was whole.
+        assertFalse(askCloudAfter(onDevice = true, json = parseModelText("""{"intent":"note","items":[]}"""), mode = Mode.PREFER_ON_DEVICE, cloudCallsLeft = 5))
     }
 
     @Test

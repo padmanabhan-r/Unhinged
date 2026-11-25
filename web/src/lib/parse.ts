@@ -15,6 +15,8 @@ const WEIGHT = /(?:@\s*|\bat\s+|\bwith\s+|\+\s*)(\d{1,3}(?:\.\d+)?)s?\s*(kg|kgs|
 const BARE = /(?:^|\s)(\d{1,3}(?:\.\d+)?)(?:\s|$)/
 
 const DURATION = /(\d+(?:\.\d+)?)\s*(hours?|hrs?|h|minutes?|mins?|m)\b/i
+/** Seconds said straight after the minutes: "5 minutes 37 seconds", "5m 37s". */
+const AND_SECONDS = /^\s*(?:and\s+)?(\d{1,2})\s*(?:s|secs?|seconds?)\b/i
 const DISTANCE = /\d+(?:\.\d+)?\s*(?:km|k|mi|miles?)\b/gi
 const FILLER = /\b(?:class|session|workout|of|for|in|a|an|did|went|to|the|today|this|morning|evening)\b/gi
 
@@ -59,10 +61,11 @@ function readClass(source: string, learned: Learned): ClassBlock | null {
   const d = source.match(DURATION)
   if (!d) return null
   const hours = /^h/i.test(d[2])
-  const minutes = Math.round(Number(d[1]) * (hours ? 60 : 1))
+  const after = source.slice(d.index! + d[0].length)
+  const secs = hours ? null : after.match(AND_SECONDS)
+  const minutes = Math.round(Number(d[1]) * (hours ? 60 : 1) + (secs ? Number(secs[1]) / 60 : 0))
   if (minutes < 1 || minutes > 600) return null
-  const label = source
-    .replace(DURATION, ' ')
+  const label = (source.slice(0, d.index) + ' ' + after.slice(secs ? secs[0].length : 0))
     .replace(DISTANCE, ' ')
     .replace(FILLER, ' ')
     .replace(/[^a-zA-Z\- ]+/g, ' ')
