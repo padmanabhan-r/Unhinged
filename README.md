@@ -101,6 +101,11 @@ entry among the reasons ([Kidman and colleagues, JMIR 2024](https://www.jmir.org
    the device where it can run, in the cloud where it cannot) and comes back in one fixed schema: what the line is for
    (logging, a note, a question) and each lift or activity with its sets, reps, weight or minutes. With "Show where
    each answer was made" on, each station says where it was read. The rules show clean shorthand instantly meanwhile, and a line with nothing to log says why.
+   Anything that is not training goes in the same line. "I drank a beer, then another, then another, then 10
+   push-ups" logs the push-ups and puts Beer × 3 on a grey line of its own, "Off the rails", never counted as training.
+   After saving, the app answers in its own voice ("3 beers against 10 reps. Bold strategy."): a line written in code
+   at once, then one written on the device (or in the cloud) from facts made in code, never your words. It jokes about
+   the ratio, never about you or your body, and says nothing at all about a touchy day.
 5. **What you say about your body stays on the device.** "left knee felt twingy", "weighed 72.4" and "felt heavy"
    are split off the line before anything is read, shown apart with a lock, and kept in their own store. Only the
    on-device model ever reads them, and only when the app's own check finds one. The cloud never sees them.
@@ -278,6 +283,7 @@ Four of Firebase AI Logic's inference modes are in use, one chosen per feature:
 | Body notes | Firebase AI Logic, ONLY_ON_DEVICE, behind our own check that the model is there; `web/src/lib/bodyNotes.ts`, `notes.ts`, `android/.../core/BodyNotes.kt`, `Notes.kt` | Splits what is said about the body off the line, reads it with plain code and then the on-device model, keeps only the person's own words, and marks the lifts a note touches in tomorrow's session. A private store on the device; never in a cloud prompt, never copied |
 | Voice | Firebase AI Logic, ONLY_IN_CLOUD, `gemini-3.5-flash-lite` with audio; `web/src/lib/voice.ts`, `android/.../core/Voice.kt`, `ai/VoiceRecorder.kt`, `ui/Voice.kt` | Records up to 20 seconds as 16 kHz mono WAV, sends it to be written down, and puts the words in the box. Silence is not sent |
 | Plan import | Firebase AI Logic, ONLY_IN_CLOUD, `gemini-3.5-flash-lite` with an image or a PDF; `web/src/lib/planImport.ts`, `android/.../core/PlanImport.kt`, `ui/PlanImport.kt` | Reads a training plan into days and lifts, checks it in code, shows it to be confirmed, and gives it to the planner |
+| Off the rails | Firebase AI Logic: the reader's third item kind; the line PREFER_ON_DEVICE from code-made facts; `web/src/lib/quip.ts` | A drink or food is read in the same call as the lifts; exercise is never kept as one, a repeated total is counted once, and a line with a number the facts do not have is refused for the one written in code |
 | Days said in words | Code only: `web/src/lib/days.ts`, `android/.../core/Days.kt` | Splits a line into each day's words and the rest days ("rested Monday, Saturday bench 4x8 @60"); a weekday is the most recent one, never a day to come |
 | Coach | Firebase AI Logic, ONLY_IN_CLOUD, `gemini-3.5-flash-lite` with a JSON schema; `web/src/lib/coach.ts`, `web/src/screens/Coach.tsx`, `android/.../core/Coach.kt`, `android/.../ui/Coach.kt` | Each answer is words and, when a change is asked for, the whole revised plan; code checks it like an imported plan and works out what changed for the card. Context: the plan, four weeks of counts, shared limits |
 | Reader state | `web/src/lib/readerStatus.ts`, `android/.../core/ReaderStatus.kt` | Works out where reading can happen now from the device model, the connection and the last cloud answer |
