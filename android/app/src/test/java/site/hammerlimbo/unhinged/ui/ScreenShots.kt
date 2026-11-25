@@ -471,6 +471,30 @@ class ScreenShots {
         shoot("coach-conversation", coachState(turns, shared = listOf("|lower back"), plan = harder))
     }
 
+    /**
+     * The opening [at] milliseconds after the app takes it over from the system's, with the mark where the
+     * system puts it on this screen.
+     */
+    private fun shootOpening(name: String, at: Long) {
+        compose.mainClock.autoAdvance = true
+        compose.setContent { OpeningScene(null, { at }) }
+        compose.mainClock.advanceTimeBy(100)
+        compose.onRoot().captureRoboImage("build/shots/$name.png")
+    }
+
+    /** The whole name in under the mark, as it is just before it lifts. */
+    @Test
+    fun opening() = shootOpening("opening", OpeningTimes.LETTERS)
+
+    /** Part way: the first letters in or rising, the last ones not yet there. */
+    @Test
+    fun openingLetters() = shootOpening("opening-letters", 150)
+
+    /** On a small phone. */
+    @Test
+    @Config(qualifiers = "w360dp-h640dp-320dpi")
+    fun openingSmall() = shootOpening("opening-small", OpeningTimes.LETTERS)
+
     @Suppress("unused")
     private val keep = Edit()
 }
