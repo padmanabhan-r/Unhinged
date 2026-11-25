@@ -45,10 +45,11 @@ export interface DaySplit {
 export function resolveDay(phrase: string, now: Date): Date | null {
   const p = phrase.trim().toLowerCase().replace(/\s+/g, ' ')
   const back = (n: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - n)
+  if (p === 'this morning' || p === 'this evening') return back(0)
   const m = /^(?:(on|last|this)\s+)?(.+)$/.exec(p)
   if (!m) return null
   const [, before, word] = m
-  if (word === 'today' || word === 'tonight' || word === 'this morning' || word === 'this evening') return back(0)
+  if (word === 'today' || word === 'tonight') return back(0)
   if (word === 'yesterday') return back(1)
   if (word === 'day before yesterday') return back(2)
   const wd = WEEKDAY[word]
@@ -91,7 +92,8 @@ const tidy = (s: string) =>
 /** Splits a line into each day's words and the rest days. A line that names no day is all today. */
 export function splitDays(text: string, now: Date): DaySplit {
   const today = dayKey(now)
-  const clauses = text.split(/[,;.]|\bthen\b|\bbut\b/i).map((c) => c.trim()).filter(Boolean)
+  // A point between digits is a decimal ("@62.5"), not the end of a clause.
+  const clauses = text.split(/[,;]|\.(?!\d)|\bthen\b|\bbut\b/i).map((c) => c.trim()).filter(Boolean)
   const parts: DayPart[] = []
   const rests = new Set<string>()
   const empty = new Set<string>()

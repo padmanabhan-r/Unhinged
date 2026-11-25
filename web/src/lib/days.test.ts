@@ -46,6 +46,18 @@ describe('a line that covers several days', () => {
     expect(splitDays('yesterday squats 5x5 @80 and a 20 min run', NOW).parts).toEqual([{ day: '2026-11-24', text: 'squats 5x5 @80 and a 20 min run' }])
     expect(splitDays('did a 5k on saturday', NOW).parts).toEqual([{ day: '2026-11-21', text: 'a 5k' }])
   })
+  it('keeps a weight with a decimal point whole', () => {
+    expect(splitDays('yesterday bench 4x8 @62.5', NOW).parts).toEqual([{ day: '2026-11-24', text: 'bench 4x8 @62.5' }])
+  })
+
+  it('reads this morning and this evening as today', () => {
+    expect(splitDays('rested yesterday, this morning bench 4x8 @60', NOW)).toMatchObject({
+      rests: ['2026-11-24'],
+      parts: [{ day: '2026-11-25', text: 'bench 4x8 @60' }],
+    })
+    expect(splitDays('this evening 5k run in 28 min', NOW).parts).toEqual([{ day: '2026-11-25', text: '5k run in 28 min' }])
+  })
+
   it('leaves a line with no day in it as today', () => {
     const s = splitDays('bench 4x8 @60, badminton 1 hr', NOW)
     expect(s.named).toBe(false)
