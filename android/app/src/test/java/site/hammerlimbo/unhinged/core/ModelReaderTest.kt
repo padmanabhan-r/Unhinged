@@ -92,11 +92,35 @@ class ModelReaderTest {
     }
 
     @Test
-    fun aNumberIsAWeightWhateverUnitCameWithItAndAnActivityWithNoTimeIsAskedAbout() {
+    fun aNumberIsAWeightWhateverUnitCameWithItAndAnActivityWithNoTimeIsLoggedAsTimeNotKnown() {
         assertEquals(80.0, (read(lift("Squat", 5, 5, 80.0, "none"))!!.single() as Read.Lift).station.kg)
         val json = parseModelText("""{"intent":"log","items":[{"kind":"activity","name":"5k run","sets":null,"reps":null,"seconds":null,"weight":null,"unit":null,"minutes":null,"line":"cardio"}]}""")
-        assertEquals(listOf("5k run"), untimed(json))
-        assertNull(fromModel(json, "x"))
+        assertEquals(0, (fromModel(json, "x")!!.single() as Read.Class).block.minutes)
+    }
+
+    private val noNumbers = """"sets":null,"reps":null,"seconds":null,"weight":null,"unit":null,"minutes":null,"line":null"""
+
+    @Test
+    fun logsALiftNamedWithNoNumbersTheAmountNotKnown() {
+        val bridges = (read("""{"kind":"lift","name":"glute bridges",$noNumbers}""")!!.single() as Read.Lift).station
+        assertEquals(Station("x", "Glute bridge", Group.LEGS, 0, null, null, null), bridges)
+        // Asked about no weight either: nothing is guessed from last time.
+        val guessed = fromModel(parseModelText("""{"items":[{"kind":"lift","name":"glute bridges",$noNumbers}]}"""), "x", lastWeight = { 20.0 })!!.single() as Read.Lift
+        assertEquals(Pair(null, emptyList<Guess>()), Pair(guessed.station.kg, guessed.station.guess))
+        // Sets said and nothing else ("3 sets of planks"): the sets are kept, the reps not known.
+        val planks = (read("""{"kind":"lift","name":"plank","sets":3,"reps":null,"seconds":null,"weight":null,"unit":null,"minutes":null,"line":null}""")!!.single() as Read.Lift).station
+        assertEquals(listOf("Plank", 3, null, null), listOf(planks.name, planks.sets, planks.reps, planks.seconds))
+    }
+
+    @Test
+    fun dropsAMentionWithNoNumbersOfALiftOrActivityCountedElsewhereInTheLine() {
+        val r = read(
+            """{"kind":"lift","name":"pull ups",$noNumbers}""", """{"kind":"activity","name":"run",$noNumbers}""",
+            lift("pull-ups", 20, 1, null, "none"), """{"kind":"activity","name":"run","sets":null,"reps":null,"seconds":null,"weight":null,"unit":null,"minutes":20,"line":null}""",
+        )!!
+        assertEquals(listOf("Pull-ups 20", "Run 20"), r.map { if (it is Read.Lift) "${it.station.name} ${it.station.sets}" else if (it is Read.Class) "${it.block.name} ${it.block.minutes}" else "" })
+        // Said twice with no numbers either time: logged once.
+        assertEquals(1, read("""{"kind":"lift","name":"bird dog",$noNumbers}""", """{"kind":"activity","name":"yoga",$noNumbers}""", """{"kind":"lift","name":"bird dogs",$noNumbers}""")!!.count { it is Read.Lift })
     }
 
     @Test
@@ -137,8 +161,16 @@ class ModelReaderTest {
     }
 
     @Test
-    fun asksHowLongAnActivityTookWhenTheModelFiledItAsSomethingElse() {
-        assertEquals(listOf("run"), untimed(parseModelText("""{"intent":"log","items":[${other("run", 1)}]}""")))
+    fun logsAnActivityTheModelFiledAsSomethingElseTheTimeNotKnown() {
+        val block = (logged(other("run", 1))!!.single() as Read.Class).block
+        assertEquals("Run" to 0, block.name to block.minutes)
+    }
+
+    @Test
+    fun takesALiftTheModelFiledAsSomethingElseWithNoCountAsOneSet() {
+        // As the web: the lift goes on with one set, its reps not known.
+        val st = (logged(other("push-ups", null))!!.single() as Read.Lift).station
+        assertEquals(Triple("Push-ups", 1, null), Triple(st.name, st.sets, st.reps))
     }
 
     @Test
@@ -186,6 +218,11 @@ class ModelReaderTest {
         assertTrue(p.contains("never add an item"))
         assertFalse(p.contains("late night"))
         assertTrue(p.contains("Exercise is never \"other\""))
+    }
+
+    @Test
+    fun asksForEveryExerciseNamedEvenOneWithNoNumbers() {
+        assertTrue(readingPrompt("glute bridges, bird dog, planks").contains("even one with no numbers"))
     }
 
     @Test

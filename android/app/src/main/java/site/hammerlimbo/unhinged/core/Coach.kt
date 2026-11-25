@@ -65,8 +65,13 @@ private val SPACES = Regex("\\s+")
 /** A lift or day name compared loosely: case, spacing and a "Superset:" in front do not make it a different lift. */
 private fun key(s: String) = s.trim().lowercase().replace(SUPERSET, "").replace(SPACES, " ")
 
-/** "3 × 15", "3 × 30s": the same as fmtWork on the web and in ui/Theme.kt. */
-private fun work(l: PlannedLift) = if (l.seconds != null) "${l.sets} × ${l.seconds}s" else "${l.sets} × ${l.reps ?: 0}"
+/** "3 × 15", "3 × 30s", "3 sets", "Amount not known": the same as fmtWork on the web and in ui/Theme.kt. */
+private fun work(l: PlannedLift) = when {
+    l.sets == 0 -> "Amount not known"
+    l.seconds != null -> "${l.sets} × ${l.seconds}s"
+    l.reps == null -> "${l.sets} ${if (l.sets == 1) "set" else "sets"}"
+    else -> "${l.sets} × ${l.reps}"
+}
 
 /** What changed from one plan to the next, in plain words, day by day. */
 fun planDiff(before: Plan?, after: Plan): List<String> {

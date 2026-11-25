@@ -163,8 +163,9 @@ fun fallbackSuggestion(sessions: List<Session>, forDay: LocalDate, now: Instant)
     }
     val (line, from) = lastOn.entries.minBy { it.value.at }.toPair()
     val last = lastWeightFrom(log)
-    val lifts = if (line == Line.STRENGTH) from.stations.take(6).map { PlannedLift(it.name, it.group, it.sets, it.reps, it.seconds, last(it.name)) } else emptyList()
-    val activities = if (line == Line.STRENGTH) emptyList() else from.classes.filter { it.line == line }.take(1).map { PlannedActivity(it.name, it.minutes, line) }
+    // A lift or activity logged with no amount said is left out: there is nothing to repeat.
+    val lifts = if (line == Line.STRENGTH) from.stations.filter { it.sets > 0 && (it.reps != null || it.seconds != null) }.take(6).map { PlannedLift(it.name, it.group, it.sets, it.reps, it.seconds, last(it.name)) } else emptyList()
+    val activities = if (line == Line.STRENGTH) emptyList() else from.classes.filter { it.line == line && it.minutes > 0 }.take(1).map { PlannedActivity(it.name, it.minutes, line) }
     return Suggestion(
         id = "suggestion-${dayKey(forDay)}-${now.toEpochMilli()}", forDay = dayKey(forDay), at = now.toString(), servedBy = ServedBy.ON_DEVICE,
         line = line, lifts = lifts, why = if (lastOn.size == 1) "From your own log: your last ${line.label} session again." else "From your own log: ${line.label} has had the longest rest of the lines you use.", activities = activities,

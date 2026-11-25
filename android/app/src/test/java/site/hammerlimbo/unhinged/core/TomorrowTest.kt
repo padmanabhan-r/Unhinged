@@ -122,6 +122,18 @@ class TomorrowTest {
     }
 
     @Test
+    fun fallbackLeavesOutALiftOrActivityWhoseAmountWasNotSaid() {
+        val last = on(5, "bench 4x8 @60").let { it.copy(stations = it.stations + Station("glute bridges", "Glute bridge", Group.LEGS, 0, null, null, null)) }
+        assertEquals(listOf("Bench press"), fallbackSuggestion(listOf(on(1, "badminton 1 hr"), last), today.plusDays(1), Instant.now())!!.lifts.map { it.name })
+        // Sets said with no reps or time: left out too.
+        val planks = on(5, "bench 4x8 @60").let { it.copy(stations = it.stations + Station("3 sets of planks", "Plank", Group.CORE, 3, null, null, null)) }
+        assertEquals(listOf("Bench press"), fallbackSuggestion(listOf(on(1, "badminton 1 hr"), planks), today.plusDays(1), Instant.now())!!.lifts.map { it.name })
+        // A run with no time said is not suggested as a run of no minutes.
+        val run = Session("r", today.minusDays(2).atTime(18, 0).atZone(zone).toInstant().toString(), "a 5k run", Line.CARDIO, classes = listOf(ClassBlock("a 5k run", "Run", 0, Line.CARDIO)))
+        assertEquals(emptyList<PlannedActivity>(), fallbackSuggestion(listOf(run), today.plusDays(1), Instant.now())!!.activities)
+    }
+
+    @Test
     fun fallbackIsNothingWithNothingLogged() {
         assertNull(fallbackSuggestion(emptyList(), today.plusDays(1), Instant.now()))
     }

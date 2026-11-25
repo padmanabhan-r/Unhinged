@@ -54,6 +54,8 @@ enum class Question { KG_GUESS, KG_MISSING }
 
 /** Why a station still needs a glance, or null when it does not. */
 fun openQuestion(shown: Station, e: Edit?): Question? {
+    // A lift logged with no amount said is not asked about its weight either.
+    if (shown.sets == 0) return null
     if (Guess.KG in shown.guess) return Question.KG_GUESS
     if (shown.kg == null && e?.kgChecked != true && e?.kgSet != true && !isBodyweight(shown.name)) return Question.KG_MISSING
     return null

@@ -11,6 +11,11 @@ class SheetTest {
     private fun read(text: String, last: Map<String, Double> = emptyMap()) = readShorthand(text, { last[it] }).first()
 
     @Test
+    fun aLiftWhoseAmountWasNotSaidIsNotAskedAboutAWeight() {
+        assertNull(openQuestion(Station("kb swings", "Kettlebell swing", Group.LEGS, 0, null, null, null), null))
+    }
+
+    @Test
     fun returnsTheReadingUntouchedWhenNothingChanged() {
         val s = read("bench 4x8 @60")
         assertSame(s, applyEdit(s, null))

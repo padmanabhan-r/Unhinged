@@ -210,6 +210,39 @@ class ScreenShots {
         it.log.line = LineRead(it.log.input, ModelState.Done(listOf(site.hammerlimbo.unhinged.core.Read.Other(beers), site.hammerlimbo.unhinged.core.Read.Lift(pushups)), site.hammerlimbo.unhinged.ai.Served.ON_DEVICE, site.hammerlimbo.unhinged.core.Intent.LOG))
     })
 
+    /* ---------------------------------------------- named but not counted */
+
+    private val amountWords = "a pull up session, 20x1 pullups, then glute bridges"
+
+    /** A lift named with no numbers, as the model read it: logged as done, "Amount not known", and no weight asked about. */
+    @Test
+    fun logAmountNotKnown() = shoot("log-amount-not-known", AppState(seeded(), welcomed = true, tab = Tab.LOG).also {
+        it.log.words = amountWords
+        it.log.line = LineRead(
+            it.log.input,
+            ModelState.Done(
+                listOf(
+                    site.hammerlimbo.unhinged.core.Read.Lift(site.hammerlimbo.unhinged.core.Station("20x1 pullups", "Pull-ups", Group.PULL, 20, 1, null, null)),
+                    site.hammerlimbo.unhinged.core.Read.Lift(site.hammerlimbo.unhinged.core.Station("glute bridges", "Glute bridge", Group.LEGS, 0, null, null, null)),
+                ),
+                site.hammerlimbo.unhinged.ai.Served.ON_DEVICE, site.hammerlimbo.unhinged.core.Intent.LOG,
+            ),
+        )
+    })
+
+    /** An activity named with no time: logged as done, "Time not known" in place of the minutes. */
+    @Test
+    fun logTimeNotKnown() = shoot("log-time-not-known", AppState(seeded(), welcomed = true, tab = Tab.LOG).also {
+        it.log.words = "a 5k run"
+        it.log.line = LineRead(
+            it.log.input,
+            ModelState.Done(
+                listOf(site.hammerlimbo.unhinged.core.Read.Class(site.hammerlimbo.unhinged.core.ClassBlock("a 5k run", "Run", 0, Line.CARDIO))),
+                site.hammerlimbo.unhinged.ai.Served.ON_DEVICE, site.hammerlimbo.unhinged.core.Intent.LOG,
+            ),
+        )
+    })
+
     /** Saved: the saved message, and the app's line under it. */
     private fun savedQuip(where: Boolean): AppState {
         val at = today.atTime(21, 30).atZone(zone).toInstant().toString()

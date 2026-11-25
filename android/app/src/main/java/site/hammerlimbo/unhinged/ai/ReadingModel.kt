@@ -50,8 +50,6 @@ data class ModelReading(
     val served: Served,
     val ms: Long,
     val intent: site.hammerlimbo.unhinged.core.Intent? = null,
-    /** Activities named with no time given, to be asked about. */
-    val untimed: List<String> = emptyList(),
 )
 
 /**
@@ -202,7 +200,8 @@ class ReadingModel(
         Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
             modelName = cloudModel,
             generationConfig = generationConfig {
-                maxOutputTokens = 600
+                // Room for a long session: each item is about 60 tokens, and a line of nine items was cut off at 600 (25 Nov).
+                maxOutputTokens = 1000
                 responseMimeType = "application/json"
                 responseSchema = READING_SCHEMA
             },
@@ -234,7 +233,7 @@ class ReadingModel(
         val cacheAs = "${readingTag(now)} $input"
         budget.cached(cacheAs)?.let { c ->
             traced("model_read", "cache") {}
-            return ModelReading(site.hammerlimbo.unhinged.core.fromModel(c.json, source, learned, lastWeight), if (c.onDevice) Served.ON_DEVICE else Served.CLOUD, 0, site.hammerlimbo.unhinged.core.intentOf(c.json), site.hammerlimbo.unhinged.core.untimed(c.json))
+            return ModelReading(site.hammerlimbo.unhinged.core.fromModel(c.json, source, learned, lastWeight), if (c.onDevice) Served.ON_DEVICE else Served.CLOUD, 0, site.hammerlimbo.unhinged.core.intentOf(c.json))
         }
         // A cloud call needs a share of today's allowance. With the share spent, a phone that has the model
         // reads on the phone only; one that does not cannot read this line today.
@@ -274,7 +273,7 @@ class ReadingModel(
         val read = site.hammerlimbo.unhinged.core.fromModel(json, source, learned, lastWeight)
         val intent = site.hammerlimbo.unhinged.core.intentOf(json)
         if (json != null && (!read.isNullOrEmpty() || intent != null)) budget.remember(cacheAs, json, served == Served.ON_DEVICE)
-        return ModelReading(read, served, ms, intent, site.hammerlimbo.unhinged.core.untimed(json))
+        return ModelReading(read, served, ms, intent)
     }
 
     /**

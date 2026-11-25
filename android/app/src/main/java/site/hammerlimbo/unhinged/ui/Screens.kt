@@ -280,7 +280,7 @@ private fun SessionCard(s: Session, zone: ZoneId, notes: List<BodyNote>, onDelet
         for (st in s.stations) {
             ListRow(st.name, fmtWork(st.sets, st.reps, st.seconds), if (st.kg == null) "bodyweight" else "${fmtKg(st.kg)} kg", numberMiddle = true, best = st.name.lowercase() in bests)
         }
-        for (c in s.classes) ListRow(c.name, c.line.label, fmtMinutes(c.minutes), numberMiddle = false)
+        for (c in s.classes) ListRow(c.name, c.line.label, fmtClassTime(c.minutes), numberMiddle = false)
         OffRailsRow(s, labelled = true, Modifier.padding(end = 8.dp))
         Box(Modifier.padding(top = 8.dp, end = 8.dp).fillMaxWidth().height(1.dp).background(Ink.rule))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {

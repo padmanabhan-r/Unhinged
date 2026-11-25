@@ -48,8 +48,14 @@ fun touchy(text: String): Boolean = TOUCHY.containsMatchIn(text)
 private fun railText(r: OffRail) = if (r.count != null) "${r.name} ×${r.count}" else r.name
 
 private fun trainedText(stations: List<Station>, classes: List<ClassBlock>): String {
-    val parts = stations.map { s -> if (s.reps != null) "${s.name} ${s.sets * s.reps} reps" else "${s.name} ${s.sets * (s.seconds ?: 0)} s" } +
-        classes.map { c -> "${c.name} ${c.minutes} min" }
+    val parts = stations.map { s ->
+        when {
+            s.sets == 0 -> s.name
+            s.reps != null -> "${s.name} ${s.sets * s.reps} reps"
+            s.seconds != null -> "${s.name} ${s.sets * s.seconds} s"
+            else -> "${s.name} ${s.sets} sets"
+        }
+    } + classes.map { c -> if (c.minutes == 0) c.name else "${c.name} ${c.minutes} min" }
     return if (parts.isNotEmpty()) parts.joinToString(", ") else "nothing"
 }
 
@@ -75,7 +81,10 @@ private fun trainedWords(stations: List<Station>, classes: List<ClassBlock>): St
         if (secs != 0) "$secs seconds of holding still" else "",
         if (mins != 0) (if (classes.size == 1) "$mins minutes of ${lower(classes[0].name).let { DOING[it] ?: it }}" else "$mins minutes moving") else "",
     ).filter { it.isNotEmpty() }
-    return if (parts.isNotEmpty()) list(parts) else null
+    if (parts.isNotEmpty()) return list(parts)
+    // Training done with no amount said: named, so it still counts against the rest.
+    val named = stations.map { plural(lower(it.name)) } + classes.map { lower(it.name) }
+    return if (named.isNotEmpty()) "some ${list(named)}" else null
 }
 
 /** The web's seed: the first UTF-16 unit of each code point, folded into 32 bits. */

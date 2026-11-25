@@ -259,4 +259,46 @@ class QuipTest {
         assertEquals("3 beers. A rest day with extra steps.", revisedQuip(was.copy(quip = null), emptyList(), emptyList(), listOf(beers), "3 beers", false))
         assertNull(revisedQuip(was, emptyList(), emptyList(), listOf(beers), "3 beers", true))
     }
+
+    /* ---------------------------------------------------- a lift whose amount was not said, in the line */
+
+    private val bridges = Station("glute bridges", "Glute bridge", Group.LEGS, 0, null, null, null)
+
+    @Test
+    fun aLiftWhoseAmountWasNotSaidIsNamedInTheFactsWithNoNumber() {
+        assertEquals("Off the rails: Beer ×3. Trained: Glute bridge.", quipFacts(listOf(bridges), emptyList(), listOf(beers)))
+    }
+
+    @Test
+    fun aLiftWhoseAmountWasNotSaidCountsAsTrainingInTheLineWrittenInCode() {
+        for (seed in listOf("a", "b", "c")) {
+            val line = fallbackQuip(listOf(bridges), emptyList(), listOf(beers), seed)
+            assertTrue(line, Regex("glute bridge", RegexOption.IGNORE_CASE).containsMatchIn(line))
+        }
+    }
+
+    /** The lines web/src/lib/quip.ts wrote for these sessions and ids, with lifts and an activity whose amounts were not said. */
+    @Test
+    fun writesTheSameLineAsTheWebWhenNoAmountWasSaid() {
+        val seeds = listOf("s1", "id-1", "a", "b", "c", "d", "3f2b9c1e-8a47-4d2b-9e61-0c5d7a1b2e34", "e9a0c3d4-1b2f-4a6e-8c7d-5f4e3a2b1c0d", "")
+        assertEquals(
+            listOf(
+                "3 beers, some glute bridges. The beers are winning.", "3 beers, some glute bridges. The beers are winning.", "3 beers against some glute bridges. Bold strategy.",
+                "3 beers, some glute bridges. The beers are winning.", "Some glute bridges and 3 beers. Balance, of a kind.", "3 beers against some glute bridges. Bold strategy.",
+                "3 beers against some glute bridges. Bold strategy.", "Some glute bridges and 3 beers. Balance, of a kind.", "Some glute bridges and 3 beers. Balance, of a kind.",
+            ),
+            seeds.map { fallbackQuip(listOf(bridges), emptyList(), listOf(beers), it) },
+        )
+        val planks = Station("3 sets of planks", "Plank", Group.CORE, 3, null, null, null)
+        val run = ClassBlock("5k run", "Run", 0, Line.CARDIO)
+        assertEquals("Off the rails: Beer ×3, Pizza. Trained: Glute bridge, Plank 3 sets, Run.", quipFacts(listOf(bridges, planks), listOf(run), listOf(beers, pizza)))
+        assertEquals(
+            listOf(
+                "3 beers and pizza, some glute bridges, planks and run. The beers are winning.",
+                "3 beers and pizza against some glute bridges, planks and run. Bold strategy.",
+                "Some glute bridges, planks and run and 3 beers and pizza. Balance, of a kind.",
+            ),
+            listOf("s1", "a", "c").map { fallbackQuip(listOf(bridges, planks), listOf(run), listOf(beers, pizza), it) },
+        )
+    }
 }

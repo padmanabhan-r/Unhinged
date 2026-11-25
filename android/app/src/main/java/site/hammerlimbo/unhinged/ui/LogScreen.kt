@@ -155,7 +155,7 @@ fun LogScreen(
         scope.launch {
             val answer = try {
                 val r = reading.read(words, words, learned, lastWeight)
-                ModelState.Done(r.read.orEmpty(), r.served, r.intent, r.untimed)
+                ModelState.Done(r.read.orEmpty(), r.served, r.intent)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -329,18 +329,7 @@ fun LogScreen(
                     }
                 }
             }
-            // Something named with no time to count ("a 5k run"): asked about rather than dropped.
-            val untimed = (answer as? ModelState.Done)?.untimed.orEmpty()
-            if (untimed.isNotEmpty()) {
-                key("untimed") {
-                    RouteRow(tailInk, Stop.OPEN, dashed = true) {
-                        Column(Modifier.padding(bottom = 18.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
-                            BasicText("${untimed.joinToString(" and ")}: how long? Say the time (\"5k run in 30 min\") or add it by hand below.", style = Type.bodyBright)
-                        }
-                    }
-                }
-            }
-            emptyWhy?.takeIf { untimed.isEmpty() }?.let { why ->
+            emptyWhy?.let { why ->
                 key("why") {
                     RouteRow(tailInk, Stop.OPEN, dashed = true) {
                         Column(Modifier.padding(bottom = 18.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
@@ -627,6 +616,9 @@ private fun LiftRow(item: SheetItem.Lift, ink: Color, dashed: Boolean, editing: 
                                 if (item.served == Served.ON_DEVICE) "on-device" else "cloud"))
                         })
                         Box(Modifier.weight(1f))
+                    } else if (item.byHand == null && (s.sets == 0 || (s.reps == null && s.seconds == null))) {
+                        // No sets × reps to label: the amount, or the reps, were not said.
+                        Box(Modifier.weight(1f))
                     } else Label(item.byHand?.label ?: if (s.seconds != null) "Sets × hold" else "Sets × reps", Modifier.weight(1f))
                     TextAction("Change", Modifier.padding(end = 0.dp)) { state.editing = item.key to Field.NAME }
                 }
@@ -852,10 +844,14 @@ private fun ClassRow(item: SheetItem.Class, ink: Color, dashed: Boolean, editing
             Column(Modifier.padding(bottom = 18.dp).heightIn(min = 56.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BasicText(c.name, Modifier.weight(1f).press(label = "${c.name}, change the activity", sink = 0.99f) { state.editing = item.key to Field.NAME }, style = Type.name)
-                    BasicText(buildAnnotatedString {
-                        append("${c.minutes}")
-                        withStyle(SpanStyle(fontSize = Type.label.fontSize, letterSpacing = Type.label.letterSpacing, fontWeight = Type.label.fontWeight, color = Ink.porcelain2)) { append(" MIN") }
-                    }, Modifier.press(label = "${c.minutes} minutes, change the time") { state.editing = item.key to Field.NAME }, style = Type.kg)
+                    if (c.minutes == 0) {
+                        Label(fmtClassTime(c.minutes), Modifier.press(label = "Time not known, add the time") { state.editing = item.key to Field.NAME })
+                    } else {
+                        BasicText(buildAnnotatedString {
+                            append("${c.minutes}")
+                            withStyle(SpanStyle(fontSize = Type.label.fontSize, letterSpacing = Type.label.letterSpacing, fontWeight = Type.label.fontWeight, color = Ink.porcelain2)) { append(" MIN") }
+                        }, Modifier.press(label = "${c.minutes} minutes, change the time") { state.editing = item.key to Field.NAME }, style = Type.kg)
+                    }
                 }
                 Row(Modifier.height(30.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (item.byHand == null && item.served != null && !asking) ServedTag(item.served, Modifier.weight(1f))

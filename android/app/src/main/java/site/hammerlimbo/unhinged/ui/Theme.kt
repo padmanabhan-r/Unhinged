@@ -100,7 +100,16 @@ fun caps(s: String): String = s.uppercase()
 /** "60" or "62.5": no trailing ".0". */
 fun fmtKg(n: Double): String = if (n == n.toLong().toDouble()) n.toLong().toString() else "%.1f".format(n)
 
-fun fmtWork(sets: Int, reps: Int?, seconds: Int?): String =
-    if (seconds != null) "$sets × ${seconds}s" else "$sets × ${reps ?: 0}"
+/** "4 × 8", "3 × 45s"; "3 sets" when only the sets were said; "Amount not known" when nothing was (sets 0). */
+fun fmtWork(sets: Int, reps: Int?, seconds: Int?): String = when {
+    sets == 0 -> "Amount not known"
+    seconds != null -> "$sets × ${seconds}s"
+    reps == null -> "$sets ${if (sets == 1) "set" else "sets"}"
+    else -> "$sets × $reps"
+}
 
+/** "50 min", "2 h". */
 fun fmtMinutes(m: Int): String = if (m < 90 || m % 60 != 0) "$m min" else "${m / 60} h"
+
+/** One activity's time: "Time not known" when none was said (0), else as fmtMinutes. Totals use fmtMinutes. */
+fun fmtClassTime(m: Int): String = if (m == 0) "Time not known" else fmtMinutes(m)
