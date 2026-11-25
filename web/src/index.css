@@ -3206,6 +3206,43 @@ button {
 }
 
 /* A rest day in History: one muted line. */
+/* Off the rails in History: the things, then the app's line, muted, under the lifts. */
+.history .offday {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0 4px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--rule-lift);
+  font-size: 0.9375rem;
+  line-height: 20px;
+  color: var(--porcelain-2);
+}
+
+.history .offday b {
+  margin-right: 6px;
+  font-family: var(--cond);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--porcelain-3);
+}
+
+.history .offquip {
+  color: var(--porcelain);
+}
+
+.history article.restday .offday {
+  margin-top: 4px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* On a day of only things off the rails, the card's own heading already says so. */
+.history article.restday .offday b {
+  display: none;
+}
+
 .history article.restday {
   opacity: 0.8;
 }

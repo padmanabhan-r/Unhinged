@@ -70,15 +70,16 @@ export function History({
           <section key={g.day}>
             <h2 className="day">{dayLabel(new Date(g.sessions[0].at), now)}</h2>
             {g.sessions.map((s) =>
-              s.rest ? (
-                <article key={s.id} className="restday" aria-label="Rest day">
+              s.rest || (!s.stations.length && !s.classes.length) ? (
+                <article key={s.id} className="restday" aria-label={s.rest ? 'Rest day' : 'Off the rails'}>
                   <header>
                     <h3>
                       <span style={{ ['--line' as string]: 'var(--porcelain-3)' }}>
-                        <i /> Rest day
+                        <i /> {s.rest ? 'Rest day' : 'Off the rails'}
                       </span>
                     </h3>
                   </header>
+                  {!s.rest && <OffRails session={s} />}
                   <footer>
                     <button
                       className="change"
@@ -132,6 +133,7 @@ export function History({
                     </li>
                   ))}
                 </ul>
+                <OffRails session={s} />
                 <footer>
                   <button className="change" onClick={() => onEdit(s)}>
                     Change
@@ -186,6 +188,19 @@ function NoteLine({ note, now, dated, onDelete }: { note: BodyNote; now: Date; d
           Delete note
         </button>
       )}
+    </div>
+  )
+}
+
+/** What went off the rails that day, and the app's line about it; nothing when there was none. */
+function OffRails({ session }: { session: Session }) {
+  if (!session.offRails?.length) return null
+  return (
+    <div className="offday">
+      <p>
+        <b>Off the rails</b> {session.offRails.map((r) => (r.count !== null ? `${r.name} × ${r.count}` : r.name)).join(', ')}
+      </p>
+      {session.quip && <p className="offquip">{session.quip}</p>}
     </div>
   )
 }
