@@ -5,7 +5,7 @@
 - **Team:** padmanabhan-r and Sharmila
 - **What it does:** A workout tracker for people who train however the day allows: type or say what you did in your own words and get it back as structured sets on four lines, with tomorrow's session written each evening. Notes about your body stay on the device.
 - **Problem:** People with no structured workout routine do not fit trackers that assume a programme and a form.
-- **Status:** working on the web (hosted) and live on Google Play (0.3.0 in production; 0.3.1 on internal testing)
+- **Status:** working on the web (hosted) and live on Google Play (0.3.0 in production; 0.3.8 on internal testing)
 - **Live app:** https://unhinged-log.web.app (web)
 - **Demo:** not recorded
 - **Repo:** private until submission (public before the deadline)
@@ -15,10 +15,10 @@
 - **External services:** Firebase: AI Logic, App Check, Hosting, Remote Config, Authentication, Cloud Firestore, Performance Monitoring; Google Play (live)
 - **AI models (product):** `gemini-3.5-flash-lite` in the cloud through Firebase AI Logic; the device's built-in model where available (Chrome's built-in model on the web, the phone's AICore model on Android)
 - **Platforms:** Web (Chrome) and Android
-- **Firebase AI Logic features used:** hybrid inference in four modes (PREFER_ON_DEVICE for reading lines and Home's sentence, ONLY_ON_DEVICE for notes about the body, PREFER_IN_CLOUD for tomorrow's session, ONLY_IN_CLOUD for voice and plan import) with audio, image and PDF input, JSON schema output, App Check enforcement
+- **Firebase AI Logic features used:** hybrid inference in four modes (PREFER_ON_DEVICE for reading lines, Home's sentence and the line about a day off the rails, ONLY_ON_DEVICE for notes about the body, PREFER_IN_CLOUD for tomorrow's session, ONLY_IN_CLOUD for voice, plan import and the coach's multi-turn conversation) with audio, image and PDF input, JSON schema output, App Check enforcement
 - **On-device and cloud models:** Chrome's built-in model on the web (on our Mac, with the built-in AI flag the event's FAQ names turned on, Chrome's files name it `gemma4-2b-it`; `v3Nano` is also present) and the phone's AICore model on Android; `gemini-3.5-flash-lite` in the cloud (free tier)
 - **Started:** 2026-11-18T09:49:15+05:30
-- **Last updated:** 2026-11-24T13:30:00+05:30
+- **Last updated:** 2026-11-25T11:01:00+05:30
 
 ## Log
 
@@ -790,3 +790,91 @@ Fixes from testing: tomorrow's session suggests only what the person does.
 - **Tests:** `npm test` ran, 225 passed. `./gradlew :app:testDebugUnitTest` ran, 276 passed (22 skipped).
 - **Web:** deployed to https://unhinged-log.web.app.
 - **Android build:** 0.3.2 (14) on internal testing.
+
+### 2026-11-25 - 11e389b
+Your plan shown a day at a time, and earlier days and rest days logged by saying them, on both platforms.
+
+- **Plan view:** an imported plan was one block of text. Each day is now a row that opens to its lifts, one to a
+  row with sets and reps, and the day tomorrow's session follows opens first. Lift names up to 64 characters.
+- **Earlier days:** "rested Monday and Tuesday, Saturday bench 4x8 @60, Sunday 5k run in 28 min" is split in code
+  into each day's words and the rest days. Saturday is read and saved on its own day, then Sunday's words come back
+  for the next save, and Monday and Tuesday are kept as rest days. A weekday means the most recent one, never a day
+  still to come. A line with no day has a picker for the last week. Rest days show in History as one muted line and
+  are never an active day.
+- **Fixed:** the web split "@62.5" at the decimal point, and read "this morning" as a word that is not a day; both
+  found by the Android port, now the same on both.
+- **Decision:** the build closes at the end of Sat 28 Nov IST, two days before the deadline, so Play review, a full
+  check on the Galaxy S25 and the submission fit in Sun and Mon.
+- **Tests:** `npm test` ran, 244 passed. `./gradlew :app:testDebugUnitTest` ran, 322 passed (22 skipped).
+- **Android build:** 0.3.3 (15) and 0.3.4 (16) on internal testing. **Web:** deployed.
+
+### 2026-11-25 - 02d1e8b
+A coach to talk the plan through: it answers, and a change it proposes is a card you apply or ignore.
+
+- **What it does:** Plan's "Talk it through with the coach" opens a conversation. Each answer comes in a fixed JSON
+  shape: words, and the whole revised plan when a change is asked for. Code checks that plan like an imported one and
+  works out what changed, so the card lists exactly what Apply does. The coach sees the plan, four weeks of counts and
+  only the limits the person shares ("Lower back: go easy"), made in code from notes kept on the device, never their
+  words. It never diagnoses; a question about pain gets "a physio or a doctor is the one to ask".
+- **Measured** (`docs/field-notes.md`, 25 Nov, cloud, `gemini-3.5-flash-lite`): three turns through Firebase AI Logic
+  in 3.8 s and 2.4 s; in the app, "I want my legs day to be harder" answered with a card in 4.0 s. The same three
+  turns with the schema in the Android SDK's form (a nullable object) in 4.1 s and 2.0 s.
+- **Failed:** the first version crashed the screen (an effect returned Chrome's scroll promise to React). With the
+  lower-back limit shared it still added Romanian deadlift sets. An answer arriving after Apply or Start over brought
+  back the old conversation (found by the Android port).
+- **Fixed:** the effects return nothing; the limit now says what it means (no added sets or load on lifts that work
+  that part of the body), after which the same question gave leg press and split squats and named the limit; an
+  answer joins the conversation as it is when it arrives.
+- **Tests:** `npm test` ran, 246 passed. `./gradlew :app:testDebugUnitTest` ran, 341 passed (22 skipped).
+- **Android build:** 0.3.5 (17) on internal testing. **Web:** deployed.
+
+### 2026-11-25 - 7c069d0
+The opening screen says the name: "Unhinged" rises in under the mark a letter at a time, then the app opens.
+
+- **How:** the letters are outlines of Sofia Sans 800 (`shared/wordmark.json`, made by `assets/src/wordmark.py` with
+  HarfBuzz for the kerning), so no font has to load first. On the web it is inline in `web/index.html`; on Android the
+  app takes over from the system's opening screen at the same place and size, then draws the letters. About a second
+  from start to app; with reduced motion or animations off, nothing extra.
+- **Measured:** frames of the web opening at 390 px wide showed no sideways scroll; the word is 1.61 times the
+  mark's width on both platforms.
+- **Tests:** `./gradlew :app:testDebugUnitTest` ran, 350 passed (22 skipped), including a test that Android's
+  outlines match `shared/wordmark.json`.
+- **Android build:** 0.3.6 (18) on internal testing. **Web:** deployed.
+
+### 2026-11-25 - 35c759a
+Off the rails: anything that is not training goes in the same line, is kept apart, and the app answers back.
+
+- **What it does:** "I drank a beer, then another, then another one, then 10 push-ups" logs Push-ups 1 × 10 and puts
+  Beer × 3 on a grey dashed line of its own, never counted as training. After saving, a line written in code shows at
+  once ("3 beers against 10 reps. Bold strategy."), then a model's line written from facts made in code, never the
+  words as typed, replaces it ("Four beers, one pizza. Points for consumption."). It jokes about the ratio, never the
+  person or their body, and says nothing on a touchy day (a hospital, flu, a funeral, medicine) or next to a note
+  about the body.
+- **Decision:** one read with a third item kind rather than a second pass, so logging between sets is no slower; the
+  reading rule is kept in code, not in Remote Config, so installed builds are not told about a kind they lack.
+- **Measured** (`docs/field-notes.md`): on the Mac's on-device model the line read in 7.5 s; the cloud reader read
+  five test lines in 1.4 to 3.2 s, all correctly, with a plain workout line unchanged; on the live site the beer line
+  read as Beer × 3 and Push-ups.
+- **Failed, on the on-device model:** it read push-ups as "other", sent a total and then each mention again (Beer × 5),
+  invented "Late night" from an example in the rule, and once wrote a line with made-up numbers ("50kg", "10 hours").
+- **Fixed:** exercise filed as "other" goes on as a lift to check; a repeated total is counted once; the rule lists no
+  examples; a line with a number not in its facts is replaced by the code's.
+- **Fixed:** testing found no critical issue and six to fix: a late line could bring back a deleted
+  session, "beer, beer, beer" with no numbers went uncounted, exercise filed as "other" was dropped, the touchy word
+  list missed common painful days, a body note was hidden on a beers-only History card, and installed Android builds
+  counted a web beer day as done. All six fixed, each with a test that failed first except the History one, checked
+  in the browser.
+- **Tests:** `npm test` ran, 280 passed (after the smaller fixes: plurals, "20 minutes of running", "Beer" and
+  "Beers" as one). `./gradlew :app:testDebugUnitTest` ran, 390 passed (22 skipped).
+- **Android build:** 0.3.7 (19) on internal testing. **Web:** deployed.
+- **Android build:** 0.3.8 (20) with the smaller fixes: 400 Android tests passed (22 skipped).
+- **Next:** run Off the rails on the Galaxy S25's on-device model.
+
+### 2026-11-25 - 78a4908
+New screenshots and gallery for today's features, taken from the dev build with real model answers.
+
+- **Screens:** off the rails on the sheet and the app's answer after saving, earlier days in one line, the coach with
+  a change card (it kept the extra work off the shared lower-back limit), and the imported plan a day at a time; the
+  coach and off the rails rendered on Android. In the README, and in a gallery of 18 images (three new slides).
+- **Decision:** the app stays free until judging ends; afterwards the cloud features (the coach, tomorrow's session,
+  plan import and voice) become a subscription with a free trial, and logging on the device stays free.
