@@ -26,7 +26,9 @@ fun untimed(json: JsonElement?): List<String> =
     ((json as? JsonObject)?.get("items") as? JsonArray).orEmpty().mapNotNull { raw ->
         val o = raw as? JsonObject ?: return@mapNotNull null
         val name = o.str("name")?.trim().orEmpty()
-        if (o.str("kind") == "activity" && name.isNotEmpty() && (o.int("minutes") ?: 0) <= 0) name else null
+        // An activity the model filed as something else ("run", count 1) is asked about too.
+        val activity = o.str("kind") == "activity" || (o.str("kind") == "other" && !isLiftName(name) && findClass(name).known)
+        if (activity && name.isNotEmpty() && (o.int("minutes") ?: 0) <= 0) name else null
     }
 
 /** The model's judgement of what the line is for, or null when it did not say. */
@@ -98,7 +100,7 @@ fun fromModel(json: JsonElement?, source: String, learned: Learned = emptyMap(),
         }
         if (o.str("kind") == "other") {
             val item = toOffRail(name, o["count"])
-            val key = item.name.lowercase()
+            val key = railKey(item.name)
             val seen = counts[key]
             if (seen != null) seen += item.count
             else {
@@ -151,12 +153,18 @@ fun fromModel(json: JsonElement?, source: String, learned: Learned = emptyMap(),
     // largest is kept ("beer 3, beer 1, beer 1" is 3); otherwise each mention is one more ("beer, beer, beer" is 3).
     for (i in out.indices) {
         val r = out[i] as? Read.Other ?: continue
-        val said = counts[r.item.name.lowercase()].orEmpty()
+        val said = counts[railKey(r.item.name)].orEmpty()
         if (said.size < 2) continue
         val each = said.map { it ?: 1 }
         out[i] = Read.Other(r.item.copy(count = if (each.any { it > 1 }) each.max() else each.sum()))
     }
     return out.ifEmpty { null }
+}
+
+/** A thing and its plural are the same thing: "Beer" and "Beers" share a key ("glass" keeps its double s). */
+private fun railKey(name: String): String {
+    val k = name.lowercase()
+    return if (k.endsWith("ss")) k else k.removeSuffix("s")
 }
 
 private val SPACE_RUN = Regex("[$JS_SPACE]+")

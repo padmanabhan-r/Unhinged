@@ -76,9 +76,9 @@ class QuipTest {
         assertEquals("Off the rails: Beer ×2, Pizza. Trained: Bench press 32 reps, Plank 135 s, Run 20 min. That is 16 reps per beer.", quipFacts(mixed.first, mixed.second, mixed.third))
         assertEquals(
             listOf(
-                "2 beers and pizza, 32 reps, 135 seconds of holding still and 20 minutes of run. The beers are winning.",
-                "2 beers and pizza against 32 reps, 135 seconds of holding still and 20 minutes of run. Bold strategy.",
-                "32 reps, 135 seconds of holding still and 20 minutes of run and 2 beers and pizza. Balance, of a kind.",
+                "2 beers and pizza, 32 reps, 135 seconds of holding still and 20 minutes of running. The beers are winning.",
+                "2 beers and pizza against 32 reps, 135 seconds of holding still and 20 minutes of running. Bold strategy.",
+                "32 reps, 135 seconds of holding still and 20 minutes of running and 2 beers and pizza. Balance, of a kind.",
             ),
             listOf("s1", "a", "c").map { fallbackQuip(mixed.first, mixed.second, mixed.third, it) },
         )
@@ -91,11 +91,11 @@ class QuipTest {
         assertEquals("Off the rails: Wine ×1, Chips, Glass ×5. Trained: nothing.", quipFacts(emptyList(), emptyList(), idle))
         assertEquals(
             listOf(
-                "Wine, chips and 5 glass. A rest day with extra steps.", "Wine, chips and 5 glass logged. No training to report. The rails are officially off.",
-                "Wine, chips and 5 glass logged. No training to report. The rails are officially off.", "Wine, chips and 5 glass. A rest day with extra steps.",
-                "Wine, chips and 5 glass logged. No training to report. The rails are officially off.", "Wine, chips and 5 glass. A rest day with extra steps.",
-                "Wine, chips and 5 glass logged. No training to report. The rails are officially off.", "Wine, chips and 5 glass. A rest day with extra steps.",
-                "Wine, chips and 5 glass. A rest day with extra steps.",
+                "Wine, chips and 5 glasses. A rest day with extra steps.", "Wine, chips and 5 glasses logged. No training to report. The rails are officially off.",
+                "Wine, chips and 5 glasses logged. No training to report. The rails are officially off.", "Wine, chips and 5 glasses. A rest day with extra steps.",
+                "Wine, chips and 5 glasses logged. No training to report. The rails are officially off.", "Wine, chips and 5 glasses. A rest day with extra steps.",
+                "Wine, chips and 5 glasses logged. No training to report. The rails are officially off.", "Wine, chips and 5 glasses. A rest day with extra steps.",
+                "Wine, chips and 5 glasses. A rest day with extra steps.",
             ),
             seeds.map { fallbackQuip(emptyList(), emptyList(), idle, it) },
         )
@@ -190,5 +190,73 @@ class QuipTest {
             "had the flu, 2 teas", "visited mum in the ICU, 2 coffees", "physiotherapy then 2 beers", "migraine all day, pizza", "took 2 ibuprofen",
             "grandad passed away, 3 whiskies", "covid, netflix", "fever, 2 soups", "headache, chips", "A&E at midnight", "paracetamol and tea", "antibiotics, wine",
         )) assertTrue(line, touchy(line))
+    }
+
+    /* ---------------------------------------------------- the line written in code reads naturally */
+
+    private val run = ClassBlock("run 20 min", "Run", 20, Line.CARDIO)
+    private val sixSeeds = listOf("a", "b", "c", "d", "e", "f")
+
+    @Test
+    fun saysARunAsRunning() {
+        for (seed in sixSeeds) {
+            val line = fallbackQuip(emptyList(), listOf(run), listOf(beers), seed)
+            assertTrue(line, line.contains("20 minutes of running"))
+        }
+    }
+
+    @Test
+    fun makesPluralsTheUsualWay() {
+        fun say(r: OffRail) = sixSeeds.joinToString(" ") { fallbackQuip(emptyList(), emptyList(), listOf(r), it) }
+        for ((r, words) in listOf(
+            OffRail("Glass", 5) to "5 glasses", OffRail("Whisky", 3) to "3 whiskies", OffRail("Glass of wine", 2) to "2 glasses of wine",
+            OffRail("Beers", 3) to "3 beers", OffRail("Sandwich", 2) to "2 sandwiches",
+        )) assertTrue(words, say(r).contains(words))
+    }
+
+    /** The lines web/src/lib/quip.ts wrote for these: its plurals, and an activity said as the doing of it. */
+    @Test
+    fun writesTheSameWordsAsTheWebForPluralsAndActivities() {
+        assertEquals(
+            listOf(
+                "3 whiskies. A rest day with extra steps.", "2 glasses of wine. A rest day with extra steps.", "2 sandwiches. A rest day with extra steps.",
+                "3 beers. A rest day with extra steps.", "2 boxes. A rest day with extra steps.", "2 days. A rest day with extra steps.",
+                "4 pints of guinness. A rest day with extra steps.", "Glass. A rest day with extra steps.",
+            ),
+            listOf(
+                OffRail("Whisky", 3), OffRail("Glass of wine", 2), OffRail("Sandwich", 2), OffRail("Beers", 3), OffRail("Box", 2), OffRail("Day", 2),
+                OffRail("Pint of Guinness", 4), OffRail("Glass", 1),
+            ).map { fallbackQuip(emptyList(), emptyList(), listOf(it), "s1") },
+        )
+        val wine = listOf(OffRail("Glass of wine", 2))
+        val lifted = listOf(Station("", "Push-ups", null, 1, 10, null, null))
+        assertEquals(
+            listOf("running", "swimming", "stretching", "boxing", "yoga", "cycling").map { "2 glasses of wine, 10 reps and 25 minutes of $it. The glasses of wine are winning." },
+            listOf("Run", "Swim", "Stretch", "Box", "Yoga", "Cycling").map { fallbackQuip(lifted, listOf(ClassBlock("", it, 25, Line.CARDIO)), wine, "s1") },
+        )
+        assertEquals(
+            listOf("2 glasses of wine against 10 reps and 25 minutes of running. Bold strategy.", "10 reps and 25 minutes of running and 2 glasses of wine. Balance, of a kind."),
+            listOf("a", "c").map { fallbackQuip(lifted, listOf(ClassBlock("", "Run", 25, Line.CARDIO)), wine, it) },
+        )
+    }
+
+    /* ---------------------------------------------------- the line of a session that was changed */
+
+    private val was = Session("s1", "2026-11-25T04:00:00.000Z", "3 beers", Line.MOBILITY, readBy = ReadBy.CLOUD, offRails = listOf(beers), quip = "the old line")
+
+    @Test
+    fun isKeptWhenTheSameThingsAreStillOffTheRails() {
+        assertEquals("the old line", revisedQuip(was, emptyList(), emptyList(), listOf(beers), "3 beers, then 10 push-ups", false))
+    }
+
+    @Test
+    fun isWrittenAgainWhenTheThingsChangedAndDroppedWhenTheDayTurnedTouchy() {
+        assertEquals(firstQuip(emptyList(), emptyList(), listOf(pizza), "pizza", "s1"), revisedQuip(was, emptyList(), emptyList(), listOf(pizza), "pizza", false))
+        assertNull(revisedQuip(was, emptyList(), emptyList(), listOf(beers), "3 beers, then the hospital", false))
+        // As the web writes them for the same session.
+        assertEquals("Pizza. A rest day with extra steps.", revisedQuip(was, emptyList(), emptyList(), listOf(pizza), "pizza", false))
+        assertEquals("4 beers. A rest day with extra steps.", revisedQuip(was, emptyList(), emptyList(), listOf(OffRail("Beer", 4)), "4 beers", false))
+        assertEquals("3 beers. A rest day with extra steps.", revisedQuip(was.copy(quip = null), emptyList(), emptyList(), listOf(beers), "3 beers", false))
+        assertNull(revisedQuip(was, emptyList(), emptyList(), listOf(beers), "3 beers", true))
     }
 }

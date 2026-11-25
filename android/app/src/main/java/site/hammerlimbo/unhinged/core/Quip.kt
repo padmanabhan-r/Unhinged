@@ -8,7 +8,30 @@ package site.hammerlimbo.unhinged.core
 
 private fun lower(s: String) = s.lowercase()
 private fun cap(s: String) = s.replaceFirstChar { it.uppercase() }
-private fun plural(s: String) = if (s.endsWith("s", ignoreCase = true)) s else "${s}s"
+
+// The web's /ss$/i and the rest: (?i) here is ASCII-only, as JavaScript's /i is, and \z is its $ (the very end).
+private val ES_END = Regex("(?i)(?:ss|sh|ch|x|z)\\z")
+private val Y_END = Regex("(?i)[^aeiou]y\\z")
+private val S_END = Regex("(?i)s\\z")
+/** A first word, then " of" and the rest: JavaScript's \S+ and its dot (anything but a line break). */
+private val OF_REST = Regex("(?i)([^$JS_SPACE]+)( of [^\\n\\r\\u2028\\u2029]+)")
+
+/** The usual English plural of a word; a word already ending in a single s is taken as plural already ("beers"). */
+private fun pluralWord(w: String) = when {
+    ES_END.containsMatchIn(w) -> "${w}es"
+    Y_END.containsMatchIn(w) -> "${w.dropLast(1)}ies"
+    S_END.containsMatchIn(w) -> w
+    else -> "${w}s"
+}
+
+/** A name made plural: "glass of wine" becomes "glasses of wine". */
+private fun plural(s: String) = OF_REST.matchEntire(s)?.let { pluralWord(it.groupValues[1]) + it.groupValues[2] } ?: pluralWord(s)
+
+/** An activity said as the doing of it: "20 minutes of running", not "of run". */
+private val DOING = mapOf(
+    "run" to "running", "swim" to "swimming", "walk" to "walking", "ride" to "riding", "row" to "rowing", "hike" to "hiking", "jog" to "jogging",
+    "cycle" to "cycling", "spin" to "spinning", "climb" to "climbing", "skate" to "skating", "ski" to "skiing", "dance" to "dancing", "box" to "boxing", "stretch" to "stretching",
+)
 
 /** A number to one decimal place, written as the web writes it: 3.3, 12, never 12.0. */
 private fun one(n: Double): String = java.math.BigDecimal.valueOf(Math.floor(n * 10 + 0.5) / 10).stripTrailingZeros().toPlainString()
@@ -50,7 +73,7 @@ private fun trainedWords(stations: List<Station>, classes: List<ClassBlock>): St
     val parts = listOf(
         if (reps != 0) "$reps reps" else "",
         if (secs != 0) "$secs seconds of holding still" else "",
-        if (mins != 0) (if (classes.size == 1) "$mins minutes of ${lower(classes[0].name)}" else "$mins minutes moving") else "",
+        if (mins != 0) (if (classes.size == 1) "$mins minutes of ${lower(classes[0].name).let { DOING[it] ?: it }}" else "$mins minutes moving") else "",
     ).filter { it.isNotEmpty() }
     return if (parts.isNotEmpty()) list(parts) else null
 }
@@ -157,3 +180,12 @@ fun firstQuip(stations: List<Station>, classes: List<ClassBlock>, rails: List<Of
  */
 fun lateQuip(current: Session?, codeLine: String, text: String): Session? =
     if (current == null || current.quip != codeLine) null else current.copy(quip = text)
+
+/**
+ * The line of a session that was changed: the line it had while the same things are off the rails and the day is not
+ * touchy; otherwise the line written in code afresh, or none.
+ */
+fun revisedQuip(was: Session, stations: List<Station>, classes: List<ClassBlock>, rails: List<OffRail>, words: String, bodyNote: Boolean): String? {
+    if (was.offRails == rails && !was.quip.isNullOrEmpty() && !bodyNote && !touchy(words)) return was.quip
+    return firstQuip(stations, classes, rails, words, was.id, bodyNote)
+}

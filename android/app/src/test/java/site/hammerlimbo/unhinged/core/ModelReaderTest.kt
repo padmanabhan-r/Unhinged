@@ -132,6 +132,16 @@ class ModelReaderTest {
     }
 
     @Test
+    fun takesAThingAndItsPluralAsTheSameThing() {
+        assertEquals(listOf(Read.Other(OffRail("Beer", 2))), logged(other("beer", 1), other("Beers", 2)))
+    }
+
+    @Test
+    fun asksHowLongAnActivityTookWhenTheModelFiledItAsSomethingElse() {
+        assertEquals(listOf("run"), untimed(parseModelText("""{"intent":"log","items":[${other("run", 1)}]}""")))
+    }
+
+    @Test
     fun countsEachMentionWhenNoneHasANumber() {
         assertEquals(listOf(Read.Other(OffRail("Beer", 3))), logged(other("beer", null), other("beer", null), other("beer", null)))
     }

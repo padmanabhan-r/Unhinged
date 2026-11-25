@@ -406,8 +406,9 @@ fun LogScreen(
                     if (notes.isNotEmpty()) onNote?.invoke(notes.joinToString(", "), it.id)
                     // For words that cover several days, this also keeps their rest days and puts the next day's words back.
                     state.clearAfterSave(it, noted = notes.isNotEmpty(), sessions = sessions, zone = zone, onSave = onSave)
-                    // The line written in code shows at once; a model is asked for one to take its place.
-                    if (state.revise == null && it.quip != null) onQuip(it)
+                    // The line written in code shows at once; a model is asked for one to take its place whenever
+                    // the line is new.
+                    if (state.asksForLine(it)) onQuip(it)
                 }
             }
         }

@@ -1,6 +1,7 @@
 package site.hammerlimbo.unhinged.ui
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -395,7 +396,7 @@ class LogStateTest {
     }
 
     @Test
-    fun aChangedSessionKeepsItsThingsAndItsLineAndASuggestedOneHasNone() {
+    fun aChangedSessionKeepsItsThingsAndItsLine() {
         val saved = Session(
             "s1", "2026-11-18T12:00:00Z", "bench 4x8 @60, 3 beers", Line.STRENGTH, readShorthand("bench 4x8 @60"),
             offRails = listOf(OffRail("Beer", 3)), quip = "3 beers, 32 reps. The beers are winning.",
@@ -409,11 +410,64 @@ class LogStateTest {
         log.removeRail("saved-rail#0")
         val bare = log.build(items, read.isNotEmpty(), rails = log.rails(read).map { it.item })!!
         assertEquals(emptyList<OffRail>() to null, bare.offRails to bare.quip)
+    }
 
-        // A suggested session being started, or one being written for a coming day, has nothing off the rails.
+    @Test
+    fun aSuggestedSessionBeingStartedKeepsWhatWasSaidOffTheRailsAndOnePlannedAheadHasNone() {
         val plan = site.hammerlimbo.unhinged.core.Suggestion("p", "2026-11-25", "2026-11-24T20:00:00Z", ServedBy.CLOUD, Line.STRENGTH, emptyList(), "Rest.")
-        assertTrue(LogState(plan = plan).rails(listOf(Read.Other(OffRail("Beer", 3)))).isEmpty())
+        val log = LogState(plan = plan, today = wed)
+        log.answered("10 push-ups, then 2 beers", Read.Lift(Station("10 push-ups", "Push-ups", Group.PUSH, 1, 10, null, null)), Read.Other(OffRail("Beer", 2)))
+        val (read, items) = log.sheetNow()
+        val rails = log.rails(read)
+        assertEquals(listOf(OffRail("Beer", 2)), rails.map { it.item })
+        val s = log.build(items, read.isNotEmpty(), now = nine, servedBy = Served.ON_DEVICE, zone = zone, rails = rails.map { it.item })!!
+        assertEquals(listOf(OffRail("Beer", 2)), s.offRails)
+        assertEquals(fallbackQuip(s.stations, s.classes, s.offRails, s.id), s.quip)
+        // A session being written for a coming day has nothing off the rails.
         assertTrue(LogState(draft = Draft(null, wed)).rails(listOf(Read.Other(OffRail("Beer", 3)))).isEmpty())
+    }
+
+    private val beered = Session("s1", "2026-11-18T12:00:00Z", "3 beers", Line.MOBILITY, offRails = listOf(OffRail("Beer", 3)), quip = "the old line")
+
+    @Test
+    fun aChangedSessionGetsAFreshLineWhenItsThingsChangedAndNoneWhenTheDayTurnedTouchy() {
+        // A pizza said as well: the things changed, so the line is written again, for this session.
+        val more = LogState(revise = beered).apply { answered("a pizza", Read.Other(OffRail("Pizza", null))) }
+        val (r1, i1) = more.sheetNow()
+        val s1 = more.build(i1, r1.isNotEmpty(), rails = more.rails(r1).map { it.item })!!
+        assertEquals(listOf(OffRail("Beer", 3), OffRail("Pizza", null)), s1.offRails)
+        assertEquals(fallbackQuip(emptyList(), emptyList(), s1.offRails, "s1"), s1.quip)
+        // The same things, and words that are not a joke: no line at all.
+        val visit = LogState(revise = beered).apply { words = "then the hospital" }
+        val (r2, i2) = visit.sheet()
+        val s2 = visit.build(i2, r2.isNotEmpty(), rails = visit.rails(r2).map { it.item })!!
+        assertEquals(listOf(OffRail("Beer", 3)) to null, s2.offRails to s2.quip)
+        // The same things, with a note about the body: none either.
+        val sore = LogState(revise = beered).apply { words = "dips 3x10" }
+        val (r3, i3) = sore.sheet()
+        assertNull(sore.build(i3, r3.isNotEmpty(), rails = sore.rails(r3).map { it.item }, bodyNote = true)!!.quip)
+    }
+
+    @Test
+    fun aModelIsAskedForALineWheneverTheSavedLineIsNew() {
+        // A new session with a line.
+        val fresh = LogState(today = wed).apply { answered("3 beers", Read.Other(OffRail("Beer", 3))) }
+        val (r0, i0) = fresh.sheetNow()
+        assertTrue(fresh.asksForLine(fresh.build(i0, r0.isNotEmpty(), now = nine, zone = zone, rails = fresh.rails(r0).map { it.item })!!))
+        // A changed session that keeps its line: not asked again.
+        val same = LogState(revise = beered).apply { words = "dips 3x10" }
+        val (r1, i1) = same.sheet()
+        val kept = same.build(i1, r1.isNotEmpty(), rails = same.rails(r1).map { it.item })!!
+        assertEquals("the old line", kept.quip)
+        assertFalse(same.asksForLine(kept))
+        // A changed session whose things changed: its new line is asked for.
+        val more = LogState(revise = beered).apply { answered("a pizza", Read.Other(OffRail("Pizza", null))) }
+        val (r2, i2) = more.sheetNow()
+        assertTrue(more.asksForLine(more.build(i2, r2.isNotEmpty(), rails = more.rails(r2).map { it.item })!!))
+        // No line at all: nothing is asked.
+        val visit = LogState(revise = beered).apply { words = "then the hospital" }
+        val (r3, i3) = visit.sheet()
+        assertFalse(visit.asksForLine(visit.build(i3, r3.isNotEmpty(), rails = visit.rails(r3).map { it.item })!!))
     }
 
     @Test

@@ -26,6 +26,7 @@ import site.hammerlimbo.unhinged.core.applyEdit
 import site.hammerlimbo.unhinged.core.blankClass
 import site.hammerlimbo.unhinged.core.blankStation
 import site.hammerlimbo.unhinged.core.firstQuip
+import site.hammerlimbo.unhinged.core.revisedQuip
 import site.hammerlimbo.unhinged.core.changedByHand
 import site.hammerlimbo.unhinged.core.classChangedByHand
 import site.hammerlimbo.unhinged.core.openQuestion
@@ -279,11 +280,11 @@ class LogState(
 
     /**
      * Things that are not training: kept on the session, ridden apart on a grey line of their own and never counted;
-     * each can be taken off. Those of a saved session being changed come first. Never on a suggested session or a
-     * session being written for a coming day.
+     * each can be taken off. Those of a saved session being changed come first. A session being written for a coming
+     * day has none; one being started from a suggestion keeps what was said with it.
      */
     fun rails(read: List<Read>): List<RailItem> {
-        if (plan != null || draft != null) return emptyList()
+        if (draft != null) return emptyList()
         val all = revise?.offRails.orEmpty().mapIndexed { i, r -> RailItem("saved-rail#$i", r) } +
             read.mapIndexedNotNull { i, r -> (r as? Read.Other)?.let { RailItem("${it.item.name}#$i", it.item) } }
         return all.filter { it.key !in railsGone }
@@ -352,10 +353,16 @@ class LogState(
             },
         )
         // The app's line about the day: the one written in code at once, a model's when it arrives (never on a
-        // touchy day). A saved session being changed keeps the line it has.
-        val first = if (revise != null) revise.quip else firstQuip(stations, classes, rails, readText, base.id, bodyNote)
+        // touchy day). A saved session being changed keeps its line while the same things are off the rails.
+        val first = if (revise != null) revisedQuip(revise, stations, classes, rails, readText, bodyNote) else firstQuip(stations, classes, rails, readText, base.id, bodyNote)
         return base.copy(offRails = rails, quip = if (rails.isNotEmpty()) first else null)
     }
+
+    /**
+     * Whether a model is asked for a line to take the place of [session]'s: whenever its line is new, on a new
+     * session or a changed one whose things changed.
+     */
+    fun asksForLine(session: Session): Boolean = session.quip != null && session.quip != revise?.quip
 
     private fun reset() {
         spoken = false
