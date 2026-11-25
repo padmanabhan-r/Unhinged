@@ -10,7 +10,7 @@ android-apk.svg https://img.shields.io/badge/Android_APK-v0.3.0-f2a900?style=for
 event.svg https://img.shields.io/badge/%23BuildHybridAI-2026-f2a900?style=flat-square&labelColor=0b0e14
 platforms.svg https://img.shields.io/badge/platforms-Web_%7C_Android-2f6bff?style=flat-square&labelColor=0b0e14
 status.svg https://img.shields.io/badge/status-live_on_Google_Play-1f9d55?style=flat-square&labelColor=0b0e14
-tests.svg https://img.shields.io/badge/tests-283_web_%7C_400_Android_%7C_11_rules-1f9d55?style=flat-square&labelColor=0b0e14
+tests.svg https://img.shields.io/badge/tests-287_web_%7C_410_Android_%7C_11_rules-1f9d55?style=flat-square&labelColor=0b0e14
 release.svg https://img.shields.io/badge/release-v0.3.0-f4f1e8?style=flat-square&labelColor=0b0e14
 live.svg https://img.shields.io/badge/live-unhinged--log.web.app-2f6bff?style=flat-square&labelColor=0b0e14
 licence.svg https://img.shields.io/badge/licence-Apache--2.0-f4f1e8?style=flat-square&labelColor=0b0e14
