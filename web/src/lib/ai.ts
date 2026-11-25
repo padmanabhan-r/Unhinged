@@ -19,6 +19,7 @@ import { summaryPrompt, tidySummary } from './progress'
 import { DEFAULTS, readingTag, settings } from './settings'
 import { digest, PLAN_SCHEMA, planPrompt, toSuggestion, tomorrowOf } from './tomorrow'
 import { onceMoreIfBusy } from './retry'
+import { COACH_SCHEMA, type CoachTurn } from './coach'
 import type { LastWeight, Read } from './parse'
 import { tidyTranscript } from './voice'
 
@@ -258,6 +259,53 @@ export async function readNoteOnDevice(note: string): Promise<unknown | null> {
  * cannot take a PDF through Firebase AI Logic, and a page of small type needs the larger model. Returns null
  * when no plan could be found in it. It counts against this device's daily share like any other cloud call.
  */
+/**
+ * One turn of the coach: the conversation so far, with the context (plan, counts, shared limits) as the system
+ * instruction. Cloud only: Firebase AI Logic holds a conversation only in the cloud. The context changes as the plan
+ * and the log do, so the model is made fresh for each turn rather than kept. It counts against this device's daily
+ * share like any other cloud call; a busy cloud is asked once more.
+ */
+export async function askCoach(turns: CoachTurn[], context: string): Promise<{ json: unknown; ms: number }> {
+  const now = settings()
+  const kv = typeof localStorage === 'undefined' ? null : localStorage
+  if (kv && cloudCallsLeft(kv, new Date(), now.cloudCallsPerDay) === 0) {
+    const e = new DailyShareUsed()
+    noteCloudResult(e)
+    throw e
+  }
+  const app = firebaseApp()
+  if (!app) throw new Error('Firebase is not configured')
+  startAppCheck()
+  const ai = getAI(app, { backend: new GoogleAIBackend() })
+  const m = getGenerativeModel(ai, {
+    mode: InferenceMode.ONLY_IN_CLOUD,
+    inCloudParams: {
+      model: now.cloudModel,
+      systemInstruction: context,
+      generationConfig: { maxOutputTokens: 2000, responseMimeType: 'application/json', responseJsonSchema: COACH_SCHEMA as unknown as Record<string, unknown> },
+    },
+  })
+  const contents = turns.map((t) => ({ role: (t.role === 'user' ? 'user' : 'model') as 'user' | 'model', parts: [{ type: 'text' as const, text: t.text }] }))
+  const started = Date.now()
+  let result
+  try {
+    result = await onceMoreIfBusy(() =>
+      Promise.race([
+        m.generateContent({ contents }),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('network: the cloud took too long')), 40_000)),
+      ]),
+    )
+  } catch (e) {
+    noteCloudResult(e)
+    throw e
+  }
+  const ms = Date.now() - started
+  noteCloudResult(null)
+  recordModelCall('model_coach', 'cloud', started, ms)
+  if (kv) spendCloudCall(kv)
+  return { json: parseModelText(result.response.text()), ms }
+}
+
 export async function importPlan(base64: string, mimeType: 'image/jpeg' | 'application/pdf'): Promise<{ plan: Plan | null; ms: number }> {
   const now = settings()
   const kv = typeof localStorage === 'undefined' ? null : localStorage

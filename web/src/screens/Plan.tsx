@@ -42,6 +42,7 @@ export function PlanScreen({
   plan = null,
   onPlanSave,
   onPlanRemove,
+  onCoach,
 }: {
   suggestions: Suggestion[]
   sessions: Session[]
@@ -67,6 +68,8 @@ export function PlanScreen({
   plan?: Plan | null
   onPlanSave?: (p: Plan) => void
   onPlanRemove?: (p: Plan) => void
+  /** Opens the coach, to talk the plan through. Missing when there is no cloud model. */
+  onCoach?: () => void
 }) {
   const now = new Date()
   const showWhere = useShowWhere()
@@ -75,6 +78,7 @@ export function PlanScreen({
   const importer = onPlanSave && onPlanRemove ? <PlanImport plan={plan} onSave={onPlanSave} onRemove={onPlanRemove} onReport={onReport} next={view.kind === 'plan' ? view.suggestion.lifts : undefined} /> : null
   const change = (s?: Suggestion) => (
     <ChangePlan
+      onCoach={onCoach}
       onEdit={s ? () => onEdit(s) : undefined}
       onType={() => onType(s?.forDay ?? draftDay(now))}
       importer={importer}
@@ -364,6 +368,7 @@ const PencilIcon = () => (
  * have it written now. "Write it for me" needs a model and something logged.
  */
 function ChangePlan({
+  onCoach,
   onEdit,
   onType,
   importer,
@@ -371,6 +376,7 @@ function ChangePlan({
   planning,
   error,
 }: {
+  onCoach?: () => void
   onEdit?: () => void
   onType: () => void
   importer: React.ReactNode
@@ -381,6 +387,11 @@ function ChangePlan({
   return (
     <section className="changeplan" aria-label="Change the plan">
       <h3>Change the plan</h3>
+      {onCoach && (
+        <button className="btn wide yes" onClick={onCoach}>
+          Talk it through with the coach
+        </button>
+      )}
       {onEdit && (
         <button className="btn wide" onClick={onEdit}>
           Edit this session

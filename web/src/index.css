@@ -3002,6 +3002,157 @@ button {
 }
 
 /* Which day the sheet is for: the day said, what comes after it, rest days; or a picker for an earlier day. */
+/* The coach: a conversation about the plan, with changes shown as cards to apply. */
+.coach {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  padding: 8px 16px 24px;
+}
+
+.coachhead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.coachhead h2 {
+  flex: 1;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.coachintro,
+.coachlimits p {
+  color: var(--porcelain-2);
+  font-size: 0.9375rem;
+  line-height: 22px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.chip {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--rule-lift);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--porcelain);
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chip.on {
+  border-color: var(--mobility);
+  color: var(--porcelain);
+  box-shadow: inset 3px 0 0 var(--mobility);
+}
+
+.coachturns {
+  display: grid;
+  gap: 12px;
+}
+
+.turn {
+  display: grid;
+  gap: 10px;
+  max-width: 88%;
+  animation: rise 0.24s var(--out) both;
+}
+
+.turn p {
+  padding: 10px 14px;
+  border-radius: 16px;
+  font-size: 0.9375rem;
+  line-height: 22px;
+  white-space: pre-wrap;
+}
+
+.turn.me {
+  justify-self: end;
+}
+
+.turn.me p {
+  background: var(--enamel-lift);
+  border-bottom-right-radius: 6px;
+}
+
+.turn.coach p {
+  border: 1px solid var(--rule);
+  background: var(--card);
+  border-bottom-left-radius: 6px;
+}
+
+.turn.thinking {
+  padding: 4px 2px;
+  color: var(--porcelain-2);
+  font-style: italic;
+}
+
+.proposal {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--rule-lift);
+  border-left: 3px solid var(--strength);
+  border-radius: 14px;
+  background: var(--enamel-deep);
+}
+
+.proposal h3 {
+  font-family: var(--cond);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--porcelain-2);
+}
+
+.proposal ul {
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.turn .proposal .applied {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mobility);
+  font-weight: 700;
+}
+
+.coachask {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 8px;
+  align-items: end;
+  padding: 10px 0 4px;
+  background: linear-gradient(transparent, var(--enamel) 30%);
+}
+
+.coachask textarea {
+  flex: 1;
+  min-height: 48px;
+  max-height: 160px;
+  padding: 12px 14px;
+  border: 1px solid var(--rule-lift);
+  border-radius: 14px;
+  background: var(--enamel-well);
+  color: var(--porcelain);
+  font: inherit;
+  resize: none;
+}
+
 /* A rest day in History: one muted line. */
 .history article.restday {
   opacity: 0.8;

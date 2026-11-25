@@ -65,7 +65,7 @@ export interface Plan {
   id: string
   at: string
   title: string
-  from: 'photo' | 'pdf' | 'typed'
+  from: 'photo' | 'pdf' | 'typed' | 'coach'
   days: Array<{ name: string; lifts: PlannedLift[] }>
   /** When it was last changed, on whichever device: settles a change made on two devices. */
   changedAt?: string

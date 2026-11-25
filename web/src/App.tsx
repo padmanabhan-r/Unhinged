@@ -20,6 +20,7 @@ import { Home } from './screens/Home'
 import { Insights } from './screens/Insights'
 import { Log } from './screens/Log'
 import { PlanScreen } from './screens/Plan'
+import { Coach } from './screens/Coach'
 import { Settings } from './screens/Settings'
 import { Tour } from './screens/Tour'
 import { LinePage, LiftPage } from './screens/Detail'
@@ -73,6 +74,8 @@ export default function App() {
   const sessions = useCollection(storage.sessions)
   const suggestions = useCollection(storage.suggestions)
   const bodyNotes = useCollection(privateStore.bodyNotes)
+  // The coach opens over Plan.
+  const [coaching, setCoaching] = useState(false)
   // The training plan the person imported, if any. (`plan` below is a suggested session being started.)
   const ownPlan = currentPlan(useCollection(storage.plans))
   const wide = useMedia(WIDE)
@@ -337,8 +340,22 @@ export default function App() {
             onDeleteNote={(n) => void privateStore.bodyNotes.remove(n.id)}
           />
         )}
-        {!aiOpen && tab === 'plan' && (
+        {!aiOpen && tab === 'plan' && coaching && (
+          <Coach
+            plan={ownPlan}
+            sessions={sessions}
+            notes={bodyNotes}
+            onApply={(p) => {
+              // One plan is in use at a time: the coach's takes the place of the old.
+              for (const old of storage.plans.current()) void storage.plans.remove(old.id)
+              void storage.plans.put(p)
+            }}
+            onClose={() => setCoaching(false)}
+          />
+        )}
+        {!aiOpen && tab === 'plan' && !coaching && (
           <PlanScreen
+            onCoach={firebaseConfigured ? () => setCoaching(true) : undefined}
             suggestions={suggestions}
             sessions={sessions}
             onLog={() => go('log')}
