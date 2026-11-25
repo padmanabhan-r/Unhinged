@@ -50,6 +50,13 @@ export interface Session {
   changedAt?: string
 }
 
+/** Something done that is not training ("3 beers", "pizza"): kept on the session, never counted as training. */
+export interface OffRail {
+  name: string
+  /** How many, when a number was said or could be counted; null otherwise. */
+  count: number | null
+}
+
 /** A lift as a plan or a suggestion states it, before it has been done. */
 export interface PlannedLift {
   name: string

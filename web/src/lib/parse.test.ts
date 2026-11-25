@@ -70,7 +70,7 @@ describe('activities logged as time', () => {
   })
   it('keeps lifts and classes in the order they were written', () => {
     const r = readLine('spin class 45min then crunches 3x20, bench 4x8 @60')
-    expect(r.map((x) => (x.kind === 'class' ? x.block.name : x.station.name))).toEqual(['Spin', 'Crunches', 'Bench press'])
+    expect(r.map((x) => (x.kind === 'class' ? x.block.name : x.kind === 'lift' ? x.station.name : x.item.name))).toEqual(['Spin', 'Crunches', 'Bench press'])
   })
   it('does not turn a note or a rest into a class', () => {
     expect(readLine('felt great today')).toEqual([])

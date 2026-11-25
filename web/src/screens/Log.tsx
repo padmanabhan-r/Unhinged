@@ -240,7 +240,7 @@ export function Log({
   revise?.classes.forEach((c, i) => pushClass(`saved-class#${i}`, c, false))
   read.forEach(({ r, served }, i) => {
     if (r.kind === 'lift') pushLift(`${r.station.source}#${served ?? 'rules'}#${i}`, r.station, false, served)
-    else pushClass(`${r.block.source}#${served ?? 'rules'}#${i}`, r.block, false, served)
+    else if (r.kind === 'class') pushClass(`${r.block.source}#${served ?? 'rules'}#${i}`, r.block, false, served)
   })
   for (const a of added) {
     if (a.kind === 'lift') pushLift(a.key, blankStation(), true)

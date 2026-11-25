@@ -100,3 +100,33 @@ describe('the whole-line reader', () => {
     expect(fromModel(json, 'x')).toBeNull()
   })
 })
+
+describe('things that are not training', () => {
+  const none = { sets: null, reps: null, seconds: null, weight: null, unit: null, minutes: null, line: null }
+  const other = (name: string, count: number | null) => ({ kind: 'other', name, count, ...none })
+
+  it('reads them apart from lifts and activities', () => {
+    const got = fromModel({ intent: 'log', items: [other('beer', 3), { kind: 'lift', name: 'push-ups', sets: 1, reps: 10, seconds: null, weight: null, unit: 'none', minutes: null, line: null, count: null }] }, 'x')
+    expect(got).toContainEqual({ kind: 'other', item: { name: 'Beer', count: 3 } })
+    expect(got?.some((r) => r.kind === 'lift')).toBe(true)
+  })
+
+  it('adds up the same thing said twice', () => {
+    expect(fromModel({ intent: 'log', items: [other('beer', 1), other('Beer', 1)] }, 'x')).toEqual([{ kind: 'other', item: { name: 'Beer', count: 2 } }])
+  })
+
+  it('drops a count that is not a sensible whole number', () => {
+    for (const n of [0, 1000, 2.5]) expect(fromModel({ intent: 'log', items: [other('beer', n)] }, 'x')).toEqual([{ kind: 'other', item: { name: 'Beer', count: null } }])
+  })
+
+  it('cuts a long name at a word', () => {
+    const got = fromModel({ intent: 'log', items: [other('an extremely long and winding description of a very late night out', null)] }, 'x')
+    const name = got?.[0].kind === 'other' ? got[0].item.name : ''
+    expect(name.length).toBeLessThanOrEqual(40)
+    expect(name).toBe('An extremely long and winding')
+  })
+
+  it('tells the reader about them, in the rules kept in code', () => {
+    expect(readingPrompt('3 beers')).toMatch(/kind "other"/)
+  })
+})

@@ -1,6 +1,6 @@
 import { findLift, type Line } from './lifts'
 import { findClass, type Learned } from './classes'
-import type { ClassBlock, Station } from './model'
+import type { ClassBlock, OffRail, Station } from './model'
 import { splitNote } from './notes'
 
 export type { Station }
@@ -19,7 +19,7 @@ const DISTANCE = /\d+(?:\.\d+)?\s*(?:km|k|mi|miles?)\b/gi
 const FILLER = /\b(?:class|session|workout|of|for|in|a|an|did|went|to|the|today|this|morning|evening)\b/gi
 
 /** One thing read from the user's words, in the order they wrote it. */
-export type Read = { kind: 'lift'; station: Station } | { kind: 'class'; block: ClassBlock }
+export type Read = { kind: 'lift'; station: Station } | { kind: 'class'; block: ClassBlock } | { kind: 'other'; item: OffRail }
 
 const LB = 0.45359237
 

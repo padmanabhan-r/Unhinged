@@ -1,6 +1,6 @@
 import { findClass, type Learned } from './classes'
 import { findLift, LIFT_NAMES } from './lifts'
-import type { ClassBlock, Station } from './model'
+import type { ClassBlock, OffRail, Station } from './model'
 import { scrubForCloud } from './notes'
 import type { LastWeight, Read } from './parse'
 import { DEFAULTS, READING_RULES } from './settings'
@@ -29,7 +29,7 @@ export function intentOf(json: unknown): Intent | null {
 
 /** One thing the model read, before it is checked. */
 export interface ModelItem {
-  kind: 'lift' | 'activity'
+  kind: 'lift' | 'activity' | 'other'
   name: string
   sets: number | null
   reps: number | null
@@ -39,6 +39,8 @@ export interface ModelItem {
   minutes: number | null
   /** For an activity: the line it rides on, as the model judged it. */
   line?: Line | null
+  /** For something that is not training: how many, when said or countable. */
+  count?: number | null
 }
 
 /** The JSON Schema the model's answer must follow, on the device and in the cloud. */
@@ -51,7 +53,7 @@ export const READING_SCHEMA = {
       items: {
         type: 'object',
         properties: {
-          kind: { type: 'string', enum: ['lift', 'activity'] },
+          kind: { type: 'string', enum: ['lift', 'activity', 'other'] },
           name: { type: 'string' },
           sets: { type: ['integer', 'null'] },
           reps: { type: ['integer', 'null'] },
@@ -60,8 +62,9 @@ export const READING_SCHEMA = {
           unit: { type: ['string', 'null'], enum: ['kg', 'lb', 'none', null] },
           minutes: { type: ['integer', 'null'] },
           line: { type: ['string', 'null'], enum: ['strength', 'cardio', 'sport', 'mobility', null] },
+          count: { type: ['integer', 'null'] },
         },
-        required: ['kind', 'name', 'sets', 'reps', 'seconds', 'weight', 'unit', 'minutes', 'line'],
+        required: ['kind', 'name', 'sets', 'reps', 'seconds', 'weight', 'unit', 'minutes', 'line', 'count'],
       },
     },
   },
@@ -108,6 +111,14 @@ function toBlock(item: ModelItem, source: string, learned: Learned): ClassBlock 
   return said ? { source, name: info.name, minutes: item.minutes, line: said } : { source, name: info.name, minutes: item.minutes, line: info.line, unsure: true }
 }
 
+/** A thing that is not training, tidied: a short name with a capital, and a count only when it is a sensible whole number. */
+function toOffRail(item: ModelItem): OffRail {
+  let name = item.name.trim().replace(/\s+/g, ' ')
+  if (name.length > 40) name = name.slice(0, 41).replace(/\s+\S*$/, '').slice(0, 40)
+  const n = Number(item.count)
+  return { name: name.charAt(0).toUpperCase() + name.slice(1), count: Number.isInteger(n) && n >= 1 && n <= 100 ? n : null }
+}
+
 const sameSet = (a: Station, b: Station) =>
   a.name === b.name && a.reps === b.reps && a.seconds === b.seconds && a.kg === b.kg
 
@@ -121,6 +132,13 @@ export function fromModel(json: unknown, source: string, learned: Learned = {}, 
   const out: Read[] = []
   for (const raw of items as ModelItem[]) {
     if (!raw || typeof raw.name !== 'string' || !raw.name.trim()) continue
+    if (raw.kind === 'other') {
+      const item = toOffRail(raw)
+      const same = out.find((r): r is Extract<Read, { kind: 'other' }> => r.kind === 'other' && r.item.name.toLowerCase() === item.name.toLowerCase())
+      if (!same) out.push({ kind: 'other', item })
+      else if (same.item.count !== null || item.count !== null) same.item = { ...same.item, count: (same.item.count ?? 1) + (item.count ?? 1) }
+      continue
+    }
     if (raw.kind === 'activity') {
       const block = toBlock(raw, source, learned)
       if (block) out.push({ kind: 'class', block })

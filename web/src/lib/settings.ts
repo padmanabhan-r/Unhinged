@@ -103,7 +103,9 @@ export function settingsFrom(raw: Record<string, string | undefined>): Settings 
 export const READING_RULES =
   'Say what the entry is for in "intent": "log" when it says what they did, "note" when it is only about how they or their body feel, "question" when it asks something, "unclear" otherwise. ' +
   'A session given only by muscle or type and time ("chest day for an hour", "legs 45 min") is one activity with its minutes. ' +
-  'For an activity give its line: "strength", "cardio", "sport" or "mobility"; for a lift give line null.'
+  'For an activity give its line: "strength", "cardio", "sport" or "mobility"; for a lift give line null. ' +
+  'Anything they did that is not training (a drink, food, a late night, hours on the sofa) is kind "other": its name in a word or two, and "count" when a number is said or can be counted ("a beer, another, another one" is 3), else null. Never make it a lift or an activity. How they or their body feel is still not an item. ' +
+  'Give "count" null for every lift and activity.'
 
 export function readingTag(s: Settings): string {
   let h = 5381
