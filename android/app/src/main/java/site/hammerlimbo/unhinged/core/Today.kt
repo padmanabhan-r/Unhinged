@@ -18,7 +18,8 @@ private fun latestFor(suggestions: List<Suggestion>, day: LocalDate): Suggestion
  * written; otherwise what was done today, or an empty state.
  */
 fun todayView(suggestions: List<Suggestion>, sessions: List<Session>, today: LocalDate, zone: ZoneId): TodayView {
-    val loggedToday = sessions.filter { it.day(zone) == today }
+    // A rest day logged today is not a workout done.
+    val loggedToday = sessions.filter { !it.rest && it.day(zone) == today }
     val forToday = latestFor(suggestions, today)
     val forTomorrow = latestFor(suggestions, today.plusDays(1))
     return when {

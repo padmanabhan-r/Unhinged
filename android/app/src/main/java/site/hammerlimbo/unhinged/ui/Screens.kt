@@ -148,9 +148,12 @@ fun HistoryScreen(
                 item(key = "day-${group.day}", contentType = "day") {
                     BasicText(dayLabel(group.day, today), Modifier.padding(top = 14.dp, bottom = 8.dp, start = 2.dp).semantics { heading() }, style = Type.day)
                 }
-                items(group.sessions, key = { it.id }, contentType = { "session" }) { s ->
+                items(group.sessions, key = { it.id }, contentType = { if (it.rest) "rest" else "session" }) { s ->
                     Column(Modifier.animateItem()) {
-                        SessionCard(s, zone, notes.filter { it.sessionId == s.id }, onDeleteNote, bests[s.id].orEmpty(), onEdit = { onEdit(s) }, onDelete = {
+                        if (s.rest) RestCard(onDelete = {
+                            onDelete(s)
+                            deleted = s
+                        }) else SessionCard(s, zone, notes.filter { it.sessionId == s.id }, onDeleteNote, bests[s.id].orEmpty(), onEdit = { onEdit(s) }, onDelete = {
                             onDelete(s)
                             deleted = s
                         })
@@ -166,7 +169,7 @@ fun HistoryScreen(
                         .semantics { liveRegion = LiveRegionMode.Polite },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    BasicText("Session deleted.", Modifier.weight(1f), style = Type.row.copy(fontSize = Type.small.fontSize * 1.14f))
+                    BasicText(if (gone.rest) "Rest day deleted." else "Session deleted.", Modifier.weight(1f), style = Type.row.copy(fontSize = Type.small.fontSize * 1.14f))
                     Btn("Undo", filled = true) {
                         onRestore(gone)
                         deleted = null
@@ -174,6 +177,20 @@ fun HistoryScreen(
                 }
             }
         }
+    }
+}
+
+/** A rest day the person logged: one muted line, with only Delete. */
+@Composable
+private fun RestCard(onDelete: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().card(Ink.card.copy(alpha = 0.8f), Ink.rule.copy(alpha = 0.8f)).padding(start = 14.dp, end = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.width(18.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(Ink.porcelain3))
+        HSpace(8.dp)
+        Label("Rest day", Modifier.weight(1f))
+        TextAction("Delete", label = "Delete the rest day", onClick = onDelete)
     }
 }
 

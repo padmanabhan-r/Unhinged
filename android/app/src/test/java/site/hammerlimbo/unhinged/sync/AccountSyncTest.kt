@@ -272,4 +272,28 @@ class AccountSyncTest {
         assertFalse("reports" in p.cloud.docs.keys)
         assertNotNull(p.backup.account)
     }
+
+    @Test fun `a rest day keeps its flag through Firestore's fields and both ways through the sync`() = runTest(UnconfinedTestDispatcher()) {
+        val rest = Session(id = "rest-mon", at = "2026-11-23T06:30:00Z", words = "Rest day", line = Line.MOBILITY, readBy = site.hammerlimbo.unhinged.core.ReadBy.MANUAL, rest = true)
+        // As Firestore stores it, plain fields, and read back the way the sync reads them.
+        val fields = rest.cloudRecord().json.mapValues { plain(it.value) }
+        assertEquals(true, fields["rest"])
+        val lenient = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+        assertEquals(rest, lenient.decodeFromJsonElement(Session.serializer(), kotlinx.serialization.json.JsonObject(fields.mapValues { json(it.value) })))
+        // Any other session carries no rest field, the same shape as the web's, and one kept before it existed still loads.
+        assertFalse("rest" in session("a").cloudRecord().json)
+        assertFalse(lenient.decodeFromString(Session.serializer(), """{"id":"old","at":"2026-11-20T10:00:00Z","words":"bench 4x8 @60","line":"strength"}""").rest)
+
+        // A rest day made on the web reaches this phone; one made here reaches the account.
+        val cloud = FakeCloud()
+        val web = kotlinx.serialization.json.Json.parseToJsonElement(
+            """{"id":"rest-web","at":"2026-11-24T06:30:00.000Z","words":"Rest day","line":"mobility","stations":[],"classes":[],"readBy":"manual","rest":true,"changedAt":"2026-11-25T03:00:00.000Z"}""",
+        ) as kotlinx.serialization.json.JsonObject
+        cloud.elsewhere("sessions", listOf(site.hammerlimbo.unhinged.core.CloudRecord("rest-web", web)))
+        val p = phone(cloud)
+        p.storage.sessions.put(rest)
+        p.backup.signInWith({ "token" })
+        assertTrue(p.storage.sessions.items.value.first { it.id == "rest-web" }.rest)
+        assertEquals(kotlinx.serialization.json.JsonPrimitive(true), cloud.docs.getValue("sessions").getValue("rest-mon").json["rest"])
+    }
 }

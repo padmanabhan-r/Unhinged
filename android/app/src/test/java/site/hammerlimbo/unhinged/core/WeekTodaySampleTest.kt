@@ -49,6 +49,13 @@ class WeekTodaySampleTest {
         assertEquals(TodayView.Empty(hasHistory = false), todayView(emptyList(), emptyList(), today, zone))
     }
 
+    @Test
+    fun todayDoesNotTakeARestDayLoggedTodayForAWorkoutDone() {
+        val rest = session("r", at(20)).copy(rest = true, stations = emptyList(), classes = emptyList())
+        val forToday = suggestion("a", "2026-11-20")
+        assertEquals(TodayView.Plan(forToday, tomorrow = false), todayView(listOf(forToday), listOf(rest), today, zone))
+    }
+
     /** The same cases as web/src/lib/sample.test.ts. */
     private val noon = java.time.LocalTime.NOON
     private val sample = sampleSessions(today, zone, noon)

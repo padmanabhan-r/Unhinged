@@ -111,10 +111,10 @@ fun Btn(text: String, modifier: Modifier = Modifier, filled: Boolean = false, en
     }
 }
 
-/** The small text control used for "Change", "Cancel", "Remove", "Delete". 44dp tall. */
+/** The small text control used for "Change", "Cancel", "Remove", "Delete". 44dp tall. [label] is what a screen reader says, if not the text. */
 @Composable
-fun TextAction(text: String, modifier: Modifier = Modifier, bright: Boolean = false, onClick: () -> Unit) {
-    Box(modifier.press(onClick = onClick).height(44.dp).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+fun TextAction(text: String, modifier: Modifier = Modifier, bright: Boolean = false, label: String? = null, onClick: () -> Unit) {
+    Box(modifier.press(label = label, onClick = onClick).height(44.dp).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
         Label(text, bright = bright)
     }
 }

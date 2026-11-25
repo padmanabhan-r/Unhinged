@@ -30,7 +30,18 @@ import site.hammerlimbo.unhinged.core.openQuestion
 import site.hammerlimbo.unhinged.core.readLine
 import site.hammerlimbo.unhinged.core.sessionLine
 import site.hammerlimbo.unhinged.core.toStation
+import site.hammerlimbo.unhinged.core.DayPart
+import site.hammerlimbo.unhinged.core.DaySplit
+import site.hammerlimbo.unhinged.core.atOn
+import site.hammerlimbo.unhinged.core.day
+import site.hammerlimbo.unhinged.core.dayKey
+import site.hammerlimbo.unhinged.core.phraseFor
+import site.hammerlimbo.unhinged.core.splitDays
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import java.util.UUID
 
 enum class ByHand(val label: String) { ADDED("Added by hand"), CHANGED("Changed by hand") }
@@ -67,6 +78,8 @@ class LogState(
     val plan: Suggestion? = null,
     /** A session being written or changed for a coming day. Saving keeps it as that day's suggested session, not as a log. */
     val draft: Draft? = null,
+    /** The day it is, for days said in words. The Log screen sets it to the day it is shown for. */
+    var today: LocalDate = LocalDate.now(),
 ) {
     var words by mutableStateOf("")
     var editing by mutableStateOf<Pair<String, Field>?>(null)
@@ -87,18 +100,119 @@ class LogState(
     private val added = mutableStateListOf<Pair<String, Boolean>>() // key, isClass
     private var nextId = 0
 
-    fun read(lastWeight: LastWeight, learned: Learned = emptyMap()): List<Read> = readLine(words, lastWeight, learned)
+    /* ---------------------------------------------------------- days */
+
+    // A line can name earlier days and rest days ("rested Monday, Saturday bench 4x8 @60, Sunday 5k"): it is split
+    // into days, and the sheet holds one day at a time, the oldest first. Not while changing a session or a plan.
+
+    /** Whether days said in the words are read: only for a normal log. */
+    val dayed: Boolean get() = revise == null && plan == null && draft == null
+
+    private var splitFor: Pair<String, LocalDate>? = null
+    private var splitDone: DaySplit? = null
+
+    /** The words split into days, or null while changing a session, starting a plan or drafting a day's session. */
+    val split: DaySplit?
+        get() {
+            if (!dayed) return null
+            val key = words to today
+            if (key != splitFor) {
+                splitDone = splitDays(words, today)
+                splitFor = key
+            }
+            return splitDone
+        }
+
+    /** Whether the words name a day: the sheet is then for the oldest day named. */
+    val multi: Boolean get() = split?.named == true
+
+    /** The day on the sheet, for words that name days; null when they name only rest days, or none. */
+    val active: DayPart? get() = if (multi) split?.parts?.firstOrNull() else null
+
+    /** What is read: the oldest named day's words, or the words as they are when they name no day. */
+    val readText: String get() = if (multi) active?.text.orEmpty() else words
+
+    /** A day picked by hand for a line that names none, as YYYY-MM-DD; null for today. Reset after a save. */
+    var dayPick by mutableStateOf<String?>(null)
+
+    /** The day the session is kept on, as YYYY-MM-DD, or null for now. */
+    val forDay: String? get() = active?.day ?: if (dayed) dayPick else null
+
+    /** What the last save kept beyond the session: rest days, and the days still to be said. */
+    var restNote by mutableStateOf<String?>(null)
+
+    /** The day saved just before the next day's words were put back in the box, as YYYY-MM-DD. */
+    var lastDay by mutableStateOf<String?>(null)
+
+    /** Whether Save keeps only rest days: the words name rest days and there is nothing on the sheet. */
+    fun restsOnly(hasSession: Boolean): Boolean = !hasSession && multi && split?.rests.orEmpty().isNotEmpty()
+
+    /** What Save says for a normal log: the rest days it keeps, or the earlier day it saves on; null for the usual words. */
+    fun saveWord(hasSession: Boolean): String? {
+        val day = forDay
+        return when {
+            restsOnly(hasSession) -> split!!.rests.size.let { if (it == 1) "Save the rest day" else "Save $it rest days" }
+            day != null && day != dayKey(today) -> "Save ${weekdayOf(day)}"
+            else -> null
+        }
+    }
+
+    /** The line above Save for words that name days: which day is on the sheet, what follows, and the rest days. */
+    val dayLine: DayLine?
+        get() {
+            val s = split?.takeIf { it.named } ?: return null
+            val rest = buildString {
+                if (s.parts.size > 1) append(" · then ${s.parts.drop(1).joinToString(", ") { shortDay(it.day) }}")
+                if (s.rests.isNotEmpty()) append(" · Rest: ${s.rests.joinToString(", ", transform = ::shortDay)}")
+                if (s.empty.isNotEmpty()) append(" · Nothing to log yet for ${s.empty.joinToString(", ", transform = ::shortDay)}")
+            }
+            return DayLine(lastDay?.let { "${longDay(it)} saved. " }, active?.let { longDay(it.day) } ?: "Rest days", rest)
+        }
+
+    /** The days a line that names none can be kept on: today and the six before it, newest first, with their names. */
+    fun pickable(): List<Pair<String, String>> = (0L until 7L).map { i ->
+        val d = dayKey(today.minusDays(i))
+        d to when (i) { 0L -> "Today"; 1L -> "Yesterday"; else -> longDay(d) }
+    }
+
+    /** Keeps a rest record for each of [days] not already kept as rest; returns the days. */
+    private fun saveRests(days: List<String>, sessions: List<Session>, zone: ZoneId, now: Instant, onSave: (Session) -> Unit): List<String> {
+        val kept = sessions.filter { it.rest }.map { dayKey(it.day(zone)) }.toSet()
+        for (d in days.filter { it !in kept }) {
+            onSave(Session(UUID.randomUUID().toString(), atOn(d, today, zone, now, hour = 12), "Rest day", Line.MOBILITY, readBy = ReadBy.MANUAL, rest = true))
+        }
+        return days
+    }
+
+    /** Words that name rest days and nothing to log: keeps the rest days, through [onSave]. [sessions] is what is kept already. */
+    fun keepRests(sessions: List<Session>, zone: ZoneId, onSave: (Session) -> Unit, now: Instant = Instant.now()) {
+        val s = split ?: return
+        restNote = restSummary(saveRests(s.rests, sessions, zone, now, onSave), s.empty)
+        saved = null
+        savedNote = false
+        lastDay = null
+        reset()
+    }
+
+    /** What is said once a session is saved: the day, when it was not today, what it holds, and any rest days kept. */
+    fun savedMessage(zone: ZoneId): String? = saved?.let { s ->
+        val day = s.day(zone)
+        "Saved${if (day == today) "" else " for ${longDay(dayKey(day))}"}. ${savedSummary(s)}." +
+            (if (savedNote) " Your note stays on this phone." else "") + (restNote?.let { " $it" } ?: "")
+    }
+
+    fun read(lastWeight: LastWeight, learned: Learned = emptyMap()): List<Read> = readLine(readText, lastWeight, learned)
 
     /** What the model made of the line, and the exact text it was given (the line with any body note removed). */
     var line by mutableStateOf<LineRead?>(null)
 
     /** What is sent to the model for the words as they stand: never a body note. */
-    val input: String get() = site.hammerlimbo.unhinged.core.modelInput(words.trim())
+    val input: String get() = site.hammerlimbo.unhinged.core.modelInput(readText.trim())
 
     /** The model's answer for the words as they stand, or null while there is none. */
     val current: ModelState? get() = line?.takeIf { it.input == input }?.state
 
-    fun parts(lastWeight: LastWeight, learned: Learned = emptyMap()): List<Part> = readParts(words, lastWeight, learned)
+    fun parts(lastWeight: LastWeight, learned: Learned = emptyMap()): List<Part> = readParts(readText, lastWeight, learned)
 
     /**
      * The reading: the model's for the whole line once it has answered with something to log; until then, or
@@ -174,6 +288,8 @@ class LogState(
         servedBy: Served? = null,
         /** The words about the workout, when something about the body was split off them; null to keep the words as typed. */
         said: String? = null,
+        /** For keeping the session on an earlier day, at this time of day. */
+        zone: ZoneId = ZoneId.systemDefault(),
     ): Session? {
         val stations = items.filterIsInstance<SheetItem.Lift>().map { it.shown }.filter { it.name.isNotEmpty() }
         val classes = items.filterIsInstance<SheetItem.Class>().map { it.shown }.filter { it.name.isNotEmpty() }
@@ -182,12 +298,12 @@ class LogState(
         val line = sessionLine(stations, classes)
         // The session keeps the words about the workout. What was said about the body is kept apart, in the
         // private store, so nothing about the body is in a record that could ever be synced.
-        val typed = said ?: words.trim()
+        val typed = said ?: readText.trim()
         return revise?.copy(
             words = listOf(revise.words, typed).filter { it.isNotEmpty() }.joinToString(", "),
             line = line, stations = stations, classes = classes,
         ) ?: Session(
-            id = UUID.randomUUID().toString(), at = now.toString(), words = typed, line = line,
+            id = UUID.randomUUID().toString(), at = forDay?.let { atOn(it, today, zone, now) } ?: now.toString(), words = typed, line = line,
             stations = stations, classes = classes,
             readBy = when {
                 servedBy == Served.ON_DEVICE -> ReadBy.ON_DEVICE
@@ -198,24 +314,77 @@ class LogState(
         )
     }
 
-    /** After a line that was only about the body was kept as a note. */
-    fun clearAfterNote() {
-        saved = null
-        savedNote = true
+    private fun reset() {
         spoken = false
         words = ""
+        dayPick = null
         edits.clear(); classEdits.clear(); added.clear(); line = null
         editing = null
     }
 
-    fun clearAfterSave(session: Session, noted: Boolean = false) {
+    /** After a line that was only about the body was kept as a note. */
+    fun clearAfterNote() {
+        saved = null
+        savedNote = true
+        restNote = null
+        lastDay = null
+        reset()
+    }
+
+    /**
+     * After [session] was saved. The first save of words that cover several days also keeps their rest days, through
+     * [onSave], skipping days kept as rest already in [sessions]; then the next day's words go back in the box, already
+     * read, and so on until every day is saved.
+     */
+    fun clearAfterSave(
+        session: Session,
+        noted: Boolean = false,
+        sessions: List<Session> = emptyList(),
+        zone: ZoneId = ZoneId.systemDefault(),
+        onSave: (Session) -> Unit = {},
+        now: Instant = Instant.now(),
+    ) {
+        val s = split?.takeIf { it.named }
+        val later = s?.parts?.drop(1).orEmpty()
+        restNote = if (s != null && s.rests.isNotEmpty()) restSummary(saveRests(s.rests, sessions, zone, now, onSave), if (later.isEmpty()) s.empty else emptyList()) else null
+        lastDay = if (later.isNotEmpty()) dayKey(session.day(zone)) else null
         saved = session
         savedNote = noted
-        spoken = false
-        words = ""
-        edits.clear(); classEdits.clear(); added.clear(); line = null
-        editing = null
+        reset()
+        if (later.isNotEmpty()) {
+            words = later.joinToString(", ") { "${phraseFor(it.day, today)} ${it.text}" }
+            finished = true
+        }
     }
+}
+
+/** The line above Save for words that name days. */
+data class DayLine(
+    /** "Saturday 21 Nov saved. ", once the day before this one was saved. */
+    val done: String?,
+    /** The day on the sheet, "Saturday 21 Nov", or "Rest days" when only rest days are named. */
+    val now: String,
+    /** What follows: " · then Sun 22 · Rest: Mon 23, Tue 24". */
+    val rest: String,
+)
+
+private val LONG_DAY = DateTimeFormatter.ofPattern("EEEE d MMM", Locale.UK)
+private val SHORT_DAY = DateTimeFormatter.ofPattern("EEE d", Locale.UK)
+private val WEEKDAY = DateTimeFormatter.ofPattern("EEEE", Locale.UK)
+
+/** "Saturday 21 Nov", for a day as YYYY-MM-DD. */
+fun longDay(day: String): String = LocalDate.parse(day).format(LONG_DAY)
+
+/** "Sat 21". */
+fun shortDay(day: String): String = LocalDate.parse(day).format(SHORT_DAY)
+
+/** "Saturday". */
+fun weekdayOf(day: String): String = LocalDate.parse(day).format(WEEKDAY)
+
+/** What was kept as rest, and what is still to say. */
+fun restSummary(rests: List<String>, empty: List<String>): String {
+    val kept = if (rests.size == 1) "${longDay(rests[0])} kept as a rest day." else "Rest days kept: ${rests.joinToString(", ", transform = ::shortDay)}."
+    return if (empty.isNotEmpty()) "$kept Now say what you did on ${empty.joinToString(" and ", transform = ::longDay)}." else kept
 }
 
 /** The model's answer and the text it was given, so an answer for words since changed is not shown. */

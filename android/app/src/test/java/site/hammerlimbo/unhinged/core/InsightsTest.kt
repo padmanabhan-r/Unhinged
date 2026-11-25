@@ -138,4 +138,18 @@ class InsightsTest {
         assertEquals(BestBy.SECONDS to 60, b.first { it.name == "Plank" }.let { it.by to it.seconds })
         assertEquals(BestBy.KG to 10.0, b.first { it.name == "Dips" }.let { it.by to it.kg })
     }
+    @Test
+    fun aRestDayIsNotAnActiveDay() {
+        val rest = Session("rest", on(17, 12), "Rest day", Line.MOBILITY, readBy = ReadBy.MANUAL, rest = true)
+        val bench = session(on(18), "bench 4x8 @60")
+        val week = weekTotals(listOf(rest, bench), LocalDate.of(2026, 11, 16), LocalDate.of(2026, 11, 23), zone)
+        assertEquals(1, week.activeDays)
+        assertEquals(0, week.days.getValue(Line.MOBILITY))
+        assertEquals(0, lineDials(week).getValue(Line.MOBILITY).days)
+        assertEquals(1, digest(listOf(rest, bench), today, zone).activeDays)
+        assertEquals(null, daysSince(listOf(rest), today, zone).lines[Line.MOBILITY])
+        // Seven days in a row with a rest day among them is not "no rest day".
+        val week7 = (14..20).map { d -> if (d == 17) rest else session(on(d), "bench 4x8 @60") }
+        assertTrue(progress(week7, today, zone).attention.none { it.kind == AttentionKind.REST })
+    }
 }

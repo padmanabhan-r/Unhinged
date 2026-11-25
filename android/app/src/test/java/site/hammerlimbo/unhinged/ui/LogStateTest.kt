@@ -12,6 +12,7 @@ import site.hammerlimbo.unhinged.core.ServedBy
 import site.hammerlimbo.unhinged.core.localStorage
 import site.hammerlimbo.unhinged.core.readShorthand
 import site.hammerlimbo.unhinged.core.Session
+import site.hammerlimbo.unhinged.core.day
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -209,6 +210,103 @@ class LogStateTest {
         assertEquals(Tab.PLAN, app.tab)
         assertNull(app.log.draft)
         assertEquals(2, storage.suggestions.items.value.size)
+    }
+
+    /* ---------------------------------------------- earlier days and rest days, as on the web */
+
+    // Wednesday 25 November 2026, morning.
+    private val wed = LocalDate.of(2026, 11, 25)
+    private val nine = wed.atTime(9, 0).atZone(zone).toInstant()
+    private fun timeOf(s: Session) = java.time.Instant.parse(s.at).atZone(zone).toLocalTime()
+
+    @Test
+    fun aLineCoveringSeveralDaysSavesTheFirstDayAtItsDateThenPutsTheNextDaysWordsInTheBox() {
+        val log = LogState(today = wed).apply { words = "rested monday and tuesday, saturday bench 4x8 @60, sunday 5k run in 28 min" }
+        // Only the oldest day's words are read; the sheet is for that day.
+        assertEquals("bench 4x8 @60", log.readText)
+        assertEquals("2026-11-21", log.forDay)
+        assertEquals(DayLine(done = null, now = "Saturday 21 Nov", rest = " · then Sun 22 · Rest: Mon 23, Tue 24"), log.dayLine)
+        assertEquals("Save Saturday", log.saveWord(hasSession = true))
+        val (read, items) = log.sheet()
+        val sat = log.build(items, read.isNotEmpty(), now = nine, zone = zone)!!
+        assertEquals(listOf("Bench press"), sat.stations.map { it.name })
+        assertEquals("bench 4x8 @60", sat.words)
+        // On that day, at this time of day.
+        assertEquals(LocalDate.of(2026, 11, 21) to java.time.LocalTime.of(9, 0), sat.day(zone) to timeOf(sat))
+
+        // Saving it also keeps the rest days; then Sunday's words go back in the box, already read.
+        val kept = mutableListOf(sat)
+        log.clearAfterSave(sat, sessions = emptyList(), zone = zone, onSave = { kept += it }, now = nine)
+        assertEquals(listOf("2026-11-21", "2026-11-23", "2026-11-24"), kept.map { it.day(zone).toString() })
+        assertTrue(kept.drop(1).all { it.rest && it.stations.isEmpty() && it.classes.isEmpty() && it.words == "Rest day" && it.line == Line.MOBILITY && it.readBy == ReadBy.MANUAL })
+        assertEquals(java.time.LocalTime.NOON, timeOf(kept[1]))
+        assertEquals("Sunday 5k run in 28 min", log.words)
+        assertTrue(log.finished)
+        assertEquals("Rest days kept: Mon 23, Tue 24.", log.restNote)
+        assertEquals(DayLine(done = "Saturday 21 Nov saved. ", now = "Sunday 22 Nov", rest = ""), log.dayLine)
+
+        // The last day saves on its date, and the box is empty again.
+        val (r2, i2) = log.sheet()
+        val sun = log.build(i2, r2.isNotEmpty(), now = nine, zone = zone)!!
+        assertEquals(listOf("Run" to 28), sun.classes.map { it.name to it.minutes })
+        assertEquals(LocalDate.of(2026, 11, 22), sun.day(zone))
+        log.clearAfterSave(sun, sessions = kept, zone = zone, onSave = { kept += it }, now = nine)
+        // No rest day is kept a second time.
+        assertEquals(3, kept.size)
+        assertEquals("", log.words)
+        assertNull(log.dayLine)
+        assertEquals("Saved for Sunday 22 Nov. 1 activity on the Cardio line.", log.savedMessage(zone))
+    }
+
+    @Test
+    fun aLineNamingOnlyRestDaysSavesRestSessions() {
+        val log = LogState(today = wed).apply { words = "I took a break on Tuesday and Monday, but I worked out on Saturday and Sunday" }
+        val (read, items) = log.sheet()
+        assertTrue(items.isEmpty())
+        assertNull(log.build(items, read.isNotEmpty(), now = nine, zone = zone))
+        assertTrue(log.restsOnly(hasSession = false))
+        assertEquals("Save 2 rest days", log.saveWord(hasSession = false))
+        assertEquals(DayLine(null, "Rest days", " · Rest: Mon 23, Tue 24 · Nothing to log yet for Sat 21, Sun 22"), log.dayLine)
+
+        // Tuesday was kept as rest already, so only Monday is added.
+        val tuesday = Session("tue", LocalDate.of(2026, 11, 24).atTime(12, 0).atZone(zone).toInstant().toString(), "Rest day", Line.MOBILITY, readBy = ReadBy.MANUAL, rest = true)
+        val kept = mutableListOf<Session>()
+        log.keepRests(listOf(tuesday), zone, { kept += it }, now = nine)
+        assertEquals(listOf(LocalDate.of(2026, 11, 23)), kept.map { it.day(zone) })
+        assertTrue(kept.single().rest)
+        assertEquals("Rest days kept: Mon 23, Tue 24. Now say what you did on Saturday 21 Nov and Sunday 22 Nov.", log.restNote)
+        assertEquals("", log.words)
+        assertNull(log.saved)
+        assertEquals("Save the rest day", LogState(today = wed).apply { words = "rested yesterday" }.saveWord(hasSession = false))
+    }
+
+    @Test
+    fun aDayPickedForALineThatNamesNoneSavesOnThatDay() {
+        val log = LogState(today = wed).apply { words = "bench 4x8 @60" }
+        assertNull(log.dayLine)
+        assertNull(log.forDay)
+        assertEquals(null, log.saveWord(hasSession = true))
+        assertEquals(
+            listOf("Today", "Yesterday", "Monday 23 Nov", "Sunday 22 Nov", "Saturday 21 Nov", "Friday 20 Nov", "Thursday 19 Nov"),
+            log.pickable().map { it.second },
+        )
+        log.dayPick = "2026-11-24"
+        assertEquals("Save Tuesday", log.saveWord(hasSession = true))
+        val (read, items) = log.sheet()
+        val s = log.build(items, read.isNotEmpty(), now = nine, zone = zone)!!
+        assertEquals(LocalDate.of(2026, 11, 24), s.day(zone))
+        log.clearAfterSave(s, zone = zone, now = nine)
+        assertNull(log.dayPick)
+        assertEquals("Saved for Tuesday 24 Nov. 1 lift on the Strength line.", log.savedMessage(zone))
+
+        // Today stays now; and days are only read for a normal log, not while changing a saved session.
+        val today = LogState(today = wed).apply { words = "bench 4x8 @60" }.let { l -> l.sheet().let { (r, i) -> l.build(i, r.isNotEmpty(), now = nine, zone = zone)!! } }
+        assertEquals(nine.toString(), today.at)
+        val saved = Session("s1", "2026-11-18T12:00:00Z", "bench 4x8 @60", Line.STRENGTH, readShorthand("bench 4x8 @60"))
+        val revising = LogState(revise = saved, today = wed).apply { words = "yesterday dips 3x10" }
+        assertEquals("yesterday dips 3x10", revising.readText)
+        assertNull(revising.forDay)
+        assertNull(revising.dayLine)
     }
 
     @Test

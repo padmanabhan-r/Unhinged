@@ -49,6 +49,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -119,8 +121,10 @@ fun LogScreen(
     /** Keeps a drafted session as the suggested session for its day. Used only while [LogState.draft] is set. */
     onDraft: (site.hammerlimbo.unhinged.core.Suggestion) -> Unit = {},
 ) {
+    // Days said in the words are read against the day the screen is shown for.
+    state.today = today
     val lastWeight = remember(sessions) { lastWeightFrom(sessions) }
-    val parts = remember(state.words, lastWeight, learned) { state.parts(lastWeight, learned) }
+    val parts = remember(state.words, today, lastWeight, learned) { state.parts(lastWeight, learned) }
     val scope = rememberCoroutineScope()
     val status = rememberReaderState(reading)
 
@@ -136,7 +140,8 @@ fun LogScreen(
         val had = state.line?.takeIf { it.input == input }?.state
         if (had is ModelState.Done || had == ModelState.Pending) return@LaunchedEffect
         if (!state.finished) delay(MODEL_PAUSE_MS)
-        val words = state.words.trim()
+        // For words that cover several days, only the day on the sheet is read.
+        val words = state.readText.trim()
         state.line = LineRead(input, ModelState.Pending)
         // Not tied to this effect: the answer is kept even if the screen recomposes, and dropped if the words moved on.
         scope.launch {
@@ -192,7 +197,7 @@ fun LogScreen(
     val firstOpen = items.indexOfFirst(::isOpen)
     // What was said about the body: split off the line, shown apart, and kept on this phone only.
     val notes = parts.map { it.note }.filter { it.isNotEmpty() }
-    val session = state.build(items, read.isNotEmpty(), servedBy = servedBy, said = if (notes.isEmpty()) null else parts.map { it.workout }.filter { it.isNotEmpty() }.joinToString(", "))
+    val session = state.build(items, read.isNotEmpty(), servedBy = servedBy, said = if (notes.isEmpty()) null else parts.map { it.workout }.filter { it.isNotEmpty() }.joinToString(", "), zone = zone)
     val noteOnly = session == null && notes.isNotEmpty()
     val draft = state.draft
     val draftToday = draft != null && site.hammerlimbo.unhinged.core.daysAhead(draft.day, today) == 0L
@@ -225,8 +230,12 @@ fun LogScreen(
             if (items.isEmpty() && !starting) {
                 RouteRow(ink, Stop.ORIGIN, minHeight = 150.dp) {
                     Column(Modifier.padding(start = 12.dp, top = 12.dp)) {
-                        state.saved?.let { s ->
-                            SlideIn { BasicText("Saved. ${savedSummary(s)}." + if (state.savedNote) " Your note stays on this phone." else "", Modifier.padding(bottom = 10.dp), style = Type.bodyBright.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.W700)) }
+                        // Rest days kept by themselves, and what is still to be said about the days named.
+                        if (state.saved == null) state.restNote?.let { note ->
+                            SlideIn { BasicText(note, Modifier.padding(bottom = 10.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = Type.bodyBright.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.W700)) }
+                        }
+                        state.savedMessage(zone)?.let { said ->
+                            SlideIn { BasicText(said, Modifier.padding(bottom = 10.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = Type.bodyBright.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.W700)) }
                         }
                         if (state.saved == null && state.savedNote) {
                             SlideIn { BasicText("Noted. It stays on this phone.", Modifier.padding(bottom = 10.dp), style = Type.bodyBright.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.W700)) }
@@ -336,10 +345,16 @@ fun LogScreen(
                 online = !status.name.startsWith("OFFLINE"),
                 agreed = micAgreed, onAgree = onMicAgree, initial = micInitial,
             )
+            // Which day the sheet is for: the day said and what follows it, or a picker for words that name no day.
+            Column(Modifier.animateContentSize(androidx.compose.animation.core.tween(300, easing = Out))) {
+                if (state.dayed && (state.multi || state.words.isNotBlank())) DayRow(state)
+            }
+            // Words that name only rest days, with nothing on the sheet: Save keeps the rest days.
+            val restsOnly = draft == null && !noteOnly && state.restsOnly(session != null)
             SavePlate(
-                (if (draft != null) (if (draftToday) "Save as today's session" else "Save as tomorrow's session") else if (state.revise != null) "Save changes" else if (noteOnly) "Save note" else "Save session") + if (open > 0) ", $open to check" else "",
+                (if (draft != null) (if (draftToday) "Save as today's session" else "Save as tomorrow's session") else if (state.revise != null) "Save changes" else if (noteOnly) "Save note" else state.saveWord(session != null) ?: "Save session") + if (open > 0) ", $open to check" else "",
                 Modifier.fillMaxWidth(),
-                enabled = if (draft != null) session != null else session != null || noteOnly,
+                enabled = if (draft != null) session != null else session != null || noteOnly || restsOnly,
             ) {
                 // The keyboard drops away on a save, so the dials are seen taking the session in.
                 keyboard?.hide()
@@ -362,15 +377,99 @@ fun LogScreen(
                     onNote?.invoke(notes.joinToString(", "), null)
                     state.clearAfterNote()
                 }
+                if (restsOnly) {
+                    state.keepRests(sessions, zone, onSave)
+                    return@SavePlate
+                }
                 session?.let {
                     onSave(it)
                     if (notes.isNotEmpty()) onNote?.invoke(notes.joinToString(", "), it.id)
-                    state.clearAfterSave(it, noted = notes.isNotEmpty())
+                    // For words that cover several days, this also keeps their rest days and puts the next day's words back.
+                    state.clearAfterSave(it, noted = notes.isNotEmpty(), sessions = sessions, zone = zone, onSave = onSave)
                 }
             }
         }
     }
 }
+
+/* ------------------------------------------------------------- days */
+
+private val DAY_LINE = androidx.compose.ui.text.TextStyle(fontFamily = Cond, fontWeight = androidx.compose.ui.text.font.FontWeight.W700, fontSize = 13.sp, lineHeight = 18.sp, letterSpacing = 0.04.em, color = Ink.porcelain2, fontFeatureSettings = "tnum, lnum")
+private val DAY_PICK = DAY_LINE.copy(fontSize = 14.sp, letterSpacing = 0.02.em, color = Ink.porcelain)
+
+/** Which day the sheet is for: the day said, what follows it and the rest days; or, for words naming none, a picker. */
+@Composable
+private fun DayRow(state: LogState) {
+    val line = state.dayLine
+    if (line == null) {
+        DayPicker(state)
+        return
+    }
+    BasicText(
+        buildAnnotatedString {
+            line.done?.let { withStyle(SpanStyle(color = Ink.mobility)) { append(it) } }
+            withStyle(SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.W800, letterSpacing = 0.08.em, color = Ink.porcelain)) { append(caps(line.now)) }
+            append(line.rest)
+        },
+        Modifier.fillMaxWidth().padding(top = 2.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        style = DAY_LINE,
+    )
+}
+
+/** For words that name no day: the day they are kept on, today unless another of the last seven is picked. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DayPicker(state: LogState) {
+    var open by remember { mutableStateOf(false) }
+    val options = state.pickable()
+    val chosen = state.dayPick ?: options.first().first
+    val name = options.firstOrNull { it.first == chosen }?.second ?: options.first().second
+    val turn by turnTo(if (open) -90f else 90f)
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Label("For")
+            HSpace(4.dp)
+            Box(Modifier.press(label = "Day to log for: $name. " + if (open) "Close the days" else "Pick another day", sink = 0.95f) { open = !open }.heightIn(min = 48.dp).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
+                Row(
+                    Modifier.height(32.dp).clip(RoundedCornerShape(16.dp)).background(Ink.card).border(1.dp, Ink.ruleLift, RoundedCornerShape(16.dp)).padding(start = 12.dp, end = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BasicText(name, style = DAY_PICK)
+                    HSpace(4.dp)
+                    Icon(Icons.right, Ink.porcelain2, 14.dp, stroke = 2.6f, modifier = Modifier.graphicsLayer { rotationZ = turn })
+                }
+            }
+        }
+        if (open) {
+            SlideIn {
+                FlowRow(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for ((day, label) in options) {
+                        val on = day == chosen
+                        Box(
+                            Modifier.press(label = label, role = androidx.compose.ui.semantics.Role.RadioButton, sink = 0.95f) {
+                                state.dayPick = if (day == options.first().first) null else day
+                                open = false
+                            }
+                                .semantics { selected = on }
+                                .height(48.dp)
+                                .clip(ControlShape)
+                                .then(if (on) Modifier.background(Ink.porcelain) else Modifier.border(1.dp, Ink.ruleLift, ControlShape))
+                                .padding(horizontal = 14.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            BasicText(label, style = DAY_PICK.copy(color = if (on) Ink.ground else Ink.porcelain))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** A quick turn between two angles. */
+@Composable
+private fun turnTo(target: Float): androidx.compose.runtime.State<Float> =
+    androidx.compose.animation.core.animateFloatAsState(target, androidx.compose.animation.core.tween(200, easing = Out), label = "turn")
 
 @Composable
 private fun StartPlate(ink: Color, label: String, text: String?, italic: Boolean, onCancel: () -> Unit) {

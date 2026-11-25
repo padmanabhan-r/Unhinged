@@ -1,5 +1,7 @@
 package site.hammerlimbo.unhinged.core
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -69,10 +71,11 @@ data class ClassBlock(
     val unsure: Boolean = false,
 )
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class Session(
     val id: String,
-    /** ISO timestamp of when it was saved. */
+    /** ISO timestamp of the day it was done: when it was saved, or that day when an earlier day was named. */
     val at: String,
     /** The user's words about the workout, as typed. Anything said about the body is kept apart, in a BodyNote. */
     val words: String,
@@ -84,6 +87,12 @@ data class Session(
     val sample: Boolean = false,
     /** ISO time of the last change made on a device; a sync keeps the later of two changes. Null on older records. */
     val changedAt: String? = null,
+    /**
+     * A rest day the person logged: no lifts and no activities, kept so History shows it and it is not taken for a
+     * gap. Written only when true, as the web writes it, so every other record keeps the shape (and fingerprint) it had.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val rest: Boolean = false,
 )
 
 /** A lift as a plan or a suggestion states it, before it has been done. */

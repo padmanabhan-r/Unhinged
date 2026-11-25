@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -145,6 +146,40 @@ class ScreenShots {
     @Test
     fun logEmpty() = shoot("log-empty", AppState(seeded(), welcomed = true, tab = Tab.LOG))
 
+    /** Words that cover several days: the sheet holds the oldest, and the day line says what follows and which were rest. */
+    @Test
+    fun logDays() = shoot("log-days", AppState(seeded(), welcomed = true, tab = Tab.LOG).also {
+        it.log.words = "rested monday and tuesday, saturday bench 4x8 @60, sunday 5k run in 28 min"
+    })
+
+    /** Saturday saved: Sunday's words are back in the box, already read. */
+    @Test
+    fun logDaysNext() = shoot("log-days-next", AppState(seeded(), welcomed = true, tab = Tab.LOG).also {
+        it.log.words = "Sunday 5k run in 28 min"
+        it.log.lastDay = "2026-11-14"
+    })
+
+    /** Only rest days, and two days named with nothing said about them yet. */
+    @Test
+    fun logRestDays() = shoot("log-rest-days", AppState(seeded(), welcomed = true, tab = Tab.LOG).also {
+        it.log.words = "I took a break on Tuesday and Monday, but I worked out on Saturday and Sunday"
+    })
+
+    /** Words that name no day: the day picker, opened, with an earlier day picked. */
+    @Test
+    fun logDayPicker() {
+        val state = AppState(seeded(), welcomed = true, tab = Tab.LOG).also {
+            it.log.words = "bench 4x8 @60, badminton 1 hr"
+            it.log.dayPick = "2026-11-18"
+        }
+        compose.mainClock.autoAdvance = true
+        compose.setContent { App(state, today, zone) }
+        compose.mainClock.advanceTimeBy(2000)
+        compose.onNodeWithContentDescription("Day to log for: Wednesday 18 Nov. Pick another day").performClick()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.onRoot().captureRoboImage("build/shots/log-day-picker.png")
+    }
+
     @Test
     fun logEditor() = shoot("log-editor", AppState(seeded(), welcomed = true, tab = Tab.LOG).also {
         it.log.words = "bench 4x8 @60, zercher carry 3x20 @40"
@@ -153,6 +188,14 @@ class ScreenShots {
 
     @Test
     fun history() = shoot("history", AppState(seeded(), welcomed = true, tab = Tab.HISTORY))
+
+    /** Rest days logged on the two days with nothing else: a short muted card each, with only Delete. */
+    @Test
+    fun historyRest() = shoot("history-rest", AppState(seeded().also { s ->
+        for ((id, day) in listOf("rest-mon" to 16, "rest-fri" to 13)) {
+            s.sessions.put(site.hammerlimbo.unhinged.core.Session(id, LocalDate.of(2026, 11, day).atTime(12, 0).atZone(zone).toInstant().toString(), "Rest day", Line.MOBILITY, readBy = site.hammerlimbo.unhinged.core.ReadBy.MANUAL, rest = true))
+        }
+    }, welcomed = true, tab = Tab.HISTORY).also { it.historyDay = LocalDate.of(2026, 11, 17) })
 
     /** Yesterday's bench beat everything before it: its New best plate stays on the History card. */
     @Test

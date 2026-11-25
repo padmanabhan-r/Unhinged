@@ -84,6 +84,10 @@ entry among the reasons ([Kidman and colleagues, JMIR 2024](https://www.jmir.org
 
 1. **Say it the way you would text it.** `bench 4x8 @60, laterals 3x15, badminton 1 hr`. As you type, a route
    draws itself: a station for each lift with one tick per set, and a long station for anything measured in time.
+   Name a day and it lands on that day: "rested Monday and Tuesday, Saturday bench 4x8 @60, Sunday 5k run in 28
+   min" saves Saturday's and Sunday's sessions on their own days and keeps Monday and Tuesday as rest days, one day
+   at a time on the same sheet. A weekday means the most recent one, never a day still to come; a line with no day
+   has a picker for the last week.
 2. **Or say it out loud.** Tap the mic, speak, tap again (or hold it and let go). The recording is written down in the cloud and the words land in
    the box to be checked like typed ones. The app asks once first, because speaking sends everything said off the
    device.
@@ -156,8 +160,13 @@ it is counted in code; nothing here is asked of a model.
 11. **A sore knee is remembered, not judged.** After the session arrives from the cloud, the device marks the lifts
     a note from the last week touches and offers a swap from your own history, or to leave the lift out. It says
     what you noted and when. It does not diagnose and does not advise, and "Gone now" stops it.
-12. **Bring your own plan.** Import a training plan from a photo or a PDF. It is read in the cloud, shown for you
-    to check, and saved only when you say so. Each evening's session then picks the day of it that suits.
+12. **Bring your own plan, and talk it through.** Import a training plan from a photo or a PDF. It is read in the
+    cloud, shown a day at a time for you to check, and saved only when you say so; each evening's session then picks
+    the day of it that suits, and that day opens first. "Talk it through with the coach" opens a conversation about
+    it: ask why an exercise is there, ask for a harder legs day or what to do today, and when you ask for a change, a
+    card shows exactly what changes; nothing changes until you tap Apply. The coach sees your plan and four weeks of
+    counts, and only the limits you choose to share: a part of the body and a side ("Lower back: go easy"), made on
+    the device from your notes, never your words. It never diagnoses and never gives medical advice.
 13. **It says what a person needs to know, and keeps the plumbing folded away.** Offline with no device model, the
     free cloud allowance used up, or the cloud refusing the app: the Log screen says so, and what still works. A line
     that cannot be read yet stays on the route until it can. That notes about the body stay on the device, and that
@@ -257,6 +266,7 @@ Four of Firebase AI Logic's inference modes are in use, one chosen per feature:
 | Tomorrow's session | `PREFER_IN_CLOUD` | Weighs four weeks of counts, so it runs in the cloud in the evening while online and is stored for the gym; on the device when offline; written in code from your own log when neither can answer |
 | Voice | `ONLY_IN_CLOUD` | The on-device models take no audio through Firebase AI Logic. The app asks once first, because speaking sends everything said |
 | Plan import | `ONLY_IN_CLOUD` | A photo or a PDF of a page of small type; the on-device models take neither |
+| The coach | `ONLY_IN_CLOUD` | A conversation over the plan and four weeks of counts; Firebase AI Logic holds a conversation only in the cloud. Notes about the body never go: only limits the person shares, made in code from the part of the body and the side |
 
 ## The tech, part by part
 
@@ -268,6 +278,8 @@ Four of Firebase AI Logic's inference modes are in use, one chosen per feature:
 | Body notes | Firebase AI Logic, ONLY_ON_DEVICE, behind our own check that the model is there; `web/src/lib/bodyNotes.ts`, `notes.ts`, `android/.../core/BodyNotes.kt`, `Notes.kt` | Splits what is said about the body off the line, reads it with plain code and then the on-device model, keeps only the person's own words, and marks the lifts a note touches in tomorrow's session. A private store on the device; never in a cloud prompt, never copied |
 | Voice | Firebase AI Logic, ONLY_IN_CLOUD, `gemini-3.5-flash-lite` with audio; `web/src/lib/voice.ts`, `android/.../core/Voice.kt`, `ai/VoiceRecorder.kt`, `ui/Voice.kt` | Records up to 20 seconds as 16 kHz mono WAV, sends it to be written down, and puts the words in the box. Silence is not sent |
 | Plan import | Firebase AI Logic, ONLY_IN_CLOUD, `gemini-3.5-flash-lite` with an image or a PDF; `web/src/lib/planImport.ts`, `android/.../core/PlanImport.kt`, `ui/PlanImport.kt` | Reads a training plan into days and lifts, checks it in code, shows it to be confirmed, and gives it to the planner |
+| Days said in words | Code only: `web/src/lib/days.ts`, `android/.../core/Days.kt` | Splits a line into each day's words and the rest days ("rested Monday, Saturday bench 4x8 @60"); a weekday is the most recent one, never a day to come |
+| Coach | Firebase AI Logic, ONLY_IN_CLOUD, `gemini-3.5-flash-lite` with a JSON schema; `web/src/lib/coach.ts`, `web/src/screens/Coach.tsx` | Each answer is words and, when a change is asked for, the whole revised plan; code checks it like an imported plan and works out what changed for the card. Context: the plan, four weeks of counts, shared limits |
 | Reader state | `web/src/lib/readerStatus.ts`, `android/.../core/ReaderStatus.kt` | Works out where reading can happen now from the device model, the connection and the last cloud answer |
 | Settings | Firebase Remote Config, `remoteconfig.template.json`; `web/src/lib/settings.ts`, `remoteSettings.ts`, `android/.../core/Settings.kt`, `ai/RemoteSettings.kt` | The cloud model, each prompt, where reading and planning run first, and the daily cloud share come from the console, checked in code, with the built-in values as defaults. A change reaches an open app through the real-time listener. Body notes are not configurable |
 | Sign-in, sync and reports | Firebase Authentication (Google, through a popup on the web and Credential Manager on Android, linking an earlier anonymous ID) and Cloud Firestore, `firestore.rules`; `web/src/lib/merge.ts`, `sync.ts`, `cloud.ts`, `android/.../core/Merge.kt`, `sync/` | Optional sign-in; the log syncs both ways by a three-way merge against what each device last saw both sides agree on, with Firestore's own offline queue. Reports sent when Report is pressed. The rules keep each person to their own records and have no path for a body note |
@@ -290,8 +302,8 @@ Four of Firebase AI Logic's inference modes are in use, one chosen per feature:
 
 Every model call goes through Firebase AI Logic, behind Firebase App Check, and each one is timed by where it was
 served. Four inference modes are in use: PREFER_ON_DEVICE for reading lines and phrasing Home's sentence,
-ONLY_ON_DEVICE for notes about the body, PREFER_IN_CLOUD for tomorrow's session, and ONLY_IN_CLOUD for voice and plan
-import. On-device calls wait their turn, since the on-device model answers one question at a time.
+ONLY_ON_DEVICE for notes about the body, PREFER_IN_CLOUD for tomorrow's session, and ONLY_IN_CLOUD for voice, plan
+import and the coach. On-device calls wait their turn, since the on-device model answers one question at a time.
 
 ## Run it yourself
 
@@ -384,6 +396,8 @@ eight weeks of sample data that is labelled and removed in one tap. The privacy 
 - **A weekly report.** Last week, closed, each Monday: the week against your usual, new bests and the parts of the
   body left behind.
 - **Tomorrow's session read aloud.** Cloud text to speech through Firebase AI Logic.
+- **After judging.** Logging, the week and History stay free, since they run on the device. The cloud features (the
+  coach, tomorrow's session, plan import and voice) become a subscription with a free trial.
 
 ## Repository
 
