@@ -57,4 +57,24 @@ class JoinDayTest {
         assertFalse(joinDay(listOf(session("sample", 9).copy(sample = true)), more, zone).joined)
         assertEquals(Joined(more, false), joinDay(emptyList(), more, zone))
     }
+
+    @Test
+    fun `days saved twice before this are folded into one, the first kept and the later ones removed`() {
+        val a = session("a", 9)
+        val b = session("b", 13).copy(stations = listOf(lift("Dips", 3, 12)))
+        val c = session("c", 18).copy(stations = listOf(lift("Rows", 3, 10)))
+        val other = session("other", 9, at(9, 24))
+        val rest = session("rest", 7).copy(rest = true, stations = emptyList())
+        val f = foldDays(listOf(c, other, a, rest, b), zone)
+        assertEquals(listOf("b", "c"), f.remove)
+        assertEquals(1, f.put.size)
+        assertEquals("a", f.put[0].id)
+        assertEquals(listOf("Bench press", "Dips", "Rows"), f.put[0].stations.map { it.name })
+        assertEquals("a, b, c", f.put[0].words)
+    }
+
+    @Test
+    fun `nothing to fold when each day has one session`() {
+        assertEquals(Folded(emptyList(), emptyList()), foldDays(listOf(session("a", 9), session("y", 9, at(9, 24))), zone))
+    }
 }

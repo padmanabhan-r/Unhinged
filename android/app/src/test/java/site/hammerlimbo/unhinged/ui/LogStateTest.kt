@@ -510,6 +510,24 @@ class LogStateTest {
     }
 
     @Test
+    fun aDaySavedTwiceBeforeIsFoldedIntoOneAndItsNoteMovesWithIt() {
+        val storage = localStorage(MemoryTextStore())
+        val private = site.hammerlimbo.unhinged.core.privateStorage(MemoryTextStore())
+        val app = AppState(storage, welcomed = true, private = private)
+        val bench = Station("bench 4x8", "Bench press", Group.PUSH, 4, 8, null, null)
+        val first = Session("s1", "2026-11-25T04:00:00Z", "bench 4x8", Line.STRENGTH, listOf(bench), readBy = ReadBy.CLOUD)
+        val second = first.copy(id = "s2", at = "2026-11-25T08:00:00Z", words = "dips 3x12", stations = listOf(bench.copy(name = "Dips")))
+        storage.sessions.put(first); storage.sessions.put(second)
+        private.bodyNotes.put(site.hammerlimbo.unhinged.core.BodyNote("n1", second.at, "knee sore", sessionId = "s2"))
+        app.foldDays(zone)
+        val left = storage.sessions.items.value.single()
+        assertEquals("s1" to "bench 4x8, dips 3x12", left.id to left.words)
+        assertEquals("s1", private.bodyNotes.items.value.single().sessionId)
+        app.foldDays(zone)
+        assertEquals(1, storage.sessions.items.value.size)
+    }
+
+    @Test
     fun aModelsLineThatArrivesLateLandsOnlyOnTheSessionAsItIsNow() = kotlinx.coroutines.test.runTest {
         val storage = localStorage(MemoryTextStore())
         val app = AppState(storage, welcomed = true)

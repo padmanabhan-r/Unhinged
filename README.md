@@ -114,7 +114,7 @@ entry among the reasons ([Kidman and colleagues, JMIR 2024](https://www.jmir.org
    known" or "Time not known": it counts as training and adds nothing to the totals until you add the numbers. An activity the app has not seen asks once which line it is on, then remembers.
 7. **Fix anything with a tap.** Tap a name, a weight or the sets and the station opens into an editor in place.
    You can add or remove a lift or an activity by hand, so nothing depends on the reader getting it right. One day is one
-   log: anything saved later the same day joins that day's session.
+   log: anything saved later the same day joins that day's session, and a day saved twice before that rule is folded into one when the app opens.
 
 | A station opened for fixing |
 |---|
@@ -268,7 +268,7 @@ could not read; today's reader sends the whole line.
 | A setting changed in the Firebase console | Reached the open app in about **4 s** and changed the planner's answer, with no build and no reload | A prompt published with `firebase deploy --only remoteconfig` while the app was open |
 | A session saved with the cloud copy cut off | Waited in the queue on the device and reached Firestore **0.4 s** after reconnecting | Firestore's network switched off, a session saved, switched back on |
 | Accessibility of the web app | **0 failures** from axe-core 4.10 (WCAG 2.2 AA and best practice) on eight screens at desktop and phone width; no touch target under 24 px; text follows the browser's font size; nothing moves with reduced motion on | The front page, tour, Home, Log, Plan, History and Settings, at 1280 and 390 px in Chrome |
-| Tests | 300 pass on the web, 429 on Android (plus 22 screen renders run on request), 11 on the Firestore rules in the emulator | `npm test`; `./gradlew :app:testDebugUnitTest`; `npm run test:rules` |
+| Tests | 302 pass on the web, 432 on Android (plus 22 screen renders run on request), 11 on the Firestore rules in the emulator | `npm test`; `./gradlew :app:testDebugUnitTest`; `npm run test:rules` |
 | Cold start on a phone | 499 ms | OnePlus 11R, Android 16, release-speed build, `adb shell am start -W` |
 | Frame time on a phone at 120 Hz | 50th percentile 8 ms, 90th 16 ms, 99th 26 ms; 3.1% of 581 frames slow | Same phone and build, every screen with scrolling and typing, `adb shell dumpsys gfxinfo` |
 | One prompt through Firebase AI Logic | Chrome on a Mac, on the device: **587 ms**. Same prompt in the cloud (`gemini-3.5-flash-lite`): 2,285 ms on the Mac, 3,395 ms on a phone with no on-device model | The app's one-tap check (Settings, Developer details), on unhinged-log.web.app and the Android debug build |

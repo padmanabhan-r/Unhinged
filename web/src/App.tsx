@@ -6,6 +6,7 @@ import { planTomorrow, readNoteOnDevice, warmReader } from './lib/ai'
 import { noteFromRules, withModelReading } from './lib/bodyNotes'
 import { currentPlan } from './lib/planImport'
 import { lateQuip } from './lib/quip'
+import { foldDays } from './lib/joinDay'
 import { firebaseConfigured } from './lib/firebase'
 import { fallbackSuggestion, shouldPlan, tomorrowOf } from './lib/tomorrow'
 import { cloudProblemOf } from './lib/readerStatus'
@@ -103,6 +104,16 @@ export default function App() {
     removed.current.delete(s.id)
     void storage.sessions.put(s)
   }
+
+  // One log per day, for days saved twice before that was the rule (or brought in from another device): the later
+  // sessions fold into the first, their notes about the body move with them, and the removed ones leave the cloud copy.
+  useEffect(() => {
+    const f = foldDays(sessions)
+    if (!f.remove.length) return
+    for (const n of privateStore.bodyNotes.current()) if (n.sessionId && f.into[n.sessionId]) void privateStore.bodyNotes.put({ ...n, sessionId: f.into[n.sessionId] })
+    for (const s of f.put) void storage.sessions.put(s)
+    for (const id of f.remove) void storage.sessions.remove(id)
+  }, [sessions])
 
   /** Keeps a flag on something a model wrote, and sends it to us so it can be looked at. */
   const report = (r: Omit<Report, 'id' | 'at'>) => {

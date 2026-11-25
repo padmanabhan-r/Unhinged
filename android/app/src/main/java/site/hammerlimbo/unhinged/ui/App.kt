@@ -142,6 +142,18 @@ class AppState(
         storage.sessions.remove(s.id)
     }
 
+    /**
+     * One log per day for days saved twice before a second save joined the first: the later sessions fold into
+     * the first, their notes about the body move with them, and the removed ones go from the cloud copy too.
+     */
+    fun foldDays(zone: ZoneId) {
+        val f = site.hammerlimbo.unhinged.core.foldDays(storage.sessions.items.value, zone)
+        if (f.remove.isEmpty()) return
+        private.bodyNotes.items.value.filter { it.sessionId in f.into }.forEach { private.bodyNotes.put(it.copy(sessionId = f.into.getValue(it.sessionId!!))) }
+        f.put.forEach(storage.sessions::put)
+        f.remove.forEach(storage.sessions::remove)
+    }
+
     fun restoreSession(s: Session) {
         removedNotes.remove(s.id)?.forEach(private.bodyNotes::put)
         storage.sessions.put(s)
@@ -466,6 +478,9 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
     val plans by state.storage.plans.items.collectAsState()
     val hasSample = sessions.any { it.sample } || suggestions.any { it.servedBy == ServedBy.SAMPLE }
     val scope = rememberCoroutineScope()
+
+    // One log per day, for days saved twice before that was the rule (or brought in from another device).
+    LaunchedEffect(sessions) { state.foldDays(zone) }
 
     // In the evening, once a day, with something logged: write tomorrow's session without being asked.
     LaunchedEffect(sessions.size) {

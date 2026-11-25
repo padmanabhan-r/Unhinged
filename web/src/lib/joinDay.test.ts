@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Session, Station } from './model'
-import { joinDay } from './joinDay'
+import { foldDays, joinDay } from './joinDay'
 
 const lift = (name: string, sets: number, reps: number): Station => ({ source: name, name, group: 'push', sets, reps, seconds: null, kg: null, guess: [] })
 const at = (h: number, day = 25) => new Date(2026, 10, day, h).toISOString()
@@ -33,5 +33,25 @@ describe('a second save on the same day', () => {
     expect(joinDay([session('rest', 9, { rest: true, stations: [] })], more).joined).toBe(false)
     expect(joinDay([session('sample', 9, { sample: true })], more).joined).toBe(false)
     expect(joinDay([], more)).toEqual({ session: more, joined: false })
+  })
+})
+
+describe('days saved twice before this', () => {
+  it('are folded into one: the first kept, the later ones removed, in time order', () => {
+    const a = session('a', 9)
+    const b = session('b', 13, { stations: [lift('Dips', 3, 12)] })
+    const c = session('c', 18, { stations: [lift('Rows', 3, 10)] })
+    const other = { ...session('other', 9), at: at(9, 24) }
+    const rest = session('rest', 7, { rest: true, stations: [] })
+    const f = foldDays([c, other, a, rest, b])
+    expect(f.remove).toEqual(['b', 'c'])
+    expect(f.into).toEqual({ b: 'a', c: 'a' })
+    expect(f.put).toHaveLength(1)
+    expect(f.put[0]).toMatchObject({ id: 'a', words: 'a, b, c' })
+    expect(f.put[0].stations.map((x) => x.name)).toEqual(['Bench press', 'Dips', 'Rows'])
+  })
+
+  it('leave nothing to do when each day has one session', () => {
+    expect(foldDays([session('a', 9), { ...session('y', 9), at: at(9, 24) }])).toEqual({ put: [], remove: [], into: {} })
   })
 })

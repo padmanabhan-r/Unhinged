@@ -28,3 +28,27 @@ export function joinDay(sessions: Session[], s: Session): { session: Session; jo
     joined: true,
   }
 }
+
+/**
+ * The log made one session a day, for days saved twice before joinDay did it at the save: in time order, each later
+ * session joins the first of its day, as a second save would have. `into` says which kept session each removed one
+ * joined. Nothing to do when every day has one. The same as foldDays in android/.../core/JoinDay.kt.
+ */
+export function foldDays(sessions: Session[]): { put: Session[]; remove: string[]; into: Record<string, string> } {
+  const kept: Session[] = []
+  const changed = new Set<string>()
+  const remove: string[] = []
+  const into: Record<string, string> = {}
+  for (const s of [...sessions].sort((x, y) => Date.parse(x.at) - Date.parse(y.at))) {
+    const { session: j, joined } = s.rest || s.sample ? { session: s, joined: false } : joinDay(kept, s)
+    if (!joined) {
+      kept.push(s)
+      continue
+    }
+    kept[kept.findIndex((k) => k.id === j.id)] = j
+    changed.add(j.id)
+    remove.push(s.id)
+    into[s.id] = j.id
+  }
+  return { put: kept.filter((k) => changed.has(k.id)), remove, into }
+}

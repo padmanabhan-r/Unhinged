@@ -27,3 +27,26 @@ fun joinDay(sessions: List<Session>, s: Session, zone: ZoneId): Joined {
         true,
     )
 }
+
+/** Sessions to keep changed and the ids to remove, to make the log one session a day; [into] says which kept session each removed one joined. */
+data class Folded(val put: List<Session>, val remove: List<String>, val into: Map<String, String> = emptyMap())
+
+/**
+ * The log made one session a day, for days saved twice before [joinDay] did it at the save: in time order, each
+ * later session joins the first of its day, as a second save would have. Nothing to do when every day has one.
+ */
+fun foldDays(sessions: List<Session>, zone: ZoneId): Folded {
+    val kept = mutableListOf<Session>()
+    val changed = linkedSetOf<String>()
+    val remove = mutableListOf<String>()
+    val into = mutableMapOf<String, String>()
+    for (s in sessions.sortedBy { java.time.Instant.parse(it.at) }) {
+        val (j, joined) = if (s.rest || s.sample) Joined(s, false) else joinDay(kept, s, zone)
+        if (!joined) { kept += s; continue }
+        kept[kept.indexOfFirst { it.id == j.id }] = j
+        changed += j.id
+        remove += s.id
+        into[s.id] = j.id
+    }
+    return Folded(kept.filter { it.id in changed }, remove, into)
+}
