@@ -69,7 +69,7 @@ export function toPlan(json: unknown, from: Plan['from'], now: Date, id: string)
   for (const d of p.days.slice(0, 14)) {
     const lifts: PlannedLift[] = []
     for (const l of Array.isArray(d?.lifts) ? d.lifts.slice(0, 12) : []) {
-      const said = text(l?.name, 40)
+      const said = text(l?.name, 64)
       const sets = int(l?.sets, 1, 10)
       const seconds = int(l?.seconds, 5, 600)
       const reps = seconds === null ? int(l?.reps, 1, 50) : null
@@ -88,6 +88,25 @@ export function toPlan(json: unknown, from: Plan['from'], now: Date, id: string)
 /** The plan as one line per day, for the planner and for a report: "Push: Bench press 4x8, Dips 3x10". */
 export function planLines(plan: Plan): string[] {
   return plan.days.map((d) => `${d.name}: ${d.lifts.map((l) => `${l.name} ${l.sets}x${l.seconds !== null ? `${l.seconds}s` : l.reps}`).join(', ')}`)
+}
+
+/**
+ * Which day of the plan a session follows: the day sharing the most lifts with it, by the app's own lift names, or
+ * -1 when none does. Used to open that day when the plan is shown.
+ */
+export function nextPlanDay(plan: Plan, lifts: PlannedLift[]): number {
+  const key = (name: string) => findLift(name).info.name.toLowerCase()
+  const want = new Set(lifts.map((l) => key(l.name)))
+  let best = -1
+  let most = 0
+  plan.days.forEach((d, i) => {
+    const shared = d.lifts.filter((l) => want.has(key(l.name))).length
+    if (shared > most) {
+      most = shared
+      best = i
+    }
+  })
+  return best
 }
 
 /** The plan in use: the newest one stored. */

@@ -3002,22 +3002,91 @@ button {
 }
 
 .plandays {
+  display: grid;
+}
+
+/* One block per day of the plan; it opens to that day's lifts, one to a row. */
+.planday {
+  border-top: 1px solid var(--rule);
+}
+
+.planday:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.planday summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 2px;
+  cursor: pointer;
   list-style: none;
-  display: grid;
-  gap: 8px;
 }
 
-.plandays li {
-  display: grid;
-  gap: 1px;
+.planday summary::-webkit-details-marker {
+  display: none;
 }
 
-.plandays b {
+/* A chevron that turns as the day opens. */
+.planday summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin-right: 4px;
+  border-right: 2px solid var(--porcelain-2);
+  border-bottom: 2px solid var(--porcelain-2);
+  transform: rotate(-45deg);
+  transition: transform 0.2s var(--out);
+}
+
+.planday[open] summary::after {
+  transform: rotate(45deg);
+}
+
+.pdname {
+  flex: 1;
   font-family: var(--cond);
-  font-size: 0.8125rem;
-  font-weight: 700;
+  font-size: 0.875rem;
+  font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+.pdcount {
+  font-family: var(--cond);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--porcelain-2);
+}
+
+.pdlifts {
+  list-style: none;
+  display: grid;
+  padding: 0 0 10px;
+  animation: rise 0.24s var(--out) both;
+}
+
+.pdlifts li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 12px;
+  padding: 7px 2px 7px 12px;
+  border-left: 3px solid var(--strength);
+  font-weight: 600;
+}
+
+.pdlifts li + li {
+  border-top: 1px solid var(--rule);
+}
+
+.pdwork {
+  font-family: var(--cond);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   color: var(--porcelain-2);
 }
 

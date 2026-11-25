@@ -1,6 +1,7 @@
 package site.hammerlimbo.unhinged.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.onNodeWithText
@@ -33,6 +34,7 @@ import site.hammerlimbo.unhinged.core.sampleSessions
 import site.hammerlimbo.unhinged.core.sampleSuggestion
 import java.time.LocalDate
 import java.time.ZoneId
+import androidx.compose.ui.unit.dp
 
 /**
  * Renders each screen to a PNG on the JVM, with no phone attached, so the look can be checked and
@@ -343,6 +345,34 @@ class ScreenShots {
     fun logMixed() = shoot("log-mixed", AppState(seeded(), welcomed = true, tab = Tab.LOG).also {
         it.log.words = "bench 4x8 @60, laterals 3x15, badminton 1 hr"
     }, scrolledUp = true)
+
+    /** The three-day plan of a real answer (shared/plan-import-ranges.json), reps the top of each range. */
+    private fun rangedPlan(): site.hammerlimbo.unhinged.core.Plan {
+        val file = listOf("../../shared", "../shared", "shared").map { java.io.File(it, "plan-import-ranges.json") }.first { it.exists() }
+        val answer = kotlinx.serialization.json.Json.parseToJsonElement(file.readText()).let { (it as kotlinx.serialization.json.JsonObject)["answer"] }
+        return site.hammerlimbo.unhinged.core.toPlan(answer, "pdf", java.time.Instant.parse("2026-11-24T10:00:00Z"), "r1")!!
+    }
+
+    /** PlanBox by itself on the ground, as it sits under "Change the plan". */
+    private fun shootPlanBox(name: String, review: site.hammerlimbo.unhinged.core.Plan? = null, plan: site.hammerlimbo.unhinged.core.Plan? = null, next: List<PlannedLift>? = null) {
+        compose.mainClock.autoAdvance = true
+        compose.setContent {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.background(Ink.ground).padding(16.dp)) {
+                PlanBox(plan, reading = null, online = true, onSave = {}, onRemove = {}, onReport = null, review = review, inline = true, next = next)
+            }
+        }
+        compose.mainClock.advanceTimeBy(1000)
+        compose.onRoot().captureRoboImage("build/shots/$name.png")
+    }
+
+    /** The plan in use, a day at a time: only Thursday Pull, the day tomorrow's session follows, is open. */
+    @Test
+    fun planDays() = shootPlanBox("plan-days", plan = rangedPlan(), next = listOf("Face pull", "EZ-bar curl", "Hammer curl").map { PlannedLift(it, null, 3, 12) })
+
+    /** A plan just read from a PDF: every day open, to be checked against the page. */
+    @Test
+    @Config(qualifiers = "w412dp-h2400dp-420dpi")
+    fun planDaysReview() = shootPlanBox("plan-days-review", review = rangedPlan())
 
     @Suppress("unused")
     private val keep = Edit()

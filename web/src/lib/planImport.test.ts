@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Plan, Session } from './model'
-import { currentPlan, kindOf, planLines, toPlan } from './planImport'
+import { currentPlan, kindOf, nextPlanDay, planLines, toPlan } from './planImport'
 import { digest, planPrompt } from './tomorrow'
 import ranges from '../../../shared/plan-import-ranges.json'
 
@@ -91,6 +91,7 @@ describe('rep counts the model wrote as text', () => {
     expect(plan.days.map((d) => d.lifts.length)).toEqual([8, 8, 8])
     expect(plan.days[0].lifts[0]).toMatchObject({ name: 'Flat barbell bench press', sets: 3, reps: 8 })
     expect(plan.days[1].lifts.map((l) => l.reps)).toEqual([10, 10, 12, 15, 15, 10, 12, 15])
+    expect(plan.days[2].lifts[7].name).toBe('Superset: Lying dumbbell triceps extension (skull crusher)')
   })
 
   it('reads a number or a range however it is written', () => {
@@ -105,5 +106,19 @@ describe('rep counts the model wrote as text', () => {
     expect(one('lots')).toBeNull()
     expect(one('3-99')).toBeNull()
     expect(one('')).toBeNull()
+  })
+})
+
+// The plan is shown a day at a time; the day tomorrow's session follows is the one shown open.
+describe('the plan day tomorrow follows', () => {
+  const plan = toPlan(ranges.answer, 'pdf', now, 'r1')!
+  const lifts = (names: string[]) => names.map((name) => ({ name, group: null, sets: 3, reps: 10, seconds: null, kg: null }))
+  it('is the day sharing the most lifts with tomorrow’s session', () => {
+    expect(nextPlanDay(plan, lifts(['Face pull', 'EZ-bar curl', 'Hammer curl']))).toBe(1)
+    expect(nextPlanDay(plan, lifts(['Leg press', 'Leg extension']))).toBe(2)
+  })
+  it('is none when nothing matches or there is no session', () => {
+    expect(nextPlanDay(plan, lifts(['Run']))).toBe(-1)
+    expect(nextPlanDay(plan, [])).toBe(-1)
   })
 })

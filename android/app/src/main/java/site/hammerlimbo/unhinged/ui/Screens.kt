@@ -325,9 +325,10 @@ fun TodayScreen(
     now: Instant = Instant.now(),
     /**
      * The import of a plan from a photo or a PDF, and the plan in use, drawn inline as the third way to change the
-     * plan. Null when there is no cloud model to read a plan.
+     * plan, given the lifts of the session shown so the plan opens on the day it follows. Null when there is no
+     * cloud model to read a plan.
      */
-    planBox: (@Composable (Modifier) -> Unit)? = null,
+    planBox: (@Composable (Modifier, List<PlannedLift>?) -> Unit)? = null,
     /** Opens the shown session on the Log screen to be changed, and kept as the session for its day. */
     onEdit: ((Suggestion) -> Unit)? = null,
     /**
@@ -344,6 +345,7 @@ fun TodayScreen(
             onEdit = if (shown != null && onEdit != null) ({ onEdit(shown) }) else null,
             onType = onType?.let { type -> { type(shown?.let { LocalDate.parse(it.forDay) } ?: today.plusDays(1)) } },
             import = planBox,
+            next = shown?.lifts,
             onPlan = if (canPlan) onPlan else null,
             planning = planning, error = planError, modifier = m,
         )
@@ -489,11 +491,13 @@ fun TodayScreen(
 private fun ChangeBlock(
     onEdit: (() -> Unit)?,
     onType: (() -> Unit)?,
-    import: (@Composable (Modifier) -> Unit)?,
+    import: (@Composable (Modifier, List<PlannedLift>?) -> Unit)?,
     onPlan: (() -> Unit)?,
     planning: Boolean,
     error: String?,
     modifier: Modifier = Modifier,
+    /** The lifts of the session shown, if one is. */
+    next: List<PlannedLift>? = null,
 ) {
     if (onEdit == null && onType == null && import == null && onPlan == null) return
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -501,7 +505,7 @@ private fun ChangeBlock(
         val full = Modifier.fillMaxWidth().heightIn(min = 52.dp)
         onEdit?.let { Btn("Edit this session", full, onClick = it) }
         onType?.let { Btn("Type your own", full, onClick = it) }
-        import?.invoke(Modifier)
+        import?.invoke(Modifier, next)
         onPlan?.let { Btn(if (planning) "Writing it…" else "Write it for me", full, enabled = !planning, onClick = it) }
         error?.let { BasicText(it, Modifier.padding(top = 2.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = Type.body.copy(color = Ink.strength)) }
     }

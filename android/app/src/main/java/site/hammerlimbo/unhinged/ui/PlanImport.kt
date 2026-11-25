@@ -1,5 +1,6 @@
 package site.hammerlimbo.unhinged.ui
 
+import android.animation.ValueAnimator
 import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -9,6 +10,16 @@ import android.os.Build
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,13 +35,21 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -39,8 +58,10 @@ import site.hammerlimbo.unhinged.core.MAX_PDF_BYTES
 import site.hammerlimbo.unhinged.core.MAX_SIDE
 import site.hammerlimbo.unhinged.core.Picked
 import site.hammerlimbo.unhinged.core.Plan
+import site.hammerlimbo.unhinged.core.PlannedLift
 import site.hammerlimbo.unhinged.core.Report
 import site.hammerlimbo.unhinged.core.kindOf
+import site.hammerlimbo.unhinged.core.nextPlanDay
 import site.hammerlimbo.unhinged.core.planLines
 import java.io.ByteArrayOutputStream
 import java.time.Instant
@@ -103,6 +124,8 @@ fun PlanBox(
      * Replace and Remove, and the privacy note, with no card or introduction of its own.
      */
     inline: Boolean = false,
+    /** The lifts of the session coming up, so the plan in use opens on the day it follows. */
+    next: List<PlannedLift>? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -149,7 +172,7 @@ fun PlanBox(
                 })
             }
             BasicText(p.title, Modifier.semantics { heading() }, style = Type.heading)
-            Days(p)
+            Days(p, all = true)
             BasicText("Check it against the page. Weights are not taken from it: yours come from what you log.", style = Type.small.copy(color = Ink.porcelain2))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Btn("Save this plan", filled = true) {
@@ -164,7 +187,8 @@ fun PlanBox(
         if (plan != null) {
             Column(if (inline) Modifier.fillMaxWidth().card().padding(14.dp) else Modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 BasicText("Your plan: ${plan.title}", Modifier.semantics { heading() }, style = Type.heading)
-                Days(plan)
+                val open = remember(plan, next) { next?.let { nextPlanDay(plan, it) } ?: -1 }
+                Days(plan, open = open)
                 BasicText("Each evening’s session follows it.", style = Type.small.copy(color = Ink.porcelain2))
             }
         } else if (!inline) {
@@ -185,13 +209,69 @@ fun PlanBox(
     }
 }
 
+private val DayName = Type.label.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.W800, letterSpacing = 0.08.em, color = Ink.porcelain)
+private val DayCount = Type.label.copy(letterSpacing = 0.06.em)
+private val LiftName = TextStyle(fontFamily = Sans, fontWeight = FontWeight.W600, fontSize = 16.sp, lineHeight = 22.sp, color = Ink.porcelain)
+private val LiftWork = Type.work.copy(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.W700, letterSpacing = 0.em, color = Ink.porcelain2)
+
+/**
+ * A plan a day at a time: each day is a row that opens to its lifts, one to a row. Every day starts open when
+ * [all] (a plan just read, to be checked against the page); otherwise only day [open], the one the coming session
+ * follows, or the only day there is. Each can be opened and closed by tapping its name.
+ */
 @Composable
-private fun Days(plan: Plan) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (d in plan.days) {
-            Column {
-                Label(d.name)
-                BasicText(d.lifts.joinToString(", ") { "${it.name} ${fmtWork(it.sets, it.reps, it.seconds)}" }, style = Type.body.copy(color = Ink.porcelain, fontWeight = FontWeight.W500))
+private fun Days(plan: Plan, all: Boolean = false, open: Int = -1) {
+    // With animations off on the phone, a day opens and its chevron turns at once.
+    val reduced = remember { !ValueAnimator.areAnimatorsEnabled() }
+    Column(Modifier.fillMaxWidth()) {
+        plan.days.forEachIndexed { i, d ->
+            val start = all || i == open || (open == -1 && plan.days.size == 1)
+            var shown by remember(plan.id, i, start) { mutableStateOf(start) }
+            val turn by animateFloatAsState(if (shown) 90f else 0f, if (reduced) snap() else tween(200, easing = Out), label = "chevron")
+            val last = i == plan.days.lastIndex
+            Column(
+                Modifier.fillMaxWidth().topRule().then(
+                    if (last) Modifier.drawBehind { drawRect(Ink.rule, Offset(0f, size.height - 1.dp.toPx()), Size(size.width, 1.dp.toPx())) } else Modifier,
+                ),
+            ) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .press(sink = 0.99f) { shown = !shown }
+                        .semantics { stateDescription = if (shown) "Open" else "Closed" }
+                        .padding(horizontal = 2.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    BasicText(caps(d.name), Modifier.weight(1f), style = DayName)
+                    BasicText(caps("${d.lifts.size} ${if (d.lifts.size == 1) "lift" else "lifts"}"), style = DayCount)
+                    Icon(Icons.right, Ink.porcelain2, 16.dp, stroke = 3f, modifier = Modifier.padding(end = 2.dp).rotate(turn))
+                }
+                AnimatedVisibility(
+                    shown,
+                    enter = if (reduced) EnterTransition.None else expandVertically(tween(240, easing = Out)) + fadeIn(tween(240, easing = Out)),
+                    exit = if (reduced) ExitTransition.None else shrinkVertically(tween(200, easing = Out)) + fadeOut(tween(160)),
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+                        d.lifts.forEachIndexed { j, l ->
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .drawBehind {
+                                        // A strength-red edge down every row, and a hairline between rows.
+                                        drawRect(Ink.strength, size = Size(3.dp.toPx(), size.height))
+                                        if (j > 0) drawRect(Ink.rule, size = Size(size.width, 1.dp.toPx()))
+                                    }
+                                    .padding(start = 15.dp, end = 2.dp, top = 7.dp, bottom = 7.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                BasicText(l.name, Modifier.weight(1f).alignByBaseline(), style = LiftName)
+                                BasicText(fmtWork(l.sets, l.reps, l.seconds), Modifier.alignByBaseline(), style = LiftWork, softWrap = false)
+                            }
+                        }
+                    }
+                }
             }
         }
     }

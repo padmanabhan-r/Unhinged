@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react'
 import { importPlan } from '../lib/ai'
 import { fmtWork } from '../lib/format'
-import type { Plan, Report } from '../lib/model'
-import { kindOf, photoToJpeg, planLines } from '../lib/planImport'
+import type { Plan, PlannedLift, Report } from '../lib/model'
+import { kindOf, nextPlanDay, photoToJpeg, planLines } from '../lib/planImport'
 import { toBase64 } from '../lib/voice'
 import { ReportButton } from './ReportButton'
 import { useShowWhere } from '../lib/showWhere'
@@ -19,9 +19,12 @@ export function PlanImport({
   onSave,
   onRemove,
   onReport,
+  next,
 }: {
   /** The plan in use, if there is one. */
   plan: Plan | null
+  /** The lifts of the session coming up, so the plan opens on the day it follows. */
+  next?: PlannedLift[]
   onSave: (p: Plan) => void
   onRemove: (p: Plan) => void
   onReport?: (r: Omit<Report, 'id' | 'at'>) => void
@@ -74,7 +77,7 @@ export function PlanImport({
           )}
         </p>
         <h3>{p.title}</h3>
-        <Days plan={p} />
+        <Days plan={p} open="all" />
         <p className="plansmall">Check it against the page. Weights are not taken from it: yours come from what you log.</p>
         <div className="planacts">
           <button
@@ -100,7 +103,7 @@ export function PlanImport({
       {plan && (
         <>
           <h3>Your plan: {plan.title}</h3>
-          <Days plan={plan} />
+          <Days plan={plan} open={next ? nextPlanDay(plan, next) : -1} />
           <p className="plansmall">Each evening&rsquo;s session follows it.</p>
         </>
       )}
@@ -130,15 +133,28 @@ export function PlanImport({
   )
 }
 
-function Days({ plan }: { plan: Plan }) {
+/** A plan a day at a time: each day opens to its lifts, one to a row. */
+function Days({ plan, open }: { plan: Plan; open: number | 'all' }) {
   return (
-    <ul className="plandays">
+    <div className="plandays">
       {plan.days.map((d, i) => (
-        <li key={i}>
-          <b>{d.name}</b>
-          <span>{d.lifts.map((l) => `${l.name} ${fmtWork(l)}`).join(', ')}</span>
-        </li>
+        <details key={i} className="planday" open={open === 'all' || open === i || (open === -1 && plan.days.length === 1)}>
+          <summary>
+            <span className="pdname">{d.name}</span>
+            <span className="pdcount">
+              {d.lifts.length} {d.lifts.length === 1 ? 'lift' : 'lifts'}
+            </span>
+          </summary>
+          <ol className="pdlifts">
+            {d.lifts.map((l, j) => (
+              <li key={j}>
+                <span className="pdlift">{l.name}</span>
+                <span className="pdwork">{fmtWork(l)}</span>
+              </li>
+            ))}
+          </ol>
+        </details>
       ))}
-    </ul>
+    </div>
   )
 }

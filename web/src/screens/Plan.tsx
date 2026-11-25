@@ -72,7 +72,7 @@ export function PlanScreen({
   const showWhere = useShowWhere()
   const view = todayView(suggestions, sessions, now)
   const niggles = activeNiggles(notes, now)
-  const importer = onPlanSave && onPlanRemove ? <PlanImport plan={plan} onSave={onPlanSave} onRemove={onPlanRemove} onReport={onReport} /> : null
+  const importer = onPlanSave && onPlanRemove ? <PlanImport plan={plan} onSave={onPlanSave} onRemove={onPlanRemove} onReport={onReport} next={view.kind === 'plan' ? view.suggestion.lifts : undefined} /> : null
   const change = (s?: Suggestion) => (
     <ChangePlan
       onEdit={s ? () => onEdit(s) : undefined}

@@ -89,6 +89,7 @@ class PlanImportTest {
         assertEquals(listOf(8, 8, 8), plan.days.map { it.lifts.size })
         assertEquals(PlannedLift("Flat barbell bench press", null, 3, 8), plan.days[0].lifts[0].copy(group = null))
         assertEquals(listOf(10, 10, 12, 15, 15, 10, 12, 15), plan.days[1].lifts.map { it.reps })
+        assertEquals("Superset: Lying dumbbell triceps extension (skull crusher)", plan.days[2].lifts[7].name)
     }
 
     @Test fun `reads a number or a range however it is written`() {
@@ -103,5 +104,22 @@ class PlanImportTest {
         assertNull(one("\"lots\""))
         assertNull(one("\"3-99\""))
         assertNull(one("\"\""))
+    }
+
+    // The plan is shown a day at a time; the day tomorrow's session follows is the one shown open.
+    private val ranged by lazy {
+        val file = listOf("../../shared", "../shared", "shared").map { File(it, "plan-import-ranges.json") }.first { it.exists() }
+        toPlan(Json.parseToJsonElement(file.readText()).jsonObject["answer"], "pdf", now, "r1")!!
+    }
+    private fun lifts(vararg names: String) = names.map { PlannedLift(it, null, 3, 10, null, null) }
+
+    @Test fun `the plan day tomorrow follows is the day sharing the most lifts with tomorrow's session`() {
+        assertEquals(1, nextPlanDay(ranged, lifts("Face pull", "EZ-bar curl", "Hammer curl")))
+        assertEquals(2, nextPlanDay(ranged, lifts("Leg press", "Leg extension")))
+    }
+
+    @Test fun `the plan day tomorrow follows is none when nothing matches or there is no session`() {
+        assertEquals(-1, nextPlanDay(ranged, lifts("Run")))
+        assertEquals(-1, nextPlanDay(ranged, emptyList()))
     }
 }

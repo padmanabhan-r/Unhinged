@@ -531,13 +531,13 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
                 onPlan = if (state.reading?.available == true) ({ scope.launch { state.writeTomorrow(today, zone, auto = false) } }) else null,
                 planning = state.planning, planError = state.planError, onReport = state::report,
                 notes = bodyNotes, onAdjust = state.storage.suggestions::put, onEased = state::eased,
-                planBox = if (state.reading?.available == true || state.showPlanImport) ({ m ->
+                planBox = if (state.reading?.available == true || state.showPlanImport) ({ m, next ->
                     PlanBox(
                         site.hammerlimbo.unhinged.core.currentPlan(plans), state.reading, online = true,
                         // One plan is in use at a time: a new one takes the place of the old.
                         onSave = { p -> plans.forEach { state.storage.plans.remove(it.id) }; state.storage.plans.put(p) },
                         onRemove = { state.storage.plans.remove(it.id) },
-                        onReport = state::report, modifier = m, inline = true,
+                        onReport = state::report, modifier = m, inline = true, next = next,
                     )
                 }) else null,
                 onEdit = { s -> state.draft(s, LocalDate.parse(s.forDay)) },

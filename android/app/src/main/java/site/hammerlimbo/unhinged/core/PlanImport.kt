@@ -48,7 +48,7 @@ fun toPlan(json: JsonElement?, from: String, now: Instant, id: String): Plan? {
         val lifts = mutableListOf<PlannedLift>()
         for (rawLift in (d["lifts"] as? JsonArray).orEmpty().take(12)) {
             val l = rawLift as? JsonObject ?: continue
-            val said = l.words("name", 40)
+            val said = l.words("name", 64)
             val sets = l.whole("sets", 1, 10)
             val seconds = l.whole("seconds", 5, 600)
             val reps = if (seconds == null) l.whole("reps", 1, 50) else null
@@ -58,7 +58,7 @@ fun toPlan(json: JsonElement?, from: String, now: Instant, id: String): Plan? {
             if (lifts.any { it.name == name }) continue
             lifts += PlannedLift(name, if (found.known) found.info.group else null, sets, reps, seconds, null)
         }
-        if (lifts.isNotEmpty()) days += PlanDay(d.words("name", 40).ifEmpty { "Day ${days.size + 1}" }, lifts)
+        if (lifts.isNotEmpty()) days += PlanDay(d.words("name", 64).ifEmpty { "Day ${days.size + 1}" }, lifts)
     }
     if (days.isEmpty()) return null
     return Plan(id = id, at = now.toString(), title = p.words("title", 80).ifEmpty { "Imported plan" }, from = from, days = days)
@@ -67,6 +67,25 @@ fun toPlan(json: JsonElement?, from: String, now: Instant, id: String): Plan? {
 /** The plan as one line per day, for the planner and for a report: "Push: Bench press 4x8, Dips 3x10". */
 fun planLines(plan: Plan): List<String> =
     plan.days.map { d -> "${d.name}: " + d.lifts.joinToString(", ") { "${it.name} ${it.sets}x${it.seconds?.let { s -> "${s}s" } ?: it.reps}" } }
+
+/**
+ * Which day of the plan a session follows: the day sharing the most lifts with it, by the app's own lift names, or
+ * -1 when none does. Used to open that day when the plan is shown.
+ */
+fun nextPlanDay(plan: Plan, lifts: List<PlannedLift>): Int {
+    fun key(name: String) = findLift(name).info.name.lowercase()
+    val want = lifts.mapTo(HashSet()) { key(it.name) }
+    var best = -1
+    var most = 0
+    plan.days.forEachIndexed { i, d ->
+        val shared = d.lifts.count { key(it.name) in want }
+        if (shared > most) {
+            most = shared
+            best = i
+        }
+    }
+    return best
+}
 
 /** The plan in use: the newest one stored. */
 fun currentPlan(plans: List<Plan>): Plan? = plans.maxByOrNull { it.at }
