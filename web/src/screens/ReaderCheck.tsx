@@ -1,5 +1,5 @@
 import { InferenceMode } from 'firebase/ai'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { deviceStatus, readWithModel, type DeviceStatus } from '../lib/ai'
 import type { Session } from '../lib/model'
 import {
@@ -46,15 +46,16 @@ export function ReaderCheck({ sessions, device }: { sessions: Session[]; device:
   const log = useMemo(() => casesFromLog(sessions), [sessions])
   const deviceReady = device === 'available'
   const cases = source === 'log' ? log.cases : (testCases ?? [])
-  const count = source === 'log' ? log.cases.length : 53
+  const count = cases.length
+
+  // The shared lines are loaded only when asked for, so they are not part of the app people download.
+  useEffect(() => {
+    if (source !== 'test' || testCases) return
+    void import('../../../shared/shorthand-cases.json').then((m) => setTestCases((m.default as unknown as { cases: Case[] }).cases))
+  }, [source, testCases])
 
   const start = async () => {
-    let list = cases
-    if (source === 'test' && !testCases) {
-      const doc = (await import('../../../shared/shorthand-cases.json')).default as unknown as { cases: Case[] }
-      setTestCases(doc.cases)
-      list = doc.cases
-    }
+    const list = cases
     if (path === 'device' && (await deviceStatus()) !== 'available') return
     stop.current = false
     ran.current = { source, path }
@@ -108,7 +109,7 @@ export function ReaderCheck({ sessions, device }: { sessions: Session[]; device:
           Your log · {log.cases.length} {log.cases.length === 1 ? 'line' : 'lines'}
         </button>
         <button role="radio" aria-checked={source === 'test'} className={`chip${source === 'test' ? ' on' : ''}`} disabled={!!running} onClick={() => setSource('test')}>
-          Test lines · 53
+          Shared test lines{testCases ? ` · ${testCases.length}` : ''}
         </button>
       </div>
       <div className="chips" role="radiogroup" aria-label="Where">
