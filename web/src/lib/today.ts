@@ -20,7 +20,8 @@ function latestFor(suggestions: Suggestion[], day: string): Suggestion | undefin
  */
 export function todayView(suggestions: Suggestion[], sessions: Session[], now: Date): TodayView {
   const today = dayKey(now)
-  const loggedToday = sessions.filter((s) => !s.rest && dayKey(new Date(s.at)) === today)
+  // Only training counts as done: a rest day or a day of things off the rails has no lifts and no activities.
+  const loggedToday = sessions.filter((s) => (s.stations.length > 0 || s.classes.length > 0) && dayKey(new Date(s.at)) === today)
   const forToday = latestFor(suggestions, today)
   const forTomorrow = latestFor(suggestions, dayKey(tomorrowOf(now)))
 

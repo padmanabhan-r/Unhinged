@@ -46,6 +46,10 @@ export interface Session {
   sample?: boolean
   /** A rest day the person logged: no lifts and no activities, kept so History shows it and it is not taken for a gap. */
   rest?: boolean
+  /** Things done that are not training ("3 beers"): shown, never counted. */
+  offRails?: OffRail[]
+  /** The app's one line about the day, written when it was saved. */
+  quip?: string
   /** When it was last changed, on whichever device: settles a change made on two devices. */
   changedAt?: string
 }

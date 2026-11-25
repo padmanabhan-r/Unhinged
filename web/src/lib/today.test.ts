@@ -34,6 +34,10 @@ describe('todayView', () => {
     const rest = { ...session(20), id: 'r', rest: true, stations: [], classes: [] }
     expect(todayView([suggestion('a', '2026-11-20')], [rest], NOW)).toMatchObject({ kind: 'plan', when: 'today', suggestion: { id: 'a' } })
   })
+  it('does not take a day with only things off the rails for a workout done', () => {
+    const beers = { ...session(20), id: 'b', stations: [], classes: [], offRails: [{ name: 'Beer', count: 3 }] }
+    expect(todayView([suggestion('a', '2026-11-20')], [beers], NOW)).toMatchObject({ kind: 'plan', when: 'today', suggestion: { id: 'a' } })
+  })
 })
 
 describe('toStation', () => {
