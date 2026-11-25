@@ -41,7 +41,7 @@ object OpeningTimes {
     val LETTERS = (Wordmark.letters.size - 1) * LETTER_GAP + LETTER
 
     /** The whole name held long enough to read, then it lifts away in [LIFT]. */
-    const val HOLD = 700L
+    const val HOLD = 1200L
     const val LIFT = 240L
     val LIFT_AT = LETTERS + HOLD
     val END = LIFT_AT + LIFT

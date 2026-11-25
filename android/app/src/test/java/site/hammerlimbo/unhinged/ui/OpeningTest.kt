@@ -36,7 +36,7 @@ class OpeningTest {
     @Test
     fun theNameIsInWellBeforeItLifts() {
         assertEquals(410L, OpeningTimes.LETTERS)
-        assertEquals(700L, OpeningTimes.HOLD)
-        assertEquals(1350L, OpeningTimes.END)
+        assertEquals(1200L, OpeningTimes.HOLD)
+        assertEquals(1850L, OpeningTimes.END)
     }
 }
