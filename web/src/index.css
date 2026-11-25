@@ -3002,6 +3002,58 @@ button {
 }
 
 /* Which day the sheet is for: the day said, what comes after it, rest days; or a picker for an earlier day. */
+/* Off the rails: things done that are not training, on a grey dashed line of their own under the route. */
+.offrails {
+  margin-top: 6px;
+}
+
+.offlabel {
+  padding: 10px 16px 2px var(--gutter);
+  font-family: var(--cond);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--porcelain-3);
+}
+
+.offbody {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  animation: slide 0.4s var(--out) both;
+}
+
+.offname {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--porcelain-2);
+}
+
+.offcount {
+  font-family: var(--cond);
+  font-size: 1.125rem;
+  font-weight: 800;
+  color: var(--porcelain-2);
+}
+
+/* The app's line about a day off the rails, under the saved message. */
+.quip {
+  margin: -2px 0 10px;
+  color: var(--porcelain);
+  font-size: 1.0625rem;
+  line-height: 24px;
+  animation: slide 0.4s var(--out) both;
+}
+
+.quip small {
+  display: block;
+  margin-top: 2px;
+  color: var(--porcelain-3);
+  font-size: 0.8125rem;
+}
+
 /* The coach: a conversation about the plan, with changes shown as cards to apply. */
 .coach {
   display: grid;

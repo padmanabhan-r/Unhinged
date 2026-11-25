@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ClassBlock, OffRail, Station } from './model'
-import { fallbackQuip, quipFacts, quipPrompt, tidyQuip, touchy } from './quip'
+import { fallbackQuip, firstQuip, quipFacts, quipPrompt, tidyQuip, touchy } from './quip'
 
 const pushups: Station = { source: '10 push-ups', name: 'Push-ups', group: 'push', sets: 1, reps: 10, seconds: null, kg: null, guess: [] }
 const ride: ClassBlock = { source: 'bike 20 min', name: 'Cycling', minutes: 20, line: 'cardio' }
@@ -50,6 +50,13 @@ describe('the model’s line, tidied', () => {
     expect(tidyQuip('"Three beers. Ten push-ups. The beers win. Cheers."')).toBe('Three beers. Ten push-ups.')
   })
 
+  it('is refused when it brings in a number the facts do not have', () => {
+    const facts = 'Off the rails: Donuts ×2. Trained: Bench press 24 reps. That is 12 reps per donut.'
+    expect(tidyQuip('Trained: Lifts 50kg. Rest: Naps 10 hours.', facts)).toBeNull()
+    expect(tidyQuip('24 reps against 2 donuts. The donuts are ahead.', facts)).toBe('24 reps against 2 donuts. The donuts are ahead.')
+    expect(tidyQuip('Twelve reps a donut. Bold.', facts)).toBe('Twelve reps a donut. Bold.')
+  })
+
   it('is refused when too long, empty or touchy', () => {
     expect(tidyQuip('x'.repeat(161))).toBeNull()
     expect(tidyQuip('   ')).toBeNull()
@@ -62,5 +69,22 @@ describe('the prompt', () => {
     const p = quipPrompt('Off the rails: Beer ×3. Trained: nothing.')
     expect(p).toContain('Off the rails: Beer ×3. Trained: nothing.')
     expect(p).toMatch(/never about the person/)
+    expect(p).toMatch(/15 words at most/)
+  })
+})
+
+describe('whether a day gets a line', () => {
+  it('gets the line written in code at once when something went off the rails', () => {
+    expect(firstQuip([pushups], [], [beers], '3 beers then 10 push-ups', 's1')).toBe(fallbackQuip([pushups], [], [beers], 's1'))
+  })
+
+  it('gets none with nothing off the rails, or when the words or a thing are touchy', () => {
+    expect(firstQuip([pushups], [], [], '10 push-ups', 's1')).toBeNull()
+    expect(firstQuip([], [], [{ name: 'Coffee', count: 2 }], 'visited dad in hospital, 2 coffees', 's1')).toBeNull()
+    expect(firstQuip([], [], [{ name: 'Painkillers', count: 2 }], 'took 2', 's1')).toBeNull()
+  })
+
+  it('gets none when a note about the body came with it', () => {
+    expect(firstQuip([], [], [beers], '3 beers', 's1', true)).toBeNull()
   })
 })

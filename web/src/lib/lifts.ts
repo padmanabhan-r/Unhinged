@@ -56,6 +56,12 @@ const TABLE: Array<[string[], LiftInfo]> = [
 const INDEX = new Map<string, LiftInfo>()
 for (const [aliases, info] of TABLE) for (const a of aliases) INDEX.set(a, info)
 
+/** Whether this is a lift's own name or alias exactly, with no near-miss guessing ("chips" is not chin-ups). */
+export function isLiftName(raw: string): boolean {
+  const key = raw.trim().toLowerCase().replace(/\s+/g, ' ')
+  return INDEX.has(key) || INDEX.has(key.replace(/s$/, ''))
+}
+
 export function findLift(raw: string): { info: LiftInfo; known: boolean } {
   const key = raw.trim().toLowerCase().replace(/\s+/g, ' ')
   const hit = INDEX.get(key) ?? INDEX.get(key.replace(/s$/, '')) ?? closest(key)

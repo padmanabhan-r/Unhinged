@@ -3,10 +3,11 @@ import { fmtDate, fmtKg, fmtWork, LINE_NAME, LINES } from '../lib/format'
 import { savedLine } from '../lib/saved'
 import type { Learned } from '../lib/classes'
 import type { Line } from '../lib/lifts'
-import type { ClassBlock, Report, Session, Station, Suggestion } from '../lib/model'
+import type { ClassBlock, OffRail, Report, Session, Station, Suggestion } from '../lib/model'
 import { modelInput, type Intent } from '../lib/modelReader'
 import { ReportButton } from './ReportButton'
-import { readWithModel, transcribe, warmReader, type Served } from '../lib/ai'
+import { readWithModel, transcribe, warmReader, writeQuip, type Served } from '../lib/ai'
+import { firstQuip, quipFacts } from '../lib/quip'
 import { agreeToMic, MAX_SECONDS, micAgreed, Recorder, toBase64, wavFrom } from '../lib/voice'
 import { firebaseConfigured } from '../lib/firebase'
 import { newBests } from '../lib/depth'
@@ -134,6 +135,9 @@ export function Log({
   const [editing, setEditing] = useState<{ key: string; field: Field } | null>(null)
   const [saved, setSaved] = useState<Session | null>(null)
   const [savedNote, setSavedNote] = useState(false)
+  // Things off the rails taken off the sheet, and the app's line about the day just saved (null where it was written in code).
+  const [railsGone, setRailsGone] = useState<string[]>([])
+  const [quip, setQuip] = useState<{ id: string; text: string; served: Served | null } | null>(null)
   // The mic: idle, asking once whether recordings may go to the cloud, listening, or waiting for the words.
   const [mic, setMic] = useState<'idle' | 'ask' | 'recording' | 'writing'>('idle')
   const [micNote, setMicNote] = useState<string | null>(null)
@@ -261,6 +265,14 @@ export function Log({
   const open = questions.filter(Boolean).length
   const firstOpen = questions.findIndex(Boolean)
   const count = stations.length + classes.length
+  // Things that are not training ride apart, on a grey line of their own, and are never counted; each can be taken off.
+  const rails: Array<{ key: string; item: OffRail }> = plan || draft
+    ? []
+    : [
+        ...(revise?.offRails ?? []).map((item, i) => ({ key: `saved-rail#${i}`, item })),
+        ...read.flatMap(({ r }, i) => (r.kind === 'other' ? [{ key: `${r.item.name}#${i}`, item: r.item }] : [])),
+      ].filter((x) => !railsGone.includes(x.key))
+  const railItems = rails.map((x) => x.item)
 
   const line = count ? sessionLine(stations, classes) : null
   // Each station is drawn on its own line: a lift on Strength, an activity on the line it rides. The route
@@ -381,6 +393,7 @@ export function Log({
     setEdits({})
     setClassEdits({})
     setAdded([])
+    setRailsGone([])
     setEditing(null)
     field.current?.focus()
   }
@@ -405,7 +418,7 @@ export function Log({
       return
     }
     // A line that is only about the body is kept as a note with no session.
-    if (!count && notes.length) {
+    if (!count && !railItems.length && notes.length) {
       onNote?.(notes.join(', '))
       setSaved(null)
       setSavedNote(true)
@@ -413,7 +426,7 @@ export function Log({
       return
     }
     // A line that names rest days with nothing to log keeps the rest days.
-    if (multi && split && !count && split.rests.length) {
+    if (multi && split && !count && !railItems.length && split.rests.length) {
       setRestNote(restSummary(saveRests(split.rests), split.empty))
       setSaved(null)
       setSavedNote(false)
@@ -421,22 +434,35 @@ export function Log({
       clear()
       return
     }
-    if (!line || !count) return
+    if (!count && !railItems.length) return
     // The session keeps the words about the workout. What was said about the body is kept apart, in the
     // private store, so nothing about the body is in a record that could ever be synced.
     const said = notes.length ? parts.map((p) => p.workout).filter(Boolean).join(', ') : readText.trim()
-    const s: Session = revise
-      ? { ...revise, words: [revise.words, said].filter(Boolean).join(', '), line, stations, classes }
+    const base: Session = revise
+      ? { ...revise, words: [revise.words, said].filter(Boolean).join(', '), line: line ?? revise.line, stations, classes }
       : {
           id: crypto.randomUUID(),
           at: forDay ? atOn(forDay) : new Date().toISOString(),
           words: said,
-          line,
+          // A day of only things off the rails rides no line of its own; it is never counted.
+          line: line ?? 'mobility',
           stations,
           classes,
           readBy: servedBy ?? (read.length ? 'rules' : 'manual'),
         }
+    const { offRails: _rails, quip: _quip, ...rest } = base
+    // The app's line about the day: the one written in code at once, a model's when it arrives (never for touchy days).
+    const first = revise ? (revise.quip ?? null) : firstQuip(stations, classes, railItems, readText, base.id, notes.length > 0)
+    const s: Session = { ...rest, ...(railItems.length ? { offRails: railItems } : {}), ...(railItems.length && first ? { quip: first } : {}) }
     onSave(s)
+    setQuip(s.quip ? { id: s.id, text: s.quip, served: null } : null)
+    if (!revise && s.quip) {
+      void writeQuip(quipFacts(stations, classes, railItems)).then((r) => {
+        if (!r) return
+        onSave({ ...s, quip: r.text })
+        setQuip((q) => (q?.id === s.id ? { id: s.id, text: r.text, served: r.served } : q))
+      })
+    }
     if (notes.length) onNote?.(notes.join(', '), s.id)
     setSaved(s)
     setSavedNote(notes.length > 0)
@@ -469,7 +495,7 @@ export function Log({
               )}
               {saved ? (
                 <p className="savedmsg" role="status">
-                  Saved{dayKey(new Date(saved.at)) === dayKey(new Date()) ? '' : ` for ${longDay(dayKey(new Date(saved.at)))}`}. {savedLine(saved)}.
+                  Saved{dayKey(new Date(saved.at)) === dayKey(new Date()) ? '' : ` for ${longDay(dayKey(new Date(saved.at)))}`}. {savedLine(saved) || 'Kept off the rails'}.
                   {savedNote ? ' Your note stays on this device.' : ''}
                   {restNote ? ` ${restNote}` : ''}
                 </p>
@@ -478,6 +504,12 @@ export function Log({
                   Noted. It stays on this device.
                 </p>
               ) : null}
+              {saved && quip?.id === saved.id && (
+                <p className="quip" role="status">
+                  {quip.text}
+                  {showWhere && <small>{quip.served === 'on-device' ? ' Written on this device' : quip.served === 'cloud' ? ' Written in the cloud' : ' Written by the app'}</small>}
+                </p>
+              )}
               <p>
                 Type what you did, the way you would text it.
                 <br />
@@ -658,6 +690,24 @@ export function Log({
             </button>
           </div>
         </div>
+
+        {rails.length > 0 && (
+          <div className="offrails" style={ink(null)}>
+            <p className="offlabel">Off the rails</p>
+            {rails.map(({ key, item }) => (
+              <div className="row stn offrail dashed" key={key}>
+                <Rail kind="open" />
+                <div className="offbody">
+                  <span className="offname">{item.name}</span>
+                  {item.count !== null && <span className="offcount">× {item.count}</span>}
+                  <button className="change" onClick={() => setRailsGone((g) => [...g, key])} aria-label={`Take ${item.name} off`}>
+                    Remove
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
         </div>
       </main>
 
@@ -789,16 +839,18 @@ export function Log({
             )}
           </div>
         )}
-        <button className="save" disabled={draft ? !count : !count && !notes.length && !(multi && split?.rests.length)} onClick={save}>
+        <button className="save" disabled={draft ? !count : !count && !railItems.length && !notes.length && !(multi && split?.rests.length)} onClick={save}>
           <span className="roundel" aria-hidden="true" />
           <span>
             {draft
               ? `Save as ${draftWord(draft).toLowerCase()} session`
               : revise
                 ? 'Save changes'
-                : !count && notes.length
+                : !count && railItems.length && !(forDay && forDay !== dayKey(new Date()))
+                  ? 'Save'
+                  : !count && !railItems.length && notes.length
                   ? 'Save note'
-                  : multi && split && !count && split.rests.length
+                  : multi && split && !count && !railItems.length && split.rests.length
                     ? `Save ${split.rests.length === 1 ? 'the rest day' : `${split.rests.length} rest days`}`
                     : forDay && forDay !== dayKey(new Date())
                       ? `Save ${weekdayOf(forDay)}`

@@ -69,8 +69,13 @@ export function fallbackQuip(stations: Station[], classes: ClassBlock[], rails: 
   return lines[seedOf(seed) % lines.length]
 }
 
-/** The model's line, tidied: no quotes or emoji, two sentences at most; null when too long, empty or touchy. */
-export function tidyQuip(text: string): string | null {
+const numbers = (s: string) => s.match(/\d+(?:\.\d+)?/g) ?? []
+
+/**
+ * The model's line, tidied: no quotes or emoji, two sentences at most. Null when too long, empty or touchy, or when it
+ * brings in a number the facts do not have (a small model sometimes invents "50 kg" or "10 hours of naps").
+ */
+export function tidyQuip(text: string, facts?: string): string | null {
   const t = text
     .replace(/\p{Extended_Pictographic}/gu, '')
     .replace(/^[\s"'“”‘’`*]+|[\s"'“”‘’`*]+$/g, '')
@@ -78,14 +83,29 @@ export function tidyQuip(text: string): string | null {
     .trim()
   const kept = t.split(/(?<=[.!?])\s+/).slice(0, 2).join(' ').trim()
   if (!kept || kept.length > 160 || touchy(kept)) return null
+  if (facts !== undefined) {
+    const known = new Set(numbers(facts))
+    if (numbers(kept).some((n) => !known.has(n))) return null
+  }
   return kept
 }
 
 /** The prompt for the line: the rules, then the facts. */
 export function quipPrompt(facts: string): string {
   return (
-    'You are Unhinged, a workout tracker with a dry sense of humour. In one or two short sentences (under 25 words), react to this day. ' +
-    'Be funny about the ratio of training to the rest, never about the person, their body or their weight. No health numbers, no advice, no emojis.\n' +
+    'You are Unhinged, a workout tracker with a dry, deadpan sense of humour. React to this day in one or two short sentences, 15 words at most, in plain words, using the numbers given. ' +
+    'Be funny about the ratio of training to the rest, never about the person, their body or their weight. No health numbers, no advice, no emojis. ' +
+    'For example, for "Off the rails: Pizza ×2. Trained: Running 30 min." you might say: Thirty minutes of running, two pizzas. The pizzas won on points.\n' +
     facts
   )
+}
+
+/**
+ * The line shown the moment a day is saved: the one written in code, until a model's arrives. Null when nothing went
+ * off the rails, or when the words or any thing are touchy: then there is no line at all.
+ */
+export function firstQuip(stations: Station[], classes: ClassBlock[], rails: OffRail[], words: string, seed: string, bodyNote = false): string | null {
+  // A note about the body saved with it (a sore knee) means no joke next to it.
+  if (!rails.length || bodyNote || touchy(words) || rails.some((r) => touchy(r.name))) return null
+  return fallbackQuip(stations, classes, rails, seed)
 }

@@ -524,7 +524,7 @@ export async function writeQuip(facts: string): Promise<{ text: string; served: 
       noteCloudResult(null)
       if (kv) spendCloudCall(kv)
     }
-    const text = tidyQuip(result.response.text())
+    const text = tidyQuip(result.response.text(), facts)
     return text ? { text, served } : null
   } catch (e) {
     noteCloudResult(e)

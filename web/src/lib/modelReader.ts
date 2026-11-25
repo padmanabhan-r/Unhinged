@@ -1,5 +1,5 @@
 import { findClass, type Learned } from './classes'
-import { findLift, LIFT_NAMES } from './lifts'
+import { findLift, isLiftName, LIFT_NAMES } from './lifts'
 import type { ClassBlock, OffRail, Station } from './model'
 import { scrubForCloud } from './notes'
 import type { LastWeight, Read } from './parse'
@@ -130,13 +130,21 @@ export function fromModel(json: unknown, source: string, learned: Learned = {}, 
   const items = (json as { items?: unknown })?.items
   if (!Array.isArray(items)) return null
   const out: Read[] = []
+  // Each thing off the rails, by name, with every count said for it.
+  const counts = new Map<string, Array<number | null>>()
   for (const raw of items as ModelItem[]) {
     if (!raw || typeof raw.name !== 'string' || !raw.name.trim()) continue
     if (raw.kind === 'other') {
+      // Exercise is never off the rails, whatever a small model says: a known lift or activity is dropped here.
+      if (isLiftName(raw.name) || findClass(raw.name, learned).known) continue
       const item = toOffRail(raw)
-      const same = out.find((r): r is Extract<Read, { kind: 'other' }> => r.kind === 'other' && r.item.name.toLowerCase() === item.name.toLowerCase())
-      if (!same) out.push({ kind: 'other', item })
-      else if (same.item.count !== null || item.count !== null) same.item = { ...same.item, count: (same.item.count ?? 1) + (item.count ?? 1) }
+      const key = item.name.toLowerCase()
+      const seen = counts.get(key)
+      if (seen) seen.push(item.count)
+      else {
+        counts.set(key, [item.count])
+        out.push({ kind: 'other', item })
+      }
       continue
     }
     if (raw.kind === 'activity') {
@@ -149,6 +157,15 @@ export function fromModel(json: unknown, source: string, learned: Learned = {}, 
     const prev = out[out.length - 1]
     if (prev?.kind === 'lift' && sameSet(prev.station, station)) prev.station = { ...prev.station, sets: prev.station.sets + station.sets }
     else out.push({ kind: 'lift', station })
+  }
+  // The same thing named more than once: a count above 1 is a total the model also gave mention by mention, so the
+  // largest is kept ("beer 3, beer 1, beer 1" is 3); otherwise each mention is one more ("beer, beer, beer" is 3).
+  for (const r of out) {
+    if (r.kind !== 'other') continue
+    const said = counts.get(r.item.name.toLowerCase()) ?? []
+    if (said.length < 2 || said.every((c) => c === null)) continue
+    const each = said.map((c) => c ?? 1)
+    r.item = { ...r.item, count: each.some((c) => c > 1) ? Math.max(...each) : each.reduce((a, b) => a + b, 0) }
   }
   return out.length ? out : null
 }

@@ -115,8 +115,19 @@ describe('things that are not training', () => {
     expect(fromModel({ intent: 'log', items: [other('beer', 1), other('Beer', 1)] }, 'x')).toEqual([{ kind: 'other', item: { name: 'Beer', count: 2 } }])
   })
 
+  it('takes a total said again mention by mention once, not twice', () => {
+    expect(fromModel({ intent: 'log', items: [other('beer', 3), other('beer', 1), other('beer', 1)] }, 'x')).toEqual([{ kind: 'other', item: { name: 'Beer', count: 3 } }])
+    expect(fromModel({ intent: 'log', items: [other('beer', 1), other('beer', 1), other('beer', 1)] }, 'x')).toEqual([{ kind: 'other', item: { name: 'Beer', count: 3 } }])
+  })
+
   it('drops a count that is not a sensible whole number', () => {
     for (const n of [0, 1000, 2.5]) expect(fromModel({ intent: 'log', items: [other('beer', n)] }, 'x')).toEqual([{ kind: 'other', item: { name: 'Beer', count: null } }])
+  })
+
+  it('never shows exercise as off the rails, and keeps everything else', () => {
+    for (const ex of ['push-ups', 'Push ups', 'run', 'yoga', 'bench press', 'badminton']) expect(fromModel({ intent: 'log', items: [other(ex, 1)] }, 'x')).toBeNull()
+    for (const thing of ['beer', 'beers', 'pizza', 'donuts', 'coffees', 'watching netflix', 'late night', 'wine', 'chips', 'nap'])
+      expect(fromModel({ intent: 'log', items: [other(thing, 1)] }, 'x')?.[0].kind).toBe('other')
   })
 
   it('cuts a long name at a word', () => {
@@ -128,5 +139,13 @@ describe('things that are not training', () => {
 
   it('tells the reader about them, in the rules kept in code', () => {
     expect(readingPrompt('3 beers')).toMatch(/kind "other"/)
+  })
+
+  it('asks for one item per separate thing, and never an added one', () => {
+    const p = readingPrompt('4 beers and a pizza')
+    expect(p).toMatch(/one item for each separate thing/)
+    expect(p).toMatch(/never add an item/)
+    expect(p).not.toMatch(/late night/)
+    expect(p).toMatch(/Exercise is never "other"/)
   })
 })
