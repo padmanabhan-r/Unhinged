@@ -8,6 +8,7 @@ import { modelInput, type Intent } from '../lib/modelReader'
 import { ReportButton } from './ReportButton'
 import { readWithModel, transcribe, warmReader, writeQuip, type Served } from '../lib/ai'
 import { firstQuip, quipFacts, revisedQuip } from '../lib/quip'
+import { joinDay } from '../lib/joinDay'
 import { agreeToMic, MAX_SECONDS, micAgreed, Recorder, toBase64, wavFrom } from '../lib/voice'
 import { firebaseConfigured } from '../lib/firebase'
 import { newBests } from '../lib/depth'
@@ -139,6 +140,8 @@ export function Log({
   const [added, setAdded] = useState<Array<{ key: string; kind: Item['kind'] }>>([])
   const [editing, setEditing] = useState<{ key: string; field: Field } | null>(null)
   const [saved, setSaved] = useState<Session | null>(null)
+  // Whether the last save joined a session already logged that day.
+  const [joinedDay, setJoinedDay] = useState(false)
   const [savedNote, setSavedNote] = useState(false)
   // Things off the rails taken off the sheet, and the app's line about the day just saved (null where it was written in code).
   const [railsGone, setRailsGone] = useState<string[]>([])
@@ -459,8 +462,11 @@ export function Log({
     const first = revise
       ? revisedQuip(revise, stations, classes, railItems, readText, notes.length > 0)
       : firstQuip(stations, classes, railItems, readText, base.id, notes.length > 0)
-    const s: Session = { ...rest, ...(railItems.length ? { offRails: railItems } : {}), ...(railItems.length && first ? { quip: first } : {}) }
+    const made: Session = { ...rest, ...(railItems.length ? { offRails: railItems } : {}), ...(railItems.length && first ? { quip: first } : {}) }
+    // One log per day: a second save on a day that already has a session joins it.
+    const { session: s, joined } = revise ? { session: made, joined: false } : joinDay(sessions, made)
     onSave(s)
+    setJoinedDay(joined)
     setQuip(s.quip ? { id: s.id, text: s.quip, served: null } : null)
     // A model's line is asked for whenever the line is new: a new session, or a changed one whose things changed.
     if (s.quip && s.quip !== revise?.quip) {
@@ -503,7 +509,10 @@ export function Log({
               )}
               {saved ? (
                 <p className="savedmsg" role="status">
-                  Saved{dayKey(new Date(saved.at)) === dayKey(new Date()) ? '' : ` for ${longDay(dayKey(new Date(saved.at)))}`}. {savedLine(saved) || 'Kept off the rails'}.
+                  {joinedDay
+                    ? `Added to ${dayKey(new Date(saved.at)) === dayKey(new Date()) ? 'today’s session' : `the session for ${longDay(dayKey(new Date(saved.at)))}`}`
+                    : `Saved${dayKey(new Date(saved.at)) === dayKey(new Date()) ? '' : ` for ${longDay(dayKey(new Date(saved.at)))}`}`}
+                  . {savedLine(saved) || 'Kept off the rails'}.
                   {savedNote ? ' Your note stays on this device.' : ''}
                   {restNote ? ` ${restNote}` : ''}
                 </p>
