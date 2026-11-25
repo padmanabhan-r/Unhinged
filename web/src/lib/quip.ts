@@ -1,4 +1,4 @@
-import type { ClassBlock, OffRail, Station } from './model'
+import type { ClassBlock, OffRail, Session, Station } from './model'
 
 // The app's one line about a day that went off the rails ("Three beers, ten push-ups. The beers are winning."). A
 // model writes it from facts made here in code, never from the words as typed; when no model can answer, a line
@@ -10,9 +10,9 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 const plural = (s: string) => (/s$/i.test(s) ? s : `${s}s`)
 const one = (n: number) => String(Math.round(n * 10) / 10)
 
-/** Words that mean the day was not a joke: illness, injury, grief, diets, the body's weight. */
+/** Words that mean the day was not a joke: illness, injury, grief, medicine, diets, the body's weight. */
 const TOUCHY =
-  /\b(?:hospitals?|funerals?|sick|ill|illness|diet\w*|weight|weigh|pain\w*|injur\w*|medicine|medication|meds|therap\w*|rehab|doctors?|surgery|chemo|cancer|died|death|dead|grief|grieving|depress\w*|anxiety|calories?|pregnan\w*|miscarriage)\b/i
+  /\b(?:hospitals?|funerals?|sick|ill|illness|flu|fever|covid|migraines?|headaches?|diet\w*|weight|weigh|pain\w*|injur\w*|medicine|medication|meds|\w*therap\w*|physio|rehab|doctors?|surgery|chemo|cancer|died|death|dead|passed away|grief|grieving|memorial|depress\w*|anxiety|calories?|pregnan\w*|miscarriage|icu|a&e|clinic|hospice|ambulance|vet|stitches|fractur\w*|ibuprofen|paracetamol|antibiotics?|insulin)\b/i
 
 /** Whether the line should not be written at all. */
 export const touchy = (text: string): boolean => TOUCHY.test(text)
@@ -108,4 +108,13 @@ export function firstQuip(stations: Station[], classes: ClassBlock[], rails: Off
   // A note about the body saved with it (a sore knee) means no joke next to it.
   if (!rails.length || bodyNote || touchy(words) || rails.some((r) => touchy(r.name))) return null
   return fallbackQuip(stations, classes, rails, seed)
+}
+
+/**
+ * A model's line that arrives after the session was saved: it lands on the session as it is now, so a change made
+ * meanwhile is kept. Null when the session is gone or its line is no longer the one written in code at the save.
+ */
+export function lateQuip(current: Session | undefined, codeLine: string, text: string): Session | null {
+  if (!current || current.quip !== codeLine) return null
+  return { ...current, quip: text }
 }

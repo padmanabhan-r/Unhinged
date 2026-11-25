@@ -132,11 +132,14 @@ export function fromModel(json: unknown, source: string, learned: Learned = {}, 
   const out: Read[] = []
   // Each thing off the rails, by name, with every count said for it.
   const counts = new Map<string, Array<number | null>>()
-  for (const raw of items as ModelItem[]) {
-    if (!raw || typeof raw.name !== 'string' || !raw.name.trim()) continue
+  for (const said of items as ModelItem[]) {
+    if (!said || typeof said.name !== 'string' || !said.name.trim()) continue
+    let raw = said
+    // Exercise is never off the rails, whatever a small model says: a lift it filed as something else goes on as a
+    // lift to check (its count as the reps), and a known activity as an activity.
+    if (raw.kind === 'other' && isLiftName(raw.name)) raw = { ...raw, kind: 'lift', sets: raw.sets ?? 1, reps: raw.reps ?? raw.count ?? null }
+    else if (raw.kind === 'other' && findClass(raw.name, learned).known) raw = { ...raw, kind: 'activity' }
     if (raw.kind === 'other') {
-      // Exercise is never off the rails, whatever a small model says: a known lift or activity is dropped here.
-      if (isLiftName(raw.name) || findClass(raw.name, learned).known) continue
       const item = toOffRail(raw)
       const key = item.name.toLowerCase()
       const seen = counts.get(key)
@@ -163,7 +166,7 @@ export function fromModel(json: unknown, source: string, learned: Learned = {}, 
   for (const r of out) {
     if (r.kind !== 'other') continue
     const said = counts.get(r.item.name.toLowerCase()) ?? []
-    if (said.length < 2 || said.every((c) => c === null)) continue
+    if (said.length < 2) continue
     const each = said.map((c) => c ?? 1)
     r.item = { ...r.item, count: each.some((c) => c > 1) ? Math.max(...each) : each.reduce((a, b) => a + b, 0) }
   }

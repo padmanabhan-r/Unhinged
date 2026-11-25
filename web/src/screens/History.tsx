@@ -80,6 +80,11 @@ export function History({
                     </h3>
                   </header>
                   {!s.rest && <OffRails session={s} />}
+                  {notes
+                    .filter((n) => n.sessionId === s.id)
+                    .map((n) => (
+                      <NoteLine key={n.id} note={n} now={now} onDelete={onDeleteNote} />
+                    ))}
                   <footer>
                     <button
                       className="change"

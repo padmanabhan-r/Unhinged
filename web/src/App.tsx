@@ -5,6 +5,7 @@ import { learn, loadLearned } from './lib/learned'
 import { planTomorrow, readNoteOnDevice, warmReader } from './lib/ai'
 import { noteFromRules, withModelReading } from './lib/bodyNotes'
 import { currentPlan } from './lib/planImport'
+import { lateQuip } from './lib/quip'
 import { firebaseConfigured } from './lib/firebase'
 import { fallbackSuggestion, shouldPlan, tomorrowOf } from './lib/tomorrow'
 import { cloudProblemOf } from './lib/readerStatus'
@@ -311,6 +312,11 @@ export default function App() {
             onReport={report}
             onNote={keepNote}
             onCancel={() => go(plan || draft ? 'plan' : 'history')}
+            onQuip={(id, codeLine, text) => {
+              // Only onto the session as it is now, if it is still there with the line written at the save.
+              const next = lateQuip(storage.sessions.current().find((x) => x.id === id), codeLine, text)
+              if (next) void storage.sessions.put(next)
+            }}
             onSave={(s) => {
               void storage.sessions.put(s)
               setPlan(null)

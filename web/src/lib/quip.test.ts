@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { ClassBlock, OffRail, Station } from './model'
-import { fallbackQuip, firstQuip, quipFacts, quipPrompt, tidyQuip, touchy } from './quip'
+import type { ClassBlock, OffRail, Session, Station } from './model'
+import { fallbackQuip, firstQuip, lateQuip, quipFacts, quipPrompt, tidyQuip, touchy } from './quip'
 
 const pushups: Station = { source: '10 push-ups', name: 'Push-ups', group: 'push', sets: 1, reps: 10, seconds: null, kg: null, guess: [] }
 const ride: ClassBlock = { source: 'bike 20 min', name: 'Cycling', minutes: 20, line: 'cardio' }
@@ -86,5 +86,25 @@ describe('whether a day gets a line', () => {
 
   it('gets none when a note about the body came with it', () => {
     expect(firstQuip([], [], [beers], '3 beers', 's1', true)).toBeNull()
+  })
+})
+
+describe('a model line that arrives late', () => {
+  const saved: Session = { id: 's1', at: '2026-11-25T04:00:00.000Z', words: '3 beers', line: 'mobility', stations: [], classes: [], readBy: 'cloud', offRails: [beers], quip: 'code line' }
+
+  it('lands on the session as it is now, keeping any change made meanwhile', () => {
+    expect(lateQuip({ ...saved, words: '3 beers, changed' }, 'code line', 'model line')).toEqual({ ...saved, words: '3 beers, changed', quip: 'model line' })
+  })
+
+  it('is dropped when the session was deleted or its line changed', () => {
+    expect(lateQuip(undefined, 'code line', 'model line')).toBeNull()
+    expect(lateQuip({ ...saved, quip: 'another line' }, 'code line', 'model line')).toBeNull()
+  })
+})
+
+describe('more days that are not a joke', () => {
+  it('covers illness, hospitals, loss and medicine in everyday words', () => {
+    for (const line of ['had the flu, 2 teas', 'visited mum in the ICU, 2 coffees', 'physiotherapy then 2 beers', 'migraine all day, pizza', 'took 2 ibuprofen', 'grandad passed away, 3 whiskies', 'covid, netflix', 'fever, 2 soups', 'headache, chips', 'A&E at midnight', 'paracetamol and tea', 'antibiotics, wine'])
+      expect(touchy(line)).toBe(true)
   })
 })

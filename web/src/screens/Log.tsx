@@ -81,6 +81,7 @@ const LIMITED = new Set(['offline-rules', 'quota-rules', 'blocked'])
 export function Log({
   sessions,
   onSave,
+  onQuip,
   revise,
   plan,
   draft,
@@ -94,6 +95,8 @@ export function Log({
 }: {
   sessions: Session[]
   onSave: (s: Session) => void
+  /** A model's line that arrived after the save: given to the session as it is now (lib/quip.ts lateQuip). */
+  onQuip?: (id: string, codeLine: string, text: string) => void
   /** A saved session being changed. Its lifts and classes start on the sheet; new words add to it. */
   revise?: Session
   /** A suggested session being started. Its lifts start on the sheet, to be checked and saved as done. */
@@ -457,9 +460,10 @@ export function Log({
     onSave(s)
     setQuip(s.quip ? { id: s.id, text: s.quip, served: null } : null)
     if (!revise && s.quip) {
+      const codeLine = s.quip
       void writeQuip(quipFacts(stations, classes, railItems)).then((r) => {
         if (!r) return
-        onSave({ ...s, quip: r.text })
+        onQuip?.(s.id, codeLine, r.text)
         setQuip((q) => (q?.id === s.id ? { id: s.id, text: r.text, served: r.served } : q))
       })
     }

@@ -115,6 +115,16 @@ describe('things that are not training', () => {
     expect(fromModel({ intent: 'log', items: [other('beer', 1), other('Beer', 1)] }, 'x')).toEqual([{ kind: 'other', item: { name: 'Beer', count: 2 } }])
   })
 
+  it('keeps a lift the model filed as something else, as a lift to check', () => {
+    expect(fromModel({ intent: 'log', items: [other('push-ups', 10)] }, 'x')).toEqual([
+      { kind: 'lift', station: expect.objectContaining({ name: 'Push-ups', sets: 1, reps: 10 }) },
+    ])
+  })
+
+  it('counts each mention when none has a number', () => {
+    expect(fromModel({ intent: 'log', items: [other('beer', null), other('beer', null), other('beer', null)] }, 'x')).toEqual([{ kind: 'other', item: { name: 'Beer', count: 3 } }])
+  })
+
   it('takes a total said again mention by mention once, not twice', () => {
     expect(fromModel({ intent: 'log', items: [other('beer', 3), other('beer', 1), other('beer', 1)] }, 'x')).toEqual([{ kind: 'other', item: { name: 'Beer', count: 3 } }])
     expect(fromModel({ intent: 'log', items: [other('beer', 1), other('beer', 1), other('beer', 1)] }, 'x')).toEqual([{ kind: 'other', item: { name: 'Beer', count: 3 } }])
@@ -125,7 +135,8 @@ describe('things that are not training', () => {
   })
 
   it('never shows exercise as off the rails, and keeps everything else', () => {
-    for (const ex of ['push-ups', 'Push ups', 'run', 'yoga', 'bench press', 'badminton']) expect(fromModel({ intent: 'log', items: [other(ex, 1)] }, 'x')).toBeNull()
+    for (const ex of ['push-ups', 'Push ups', 'run', 'yoga', 'bench press', 'badminton'])
+      expect(fromModel({ intent: 'log', items: [other(ex, 1)] }, 'x')?.some((r) => r.kind === 'other') ?? false).toBe(false)
     for (const thing of ['beer', 'beers', 'pizza', 'donuts', 'coffees', 'watching netflix', 'late night', 'wine', 'chips', 'nap'])
       expect(fromModel({ intent: 'log', items: [other(thing, 1)] }, 'x')?.[0].kind).toBe('other')
   })
