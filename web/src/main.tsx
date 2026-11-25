@@ -8,7 +8,7 @@ import './index.css'
 import { Landing } from './Landing'
 
 /** How long after the page starts loading the opening mark is kept, in milliseconds. */
-const OPENING_MS = 750
+const OPENING_MS = 1000
 
 const App = lazy(() => import('./appEntry'))
 

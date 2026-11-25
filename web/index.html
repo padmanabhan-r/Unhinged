@@ -14,13 +14,21 @@
         transition: opacity 0.24s ease-in, transform 0.24s ease-in, visibility 0s 0.24s;
         animation: opening-gone 0s 6s forwards; }
       #opening.done { opacity: 0; transform: scale(1.06); visibility: hidden; pointer-events: none; }
-      #opening svg { width: min(34vw, 132px); height: auto; overflow: visible; }
-      #opening path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: opening-draw 0.38s cubic-bezier(0.3, 0, 0.2, 1) forwards; }
+      #opening .lockup { position: relative; display: grid; justify-items: center; }
+      #opening .mark { width: min(34vw, 132px); height: auto; overflow: visible; }
+      #opening .mark path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: opening-draw 0.38s cubic-bezier(0.3, 0, 0.2, 1) forwards; }
       #opening .red { animation-delay: 0.08s; }
       #opening .blue { animation-delay: 0.18s; }
       #opening circle { transform-box: fill-box; transform-origin: center; transform: scale(0);
         animation: opening-pop 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.3) forwards; }
       #opening .end { animation-delay: 0.4s; }
+      /* Then the name, under the mark, a letter at a time from the left. The mark stays where Android's opening
+         screen puts it, in the middle; the name hangs below it. Outlines of Sofia Sans 800, so no font has to load. */
+      #opening .word { position: absolute; top: calc(100% + 20px); width: min(42vw, 160px); height: auto; overflow: visible; }
+      #opening .word path { opacity: 0; transform: translateY(240px);
+        animation: opening-letter 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+        animation-delay: calc(0.4s + var(--i) * 0.03s); }
+      @keyframes opening-letter { to { opacity: 1; transform: none; } }
       @keyframes opening-draw { to { stroke-dashoffset: 0; } }
       @keyframes opening-pop { to { transform: scale(1); } }
       /* If the app never starts, the mark does not sit over the page for ever. */
@@ -28,19 +36,23 @@
       @media (prefers-reduced-motion: reduce) {
         #opening { transition: none; }
         #opening.done { transform: none; }
-        #opening path { animation: none; stroke-dashoffset: 0; }
+        #opening .mark path { animation: none; stroke-dashoffset: 0; }
+        #opening .word path { animation: none; opacity: 1; transform: none; }
         #opening circle { animation: none; transform: none; }
       }
     </style>
   </head>
   <body>
     <div id="opening" aria-hidden="true">
-      <svg viewBox="0 0 64 64" fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+      <div class="lockup">
+      <svg class="mark" viewBox="0 0 64 64" fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
         <path class="blue" pathLength="1" d="M22 54 H40 L52 42" stroke="#2f6bff" />
         <path class="red" pathLength="1" d="M13 38 H25 L39 24 V13" stroke="#e23b2e" />
         <circle class="end" cx="39" cy="13" r="6" fill="#f4f1e8" stroke="#0b0e14" stroke-width="2.5" />
         <circle cx="13" cy="38" r="6" fill="#f4f1e8" stroke="#0b0e14" stroke-width="2.5" />
       </svg>
+      <svg class="word" viewBox="0 235 4107 965" fill="#f4f1e8"><path style="--i:0" d="M328 912Q197 912 129 849.5Q61 787 61 659V258Q61 245 74 245H191Q204 245 204 258V654Q204 718 234 753.5Q264 789 328 789Q393 789 422.5 753.5Q452 718 452 654V258Q452 245 465 245H582Q595 245 595 258V660Q595 785 526.5 848.5Q458 912 328 912Z"/><path style="--i:1" d="M1022 900Q1009 900 1009 887V585Q1009 548 994.5 530.5Q980 513 948 513Q916 513 886 532Q863 546 839 568V887Q839 900 826 900H713Q700 900 700 887V532Q700 502 698 472Q696 442 694 420Q693 412 696 409Q700 405 707 405H806Q817 405 820 416Q822 425 824 439.5Q826 454 828 470Q828 473 829 477Q848 458 868 442Q896 420 929.5 406.5Q963 393 1004 393Q1075 393 1111.5 433Q1148 473 1148 557V887Q1148 900 1135 900Z"/><path style="--i:2" d="M1570 900Q1557 900 1557 887V585Q1557 549 1542.5 531Q1528 513 1496 513Q1464 513 1432 532Q1409 547 1387 568V887Q1387 900 1374 900H1261Q1248 900 1248 887V230Q1248 217 1261 217H1374Q1387 217 1387 230V467Q1401 454 1417 442Q1445 420 1478 406.5Q1511 393 1552 393Q1624 393 1660 433Q1696 473 1696 557V887Q1696 900 1683 900Z"/><path style="--i:3" d="M1809 900Q1796 900 1796 887V418Q1796 405 1809 405H1922Q1935 405 1935 418V887Q1935 900 1922 900ZM1866 341Q1829 341 1809 322Q1789 303 1789 272V254Q1789 221 1809 202.5Q1829 184 1866 184Q1904 184 1923.5 202.5Q1943 221 1943 254V272Q1943 303 1923.5 322Q1904 341 1866 341Z"/><path style="--i:4" d="M2357 900Q2344 900 2344 887V585Q2344 548 2329.5 530.5Q2315 513 2283 513Q2251 513 2221 532Q2198 546 2174 568V887Q2174 900 2161 900H2048Q2035 900 2035 887V532Q2035 502 2033 472Q2031 442 2029 420Q2028 412 2031 409Q2035 405 2042 405H2141Q2152 405 2155 416Q2157 425 2159 439.5Q2161 454 2163 470Q2163 473 2164 477Q2183 458 2203 442Q2231 420 2264.5 406.5Q2298 393 2339 393Q2410 393 2446.5 433Q2483 473 2483 557V887Q2483 900 2470 900Z"/><path style="--i:5" d="M2780 1097Q2656 1097 2601 1066.5Q2546 1036 2546 975Q2546 939 2564 909Q2578 885 2606 867Q2606 867 2606 867Q2580 843 2580 799Q2580 766 2596 740Q2609 717 2639 697Q2590 655 2590 568Q2590 479 2639.5 436Q2689 393 2792 393Q2815 393 2836 395Q2838 368 2841 344Q2844 313 2848 289Q2851 277 2860 277H2951Q2959 277 2962 281Q2964 284 2962 291Q2950 326 2943 364Q2937 393 2933 427Q2938 431 2944 436Q2992 479 2992 569Q2992 656 2943 698Q2894 740 2791 740Q2748 740 2715 733Q2709 736 2706 741Q2698 751 2698 762Q2698 774 2706 779Q2714 784 2733 786L2890 796Q2966 801 2998.5 837.5Q3031 874 3031 943Q3031 1024 2971.5 1060.5Q2912 1097 2780 1097ZM2711 897Q2701 904 2695 912Q2685 927 2685 945Q2685 972 2707.5 982.5Q2730 993 2787 993Q2852 994 2873.5 983.5Q2895 973 2895 945Q2895 926 2885.5 916.5Q2876 907 2854 906ZM2791 637Q2830 637 2845 621Q2860 605 2860 567Q2860 529 2845 512.5Q2830 496 2791 496Q2753 496 2737.5 512.5Q2722 529 2722 567Q2722 605 2737.5 621Q2753 637 2791 637Z"/><path style="--i:6" d="M3303 912Q3187 912 3131.5 862.5Q3076 813 3076 716V601Q3076 499 3131.5 446Q3187 393 3301 393Q3412 393 3468.5 444Q3525 495 3525 594V672Q3525 685 3512 685H3214V715Q3214 761 3234.5 783.5Q3255 806 3302 806Q3338 806 3359 794.5Q3380 783 3380 760Q3380 747 3393 747H3502Q3514 747 3515 760Q3517 836 3464 874Q3411 912 3303 912ZM3214 601H3389V596Q3389 546 3368 523Q3347 500 3303 500Q3256 500 3235 523.5Q3214 547 3214 597Z"/><path style="--i:7" d="M3748 912Q3678 912 3641.5 870Q3605 828 3605 740V596Q3605 491 3652 442Q3699 393 3782 393Q3816 393 3857 402Q3888 409 3911 420V230Q3911 217 3924 217H4038Q4050 217 4050 230V777Q4050 795 4051 814.5Q4052 834 4053.5 852Q4055 870 4056 885Q4058 893 4054 896Q4051 900 4044 900H3946Q3934 900 3932 888Q3929 873 3926 851Q3924 839 3923 827Q3905 846 3885 862Q3856 885 3822.5 898.5Q3789 912 3748 912ZM3911 527Q3893 519 3874 514Q3846 507 3824 507Q3783 507 3763.5 533Q3744 559 3744 608V716Q3744 754 3758.5 773Q3773 792 3805 792Q3826 792 3846 783.5Q3866 775 3887 759Q3899 750 3911 739Z"/></svg>
+      </div>
     </div>
     <!--
       Line Map with an instrument-panel finish. Your training is a network: a session is a route, each lift a
