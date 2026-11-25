@@ -8,7 +8,8 @@ const suggestion = (id: string, forDay: string, at = '2026-11-19T15:30:00.000Z')
   lifts: [{ name: 'Barbell row', group: 'pull', sets: 4, reps: 10, seconds: null, kg: 50 }],
 })
 const session = (day: number): Session => ({
-  id: 's' + day, at: new Date(2026, 10, day, 9).toISOString(), words: '', line: 'strength', stations: [], classes: [], readBy: 'rules',
+  id: 's' + day, at: new Date(2026, 10, day, 9).toISOString(), words: '', line: 'strength', readBy: 'rules', classes: [],
+  stations: [{ source: 'bench 3x8', name: 'Bench press', group: 'push', sets: 3, reps: 8, seconds: null, kg: 60, guess: [] }],
 })
 
 describe('todayView', () => {
