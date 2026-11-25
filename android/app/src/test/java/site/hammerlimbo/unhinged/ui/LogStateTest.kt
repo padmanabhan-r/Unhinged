@@ -471,6 +471,45 @@ class LogStateTest {
     }
 
     @Test
+    fun twoSavesOnOneDayMakeOneSessionAndTheSecondSaysItWasAdded() {
+        val storage = localStorage(MemoryTextStore())
+        val app = AppState(storage, welcomed = true)
+        fun saveWords(words: String, at: java.time.Instant): Session {
+            val log = app.log
+            log.today = wed
+            log.words = words
+            val (read, items) = log.sheet()
+            val s = log.intoDay(log.build(items, read.isNotEmpty(), now = at, zone = zone)!!, storage.sessions.items.value, zone)
+            app.save(s)
+            log.clearAfterSave(s, sessions = storage.sessions.items.value, zone = zone, now = at)
+            return s
+        }
+        val first = saveWords("bench 4x8 @60", nine)
+        assertEquals("Saved. 1 lift on the Strength line.", app.log.savedMessage(zone))
+        val second = saveWords("dips 3x12", nine.plusSeconds(4 * 3600))
+        // One session for the day: the first id and time, both lifts, both lots of words.
+        val kept = storage.sessions.items.value.single()
+        assertEquals(first.id, second.id)
+        assertEquals(first.id to first.at, kept.id to kept.at)
+        assertEquals(listOf("Bench press", "Dips"), kept.stations.map { it.name })
+        assertEquals("bench 4x8 @60, dips 3x12", kept.words)
+        assertEquals("Added to today’s session. 2 lifts on the Strength line.", app.log.savedMessage(zone))
+
+        // Changing a saved session does not join anything; a day already logged on an earlier day says which.
+        val earlier = LogState(today = wed).apply { words = "squat 5x5 @80"; dayPick = "2026-11-24" }
+        val tue = Session("t1", "2026-11-24T06:30:00Z", "bench 4x8", Line.STRENGTH, readShorthand("bench 4x8"))
+        val made = earlier.sheet().let { (r, i) -> earlier.build(i, r.isNotEmpty(), now = nine, zone = zone)!! }
+        val joined = earlier.intoDay(made, listOf(tue), zone)
+        assertEquals("t1", joined.id)
+        earlier.clearAfterSave(joined, zone = zone, now = nine)
+        assertEquals("Added to the session for Tuesday 24 Nov. 2 lifts on the Strength line.", earlier.savedMessage(zone))
+        val revising = LogState(revise = tue, today = wed).apply { words = "dips 3x10" }
+        val changed = revising.sheet().let { (r, i) -> revising.build(i, r.isNotEmpty(), now = nine, zone = zone)!! }
+        assertEquals(changed, revising.intoDay(changed, listOf(tue, tue.copy(id = "t2", at = "2026-11-24T10:00:00Z")), zone))
+        assertFalse(revising.joined)
+    }
+
+    @Test
     fun aModelsLineThatArrivesLateLandsOnlyOnTheSessionAsItIsNow() = kotlinx.coroutines.test.runTest {
         val storage = localStorage(MemoryTextStore())
         val app = AppState(storage, welcomed = true)

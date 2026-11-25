@@ -93,6 +93,8 @@ class LogState(
     var words by mutableStateOf("")
     var editing by mutableStateOf<Pair<String, Field>?>(null)
     var saved by mutableStateOf<Session?>(null)
+    /** Whether the last save joined a session already logged that day. */
+    var joined by mutableStateOf(false)
     /** True after a note about the body was kept with the last save, or by itself. */
     var savedNote by mutableStateOf(false)
     /** True when some of the words were spoken and written down in the cloud. */
@@ -210,6 +212,7 @@ class LogState(
         val s = split ?: return
         restNote = restSummary(saveRests(s.rests, sessions, zone, now, onSave), s.empty)
         saved = null
+        joined = false
         savedNote = false
         lastDay = null
         reset()
@@ -218,7 +221,9 @@ class LogState(
     /** What is said once a session is saved: the day, when it was not today, what it holds, and any rest days kept. */
     fun savedMessage(zone: ZoneId): String? = saved?.let { s ->
         val day = s.day(zone)
-        "Saved${if (day == today) "" else " for ${longDay(dayKey(day))}"}. ${savedSummary(s).ifEmpty { "Kept off the rails" }}." +
+        val done = if (joined) "Added to ${if (day == today) "today’s session" else "the session for ${longDay(dayKey(day))}"}"
+        else "Saved${if (day == today) "" else " for ${longDay(dayKey(day))}"}"
+        "$done. ${savedSummary(s).ifEmpty { "Kept off the rails" }}." +
             (if (savedNote) " Your note stays on this phone." else "") + (restNote?.let { " $it" } ?: "")
     }
 
@@ -367,6 +372,17 @@ class LogState(
      */
     fun asksForLine(session: Session): Boolean = session.quip != null && session.quip != revise?.quip
 
+    /**
+     * One log per day: [made], about to be saved, joins a session already logged that day in [sessions] (see
+     * [site.hammerlimbo.unhinged.core.joinDay]); returns the session to keep and sets [joined]. Not while changing a
+     * saved session or writing one for a coming day.
+     */
+    fun intoDay(made: Session, sessions: List<Session>, zone: ZoneId): Session {
+        val j = if (revise != null || draft != null) null else site.hammerlimbo.unhinged.core.joinDay(sessions, made, zone)
+        joined = j?.joined == true
+        return j?.session ?: made
+    }
+
     private fun reset() {
         spoken = false
         words = ""
@@ -378,6 +394,7 @@ class LogState(
     /** After a line that was only about the body was kept as a note. */
     fun clearAfterNote() {
         saved = null
+        joined = false
         savedNote = true
         restNote = null
         lastDay = null

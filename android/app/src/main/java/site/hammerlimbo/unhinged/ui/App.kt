@@ -448,7 +448,7 @@ class AppState(
             tab = Tab.HISTORY
         } else if (wasPlan) {
             // The next composition starts a fresh sheet, carrying the "Saved" line.
-            log = LogState().also { it.saved = s }
+            log = LogState().also { it.saved = s; it.joined = log.joined }
         }
     }
 

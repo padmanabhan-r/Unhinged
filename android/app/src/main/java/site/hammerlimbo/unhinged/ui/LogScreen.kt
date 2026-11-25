@@ -390,7 +390,9 @@ fun LogScreen(
                     state.keepRests(sessions, zone, onSave)
                     return@SavePlate
                 }
-                session?.let {
+                // One log per day: a second save on a day that already has a session joins it. Everything after this,
+                // the body note's link and the model's line among them, uses the joined session and its id.
+                session?.let { state.intoDay(it, sessions, zone) }?.let {
                     onSave(it)
                     if (notes.isNotEmpty()) onNote?.invoke(notes.joinToString(", "), it.id)
                     // For words that cover several days, this also keeps their rest days and puts the next day's words back.
