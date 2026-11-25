@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Plan, Session } from './model'
-import { currentPlan, kindOf, nextPlanDay, planLines, toPlan } from './planImport'
+import { currentPlan, IMPORT_SCHEMA, kindOf, nextPlanDay, planLines, readingNote, toPlan } from './planImport'
 import { digest, planPrompt } from './tomorrow'
 import ranges from '../../../shared/plan-import-ranges.json'
 
@@ -120,5 +120,27 @@ describe('the plan day tomorrow follows', () => {
   it('is none when nothing matches or there is no session', () => {
     expect(nextPlanDay(plan, lifts(['Run']))).toBe(-1)
     expect(nextPlanDay(plan, [])).toBe(-1)
+  })
+})
+
+describe('what the wait says while a plan is read', () => {
+  it('says how long it usually takes, then that it is still going, then that the cloud is slow', () => {
+    expect(readingNote(0, 'pdf')).toMatch(/about ten seconds/)
+    expect(readingNote(4, 'photo')).toMatch(/a few seconds/)
+    expect(readingNote(15, 'pdf')).toMatch(/Still reading/)
+    expect(readingNote(40, 'photo')).toMatch(/slow right now/)
+  })
+})
+
+describe('the shape a plan is read into', () => {
+  it('lets reps and seconds be written as text, so a range is kept rather than left empty', () => {
+    const lift = IMPORT_SCHEMA.properties.days.items.properties.lifts.items.properties
+    expect(lift.reps.type).toContain('string')
+    expect(lift.seconds.type).toContain('string')
+  })
+
+  it('reads a range written as text as its top number', () => {
+    const plan = toPlan({ title: 'PPL', days: [{ name: 'Push', lifts: [{ name: 'Bench press', sets: 3, reps: '8-10', seconds: null }] }] }, 'pdf', new Date(), 'p')
+    expect(plan?.days[0].lifts[0]).toMatchObject({ sets: 3, reps: 10 })
   })
 })

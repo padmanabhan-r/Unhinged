@@ -26,7 +26,9 @@ export const IMPORT_SCHEMA = {
             type: 'array',
             items: {
               type: 'object',
-              properties: { name: { type: 'string' }, sets: { type: 'integer' }, reps: { type: ['integer', 'null'] }, seconds: { type: ['integer', 'null'] } },
+              // Reps and seconds may come as text: a range ("8-10") is kept and read as its top number in code; held to
+              // whole numbers only, the model sometimes left a range empty and the lift was lost.
+              properties: { name: { type: 'string' }, sets: { type: 'integer' }, reps: { type: ['integer', 'string', 'null'] }, seconds: { type: ['integer', 'string', 'null'] } },
               required: ['name', 'sets', 'reps', 'seconds'],
             },
           },
@@ -130,4 +132,14 @@ export async function photoToJpeg(file: Blob): Promise<string> {
   canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
   bitmap.close()
   return canvas.toDataURL('image/jpeg', 0.85).split(',')[1]
+}
+
+/**
+ * What the wait says while a plan is read, by the seconds gone: how long it usually takes (a PDF took about 9 s when
+ * measured), then that it is still going, then that the cloud is slow. The same as android/.../core/PlanImport.kt.
+ */
+export function readingNote(seconds: number, from: 'pdf' | 'photo'): string {
+  if (seconds < 12) return from === 'pdf' ? 'A PDF takes about ten seconds.' : 'A photo takes a few seconds.'
+  if (seconds < 30) return 'Still reading. A long plan takes a little longer.'
+  return 'The cloud is slow right now. Hold on, or try again in a moment.'
 }

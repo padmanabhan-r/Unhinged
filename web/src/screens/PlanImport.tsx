@@ -1,13 +1,13 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { importPlan } from '../lib/ai'
 import { fmtWork } from '../lib/format'
 import type { Plan, PlannedLift, Report } from '../lib/model'
-import { kindOf, nextPlanDay, photoToJpeg, planLines } from '../lib/planImport'
+import { kindOf, nextPlanDay, photoToJpeg, planLines, readingNote } from '../lib/planImport'
 import { toBase64 } from '../lib/voice'
 import { ReportButton } from './ReportButton'
 import { useShowWhere } from '../lib/showWhere'
 
-type State = { kind: 'idle' } | { kind: 'reading' } | { kind: 'review'; plan: Plan } | { kind: 'error'; text: string }
+type State = { kind: 'idle' } | { kind: 'reading'; from: 'pdf' | 'photo'; name: string } | { kind: 'review'; plan: Plan } | { kind: 'error'; text: string }
 
 /**
  * A training plan from a photo or a PDF. The picture or file goes to the cloud to be read; what comes back is
@@ -32,12 +32,17 @@ export function PlanImport({
   const [state, setState] = useState<State>({ kind: 'idle' })
   const showWhere = useShowWhere()
   const input = useRef<HTMLInputElement>(null)
+  const result = useRef<HTMLElement>(null)
+  // The plan that was read comes into view to be checked, as the wait did.
+  useEffect(() => {
+    if (state.kind === 'review') result.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  }, [state.kind])
 
   const read = async (file: File) => {
     const kind = kindOf(file)
     if ('error' in kind) return setState({ kind: 'error', text: kind.error })
     if (!navigator.onLine) return setState({ kind: 'error', text: 'Reading a plan needs a connection. Try again when you are online.' })
-    setState({ kind: 'reading' })
+    setState({ kind: 'reading', from: kind.from === 'pdf' ? 'pdf' : 'photo', name: file.name })
     try {
       const data = kind.from === 'pdf' ? toBase64(new Uint8Array(await file.arrayBuffer())) : await photoToJpeg(file)
       const { plan: found } = await importPlan(data, kind.from === 'pdf' ? 'application/pdf' : 'image/jpeg')
@@ -67,7 +72,7 @@ export function PlanImport({
   if (state.kind === 'review') {
     const p = state.plan
     return (
-      <section className="planbox review" aria-label="The plan that was read">
+      <section className="planbox review" aria-label="The plan that was read" ref={result}>
         <p className="source">
           <span className={showWhere ? 'servedtag cloud' : 'servedtag plain'}>
             Read {showWhere ? 'in the cloud ' : ''}from your {p.from === 'pdf' ? 'PDF' : 'photo'}
@@ -108,9 +113,7 @@ export function PlanImport({
         </>
       )}
       {state.kind === 'reading' ? (
-        <p className="readingnow" role="status">
-          {showWhere ? 'Reading your plan in the cloud' : 'Reading your plan'}
-        </p>
+        <Reading from={state.from} name={state.name} where={showWhere} />
       ) : (
         <div className="planacts">
           <button className={plan ? 'btn' : 'btn wide'} onClick={() => input.current?.click()}>
@@ -155,6 +158,31 @@ function Days({ plan, open }: { plan: Plan; open: number | 'all' }) {
           </ol>
         </details>
       ))}
+    </div>
+  )
+}
+
+/**
+ * The wait while a plan is read: a card that comes into view the moment a file is picked, with the file's name, a
+ * station moving along a line, and what the wait usually is, updated as the seconds go by.
+ */
+function Reading({ from, name, where }: { from: 'pdf' | 'photo'; name: string; where: boolean }) {
+  const [seconds, setSeconds] = useState(0)
+  const card = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    card.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    const started = Date.now()
+    const tick = window.setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000)
+    return () => window.clearInterval(tick)
+  }, [])
+  return (
+    <div className="importing" ref={card} role="status" aria-live="polite">
+      <div className="importtrack" aria-hidden="true">
+        <span />
+      </div>
+      <p className="importtitle">{where ? 'Reading your plan in the cloud' : 'Reading your plan'}</p>
+      <p className="importfile">{name}</p>
+      <p className="importnote">{readingNote(seconds, from)}</p>
     </div>
   )
 }

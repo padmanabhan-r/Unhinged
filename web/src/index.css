@@ -3002,6 +3002,97 @@ button {
 }
 
 /* Which day the sheet is for: the day said, what comes after it, rest days; or a picker for an earlier day. */
+/* A plan being read: a card with a station travelling along a line, so the wait is plainly a wait. */
+.importing {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+  padding: 16px;
+  border: 1px solid var(--rule-lift);
+  border-left: 3px solid var(--strength);
+  border-radius: 14px;
+  background: var(--enamel-deep);
+  animation: rise 0.24s var(--out) both;
+}
+
+.importtrack {
+  position: relative;
+  height: 10px;
+  margin: 4px 0 8px;
+  border-radius: 5px;
+  background: var(--rule-lift);
+  overflow: hidden;
+}
+
+.importtrack span {
+  position: absolute;
+  top: -3px;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  border: 2.5px solid var(--enamel-deep);
+  border-radius: 50%;
+  background: var(--porcelain);
+  animation: travel 1.6s var(--out) infinite;
+}
+
+.importtrack::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--strength);
+  transform-origin: left;
+  animation: fill 1.6s var(--out) infinite;
+}
+
+@keyframes travel {
+  from {
+    left: -16px;
+  }
+  to {
+    left: 100%;
+  }
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.importtitle {
+  font-size: 1.125rem;
+  font-weight: 800;
+  color: var(--porcelain);
+}
+
+.importfile {
+  font-size: 0.875rem;
+  color: var(--porcelain-2);
+  overflow-wrap: anywhere;
+}
+
+.importnote {
+  font-size: 0.9375rem;
+  color: var(--porcelain-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .importtrack span,
+  .importtrack::before {
+    animation: none;
+  }
+  .importtrack::before {
+    transform: scaleX(0.5);
+  }
+  .importtrack span {
+    left: calc(50% - 8px);
+  }
+}
+
 /* Off the rails: things done that are not training, on a grey dashed line of their own under the route. */
 .offrails {
   margin-top: 6px;

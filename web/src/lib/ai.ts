@@ -319,7 +319,8 @@ export async function importPlan(base64: string, mimeType: 'image/jpeg' | 'appli
     mode: InferenceMode.ONLY_IN_CLOUD,
     inCloudParams: {
       model,
-      generationConfig: { maxOutputTokens: 1500, responseMimeType: 'application/json', responseJsonSchema: IMPORT_SCHEMA as unknown as Record<string, unknown> },
+      // A four-day plan of 34 lifts took up to 1,598 tokens (25 Nov); at 1,500 it was cut off mid-answer and lost.
+      generationConfig: { maxOutputTokens: 4096, responseMimeType: 'application/json', responseJsonSchema: IMPORT_SCHEMA as unknown as Record<string, unknown> },
     },
   }))
   if (!m) throw new Error('Firebase is not configured')
