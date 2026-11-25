@@ -34,9 +34,6 @@ if (import.meta.env.DEV) {
     w.__appCheck = m.checkAppCheck
     w.__appCheckToken = m.appCheckToken
   })
-  void import('./lib/devEval').then((m) => {
-    ;(window as unknown as { __evalReader: typeof m.evalReader }).__evalReader = m.evalReader
-  })
 }
 
 createRoot(document.getElementById('root')!).render(

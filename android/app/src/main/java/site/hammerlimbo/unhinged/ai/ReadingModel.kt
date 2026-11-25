@@ -224,6 +224,11 @@ class ReadingModel(
         learned: site.hammerlimbo.unhinged.core.Learned = emptyMap(),
         /** Last time's weight for a lift, offered as a guess where none was said. */
         lastWeight: site.hammerlimbo.unhinged.core.LastWeight = { null },
+        /**
+         * The reader check: asked on this path only, whatever was read before, outside the day's cloud share, and
+         * never handed to the other path. Null for the app's own reading.
+         */
+        only: Mode? = null,
     ): ModelReading {
         if (!available) error("Firebase is not configured in this build")
         val now = AppSettings.current
@@ -231,14 +236,14 @@ class ReadingModel(
         // A line already read is not sent again. The tag changes with the instructions and the model, so a
         // reading made under old instructions is not reused.
         val cacheAs = "${readingTag(now)} $input"
-        budget.cached(cacheAs)?.let { c ->
+        if (only == null) budget.cached(cacheAs)?.let { c ->
             traced("model_read", "cache") {}
             return ModelReading(site.hammerlimbo.unhinged.core.fromModel(c.json, source, learned, lastWeight), if (c.onDevice) Served.ON_DEVICE else Served.CLOUD, 0, site.hammerlimbo.unhinged.core.intentOf(c.json))
         }
         // A cloud call needs a share of today's allowance. With the share spent, a phone that has the model
         // reads on the phone only; one that does not cannot read this line today.
-        var mode = now.readingMode
-        if (budget.callsLeft(perDay = now.cloudCallsPerDay) == 0) {
+        var mode = only ?: now.readingMode
+        if (only == null && budget.callsLeft(perDay = now.cloudCallsPerDay) == 0) {
             if (status() != DeviceStatus.AVAILABLE) {
                 val e = site.hammerlimbo.unhinged.core.DailyShareUsed()
                 site.hammerlimbo.unhinged.ui.CloudHealth.note(site.hammerlimbo.unhinged.core.cloudProblemOf(e))
@@ -265,14 +270,14 @@ class ReadingModel(
             stopTrace(trace, if (served == Served.ON_DEVICE) "on-device" else "cloud")
             if (served == Served.CLOUD) {
                 site.hammerlimbo.unhinged.ui.CloudHealth.note(null)
-                budget.spend()
+                if (only == null) budget.spend()
             }
             return served to site.hammerlimbo.unhinged.core.parseModelText(r.text.orEmpty())
         }
         var (served, json) = ask(reader(mode) ?: error("Firebase is not configured in this build"))
         // A long line can run past what the phone's model may write; its answer is then cut off and does not parse.
         // The cloud reads it instead, once, when it may be asked today.
-        if (site.hammerlimbo.unhinged.core.askCloudAfter(served == Served.ON_DEVICE, json, mode, budget.callsLeft(perDay = now.cloudCallsPerDay))) {
+        if (only == null && site.hammerlimbo.unhinged.core.askCloudAfter(served == Served.ON_DEVICE, json, mode, budget.callsLeft(perDay = now.cloudCallsPerDay))) {
             val cloud = reader(Mode.ONLY_IN_CLOUD)
             if (cloud != null) {
                 val again = ask(cloud)
@@ -283,7 +288,7 @@ class ReadingModel(
         val ms = SystemClock.elapsedRealtime() - t0
         val read = site.hammerlimbo.unhinged.core.fromModel(json, source, learned, lastWeight)
         val intent = site.hammerlimbo.unhinged.core.intentOf(json)
-        if (json != null && (!read.isNullOrEmpty() || intent != null)) budget.remember(cacheAs, json, served == Served.ON_DEVICE)
+        if (only == null && json != null && (!read.isNullOrEmpty() || intent != null)) budget.remember(cacheAs, json, served == Served.ON_DEVICE)
         return ModelReading(read, served, ms, intent)
     }
 

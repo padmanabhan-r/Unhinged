@@ -4,6 +4,8 @@ import { firebaseConfigured } from '../lib/firebase'
 import { useSettingsInfo, type Mode } from '../lib/settings'
 import { setShowWhere, useShowWhere } from '../lib/showWhere'
 import { useAccount, useBackup, type AccountInfo, type BackupState } from '../lib/sync'
+import type { Session } from '../lib/model'
+import { ReaderCheck } from './ReaderCheck'
 
 const LINE = 'bench 4x8 @60'
 const PROMPT = `A gym-goer typed "${LINE}". In one short sentence, say what they did.`
@@ -140,7 +142,10 @@ export function Settings({
   onSignIn,
   onSignOut,
   onDelete,
+  sessions = [],
 }: {
+  /** The log, for checking the reader under Developer details. */
+  sessions?: Session[]
   onClose: () => void
   onBackupErase?: () => void
   /** Opens the tour again, over the current screen. */
@@ -196,13 +201,13 @@ export function Settings({
       <button className="change devtoggle" aria-expanded={dev} onClick={() => setDev((v) => !v)}>
         Developer details
       </button>
-      {dev && <DeveloperDetails />}
+      {dev && <DeveloperDetails sessions={sessions} />}
     </main>
   )
 }
 
 /** Where the reading happens, and a one-tap check through Firebase AI Logic with a badge saying which path answered. */
-function DeveloperDetails() {
+function DeveloperDetails({ sessions }: { sessions: Session[] }) {
   const [status, setStatus] = useState<DeviceStatus | null>(null)
   const [progress, setProgress] = useState<number | null>(null)
   const [answer, setAnswer] = useState<Answer | null>(null)
@@ -290,6 +295,8 @@ function DeveloperDetails() {
           {error}
         </p>
       )}
+
+      {firebaseConfigured && <ReaderCheck sessions={sessions} device={status} />}
     </section>
   )
 }

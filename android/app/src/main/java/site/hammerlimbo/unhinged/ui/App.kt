@@ -552,6 +552,7 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
                 onSignIn = { state.backup?.signIn(activity) },
                 onSignOut = { state.backup?.signOut() },
                 onDelete = { state.backup?.deleteAccount(activity) },
+                sessions = sessions,
             )
             Bottom(state.tab, state::go)
             return@Column

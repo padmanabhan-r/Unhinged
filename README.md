@@ -186,8 +186,9 @@ it is counted in code; nothing here is asked of a model.
     free cloud allowance used up, or the cloud refusing the app: the Log screen says so, and what still works. A line
     that cannot be read yet stays on the route until it can. That notes about the body stay on the device, and that
     speaking sends a recording to the cloud, are always said. Settings keeps to where data is kept, the cloud copy and
-    the terms; the model names, inference modes, Remote Config, a one-tap check and the switch that labels every
-    answer with where it was made sit under a small "Developer details" at the bottom.
+    the terms; the model names, inference modes, Remote Config, a one-tap check, a check that reads your own saved
+    sessions again on the device or in the cloud and counts how many come back exactly as you saved them, and the
+    switch that labels every answer with where it was made sit under a small "Developer details" at the bottom.
 14. **Anything a model wrote can be reported.** Every station the model read, every written session and every
     imported plan has a Report control (Wrong or Inappropriate). The report reaches us with what the model was
     given and what it said.
@@ -268,7 +269,7 @@ could not read; today's reader sends the whole line.
 | A setting changed in the Firebase console | Reached the open app in about **4 s** and changed the planner's answer, with no build and no reload | A prompt published with `firebase deploy --only remoteconfig` while the app was open |
 | A session saved with the cloud copy cut off | Waited in the queue on the device and reached Firestore **0.4 s** after reconnecting | Firestore's network switched off, a session saved, switched back on |
 | Accessibility of the web app | **0 failures** from axe-core 4.10 (WCAG 2.2 AA and best practice) on eight screens at desktop and phone width; no touch target under 24 px; text follows the browser's font size; nothing moves with reduced motion on | The front page, tour, Home, Log, Plan, History and Settings, at 1280 and 390 px in Chrome |
-| Tests | 302 pass on the web, 432 on Android (plus 22 screen renders run on request), 11 on the Firestore rules in the emulator | `npm test`; `./gradlew :app:testDebugUnitTest`; `npm run test:rules` |
+| Tests | 310 pass on the web, 421 on Android (plus 22 screen renders run on request), 11 on the Firestore rules in the emulator | `npm test`; `./gradlew :app:testDebugUnitTest`; `npm run test:rules` |
 | Cold start on a phone | 499 ms | OnePlus 11R, Android 16, release-speed build, `adb shell am start -W` |
 | Frame time on a phone at 120 Hz | 50th percentile 8 ms, 90th 16 ms, 99th 26 ms; 3.1% of 581 frames slow | Same phone and build, every screen with scrolling and typing, `adb shell dumpsys gfxinfo` |
 | One prompt through Firebase AI Logic | Chrome on a Mac, on the device: **587 ms**. Same prompt in the cloud (`gemini-3.5-flash-lite`): 2,285 ms on the Mac, 3,395 ms on a phone with no on-device model | The app's one-tap check (Settings, Developer details), on unhinged-log.web.app and the Android debug build |

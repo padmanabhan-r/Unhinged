@@ -172,13 +172,15 @@ export async function readWithModel(
   mode: InferenceMode = readingMode(),
   /** Last time's weight for a lift, offered as a guess where none was said. */
   lastWeight: LastWeight = () => null,
+  /** Fresh: asked again whatever was read before, and outside the day's cloud share (the reader check). */
+  { fresh = false }: { fresh?: boolean } = {},
 ): Promise<ModelReading> {
   const now = settings()
   if (!firebaseApp()) throw new Error('Firebase is not configured')
   const input = modelInput(workout)
   // A line already read is not sent again. The tag changes with the instructions and the model, so a
   // reading made under old instructions is not reused.
-  const kv = typeof localStorage === 'undefined' ? null : localStorage
+  const kv = typeof localStorage === 'undefined' || fresh ? null : localStorage
   const cacheAs = `${readingTag(now)} ${input}`
   const cached = kv ? cachedReading(kv, cacheAs) : null
   if (cached) {

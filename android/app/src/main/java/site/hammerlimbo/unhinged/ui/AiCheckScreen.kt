@@ -106,6 +106,8 @@ fun SettingsScreen(
     onSignIn: () -> Unit = {},
     onSignOut: () -> Unit = {},
     onDelete: () -> Unit = {},
+    /** The log, for checking the reader under Developer details. */
+    sessions: List<site.hammerlimbo.unhinged.core.Session> = emptyList(),
 ) {
     val uri = androidx.compose.ui.platform.LocalUriHandler.current
     var dev by remember { mutableStateOf(devOpen) }
@@ -157,7 +159,7 @@ fun SettingsScreen(
         TextAction(if (dev) "Hide developer details" else "Developer details", Modifier.padding(top = 28.dp).offset(x = (-8).dp)) { dev = !dev }
         if (dev) {
             ShowWhereSwitch(LocalShowWhere.current, onShowWhere)
-            DeveloperDetails(model)
+            DeveloperDetails(model, sessions)
         }
     }
 }
@@ -297,7 +299,7 @@ private fun ShowWhereSwitch(on: Boolean, onChange: (Boolean) -> Unit) {
 
 /** What runs where, the models in use, where the settings came from, and a one-tap check. */
 @Composable
-private fun DeveloperDetails(model: ReadingModel?) {
+private fun DeveloperDetails(model: ReadingModel?, sessions: List<site.hammerlimbo.unhinged.core.Session> = emptyList()) {
     val scope = rememberCoroutineScope()
     var status by remember { mutableStateOf<DeviceStatus?>(if (model == null) DeviceStatus.NO_FIREBASE else null) }
     var deviceName by remember { mutableStateOf<String?>(null) }
@@ -375,6 +377,8 @@ private fun DeveloperDetails(model: ReadingModel?) {
             }
         }
         error?.let { BasicText(it, Modifier.padding(top = 12.dp), style = Type.body.copy(color = Ink.strength)) }
+
+        if (model != null && status != DeviceStatus.NO_FIREBASE) ReaderCheckBlock(model, sessions, status, deviceName)
     }
 }
 

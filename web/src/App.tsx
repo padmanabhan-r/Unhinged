@@ -274,6 +274,7 @@ export default function App() {
             onSignOut={() => void signOutNow(localStorage)}
             onDelete={() => void deleteAccountNow(storage, localStorage)}
             onTour={() => setTourOpen(true)}
+            sessions={sessions}
           />
         )}
         {!aiOpen && detail?.lift != null && (

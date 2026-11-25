@@ -1,13 +1,13 @@
 // Scores the model reader's cloud path on the shared test lines. Calls a live model, so it is not part
 // of `npm test`; run it with `npm run eval:cloud`. Needs web/.env.local with the Firebase config and an
 // App Check debug token registered in the console.
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { loadEnv } from 'vite'
 import { it } from 'vitest'
 import doc from '../../shared/shorthand-cases.json'
 import { CLOUD_MODEL } from '../src/lib/ai'
 import { fromModel, modelInput, parseModelText, READING_SCHEMA, readingPrompt } from '../src/lib/modelReader'
-import { readParts, type Read } from '../src/lib/parse'
+import type { Read } from '../src/lib/parse'
 import { matches, type Case, type Reading } from '../src/lib/score'
 
 const env = loadEnv('development', process.cwd(), 'VITE_')
@@ -62,37 +62,39 @@ const toReading = (read: Read[]): Reading => ({
   classes: read.flatMap((r) => (r.kind === 'class' ? [{ name: r.block.name, minutes: r.block.minutes }] : [])),
 })
 
-it('scores the cloud path', { timeout: 1_200_000 }, async () => {
+// Another set of lines in the same shape can be scored with EVAL_SET=path/to/set.json (for example a set kept
+// out of the repository). The result is written next to it, or to eval/cloud-result.json for the shared set.
+const setPath = process.env.EVAL_SET
+const set = (setPath ? JSON.parse(readFileSync(setPath, 'utf8')) : doc) as { cases: Case[] }
+const outPath = setPath ? setPath.replace(/\.json$/, '') + '.cloud-result.json' : 'eval/cloud-result.json'
+
+it('scores the cloud path', { timeout: 3_600_000 }, async () => {
   const token = await appCheckToken()
   const rows = []
-  for (const c of doc.cases as Case[]) {
+  for (const c of set.cases) {
+    // The whole line goes to the model, as the app sends it, with the weights known before it.
     const last = c.lastWeights ?? {}
-    const parts = readParts(c.text, (n) => last[n] ?? null)
-    const read: Read[] = []
+    let got: Reading = { lifts: [], classes: [] }
     let ms = 0
-    let usedModel = false
-    for (const p of parts) {
-      if (!p.unread) {
-        read.push(...p.read)
-        continue
-      }
-      usedModel = true
-      const a = await ask(token, p.workout)
-      ms += a.ms
-      read.push(...(fromModel(a.json, p.source) ?? p.read))
+    let error: string | undefined
+    try {
+      const a = await ask(token, c.text)
+      ms = a.ms
+      got = toReading(fromModel(a.json, c.text, {}, (n) => last[n] ?? null) ?? [])
+    } catch (e) {
+      error = String(e).slice(0, 120)
     }
-    const got = toReading(read)
-    rows.push({ id: c.id, category: c.category, ok: matches(c.expect, got), usedModel, ms, got })
+    rows.push({ id: c.id, category: c.category, ok: matches(c.expect, got), ms, got, error })
   }
   const passed = rows.filter((r) => r.ok).length
-  const model = rows.filter((r) => r.usedModel)
   const byCat: Record<string, string> = {}
   for (const r of rows) {
     const [p, t] = (byCat[r.category] ?? '0/0').split('/').map(Number)
     byCat[r.category] = `${p + (r.ok ? 1 : 0)}/${t + 1}`
   }
+  const timed = rows.filter((r) => !r.error).map((r) => r.ms)
   const median = (xs: number[]) => xs.sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? 0
-  const summary = { when: new Date().toISOString(), path: 'cloud', model: CLOUD_MODEL, passed, total: rows.length, byCat, modelCalls: model.length, medianMs: median(model.map((r) => r.ms)), failed: rows.filter((r) => !r.ok).map((r) => ({ id: r.id, got: r.got })) }
-  writeFileSync('eval/cloud-result.json', JSON.stringify(summary, null, 2) + '\n')
-  console.log(JSON.stringify({ passed, total: rows.length, byCat, modelCalls: model.length, medianMs: summary.medianMs }))
+  const summary = { when: new Date().toISOString(), path: 'cloud', model: CLOUD_MODEL, set: setPath ?? 'shared/shorthand-cases.json', passed, total: rows.length, byCat, errors: rows.length - timed.length, medianMs: median(timed), failed: rows.filter((r) => !r.ok).map((r) => ({ id: r.id, text: set.cases.find((c) => c.id === r.id)?.text, got: r.got, error: r.error })) }
+  writeFileSync(outPath, JSON.stringify(summary, null, 2) + '\n')
+  console.log(JSON.stringify({ passed, total: rows.length, byCat, errors: summary.errors, medianMs: summary.medianMs }))
 })
