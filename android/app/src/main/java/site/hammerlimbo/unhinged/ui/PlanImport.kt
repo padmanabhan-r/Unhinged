@@ -7,38 +7,62 @@ import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
+import android.os.SystemClock
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -51,6 +75,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import site.hammerlimbo.unhinged.ai.ReadingModel
@@ -63,13 +88,15 @@ import site.hammerlimbo.unhinged.core.Report
 import site.hammerlimbo.unhinged.core.kindOf
 import site.hammerlimbo.unhinged.core.nextPlanDay
 import site.hammerlimbo.unhinged.core.planLines
+import site.hammerlimbo.unhinged.core.readingNote
 import java.io.ByteArrayOutputStream
 import java.time.Instant
 import java.util.UUID
 
 private sealed interface Import {
     data object Idle : Import
-    data object Reading : Import
+    /** A file being read: whether it is a PDF, and its name as the phone reports it. */
+    data class Reading(val pdf: Boolean, val name: String?) : Import
     data class Review(val plan: Plan) : Import
     data class Failed(val text: String) : Import
 }
@@ -143,9 +170,9 @@ fun PlanBox(
             state = Import.Failed("Reading a plan needs a connection. Try again when you are online.")
             return
         }
-        state = Import.Reading
+        val pdf = (kind as Picked.As).from == "pdf"
+        state = Import.Reading(pdf, name)
         state = try {
-            val pdf = (kind as Picked.As).from == "pdf"
             val bytes = withContext(Dispatchers.IO) {
                 if (pdf) resolver.openInputStream(uri)?.use { it.readBytes() }?.takeIf { it.size <= MAX_PDF_BYTES } else photoToJpeg(resolver, uri)
             }
@@ -160,7 +187,21 @@ fun PlanBox(
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) scope.launch { read(uri) } }
 
-    Column(if (inline) modifier.fillMaxWidth() else modifier.fillMaxWidth().card().padding(14.dp), verticalArrangement = Arrangement.spacedBy(if (inline) 8.dp else 10.dp)) {
+    // The plan that was read comes into view to be checked, as the wait did.
+    val result = remember { BringIntoViewRequester() }
+    val reviewing = state is Import.Review
+    LaunchedEffect(reviewing) {
+        if (reviewing) {
+            // Once it has been laid out: asked for before then, the request is dropped.
+            withFrameNanos {}
+            result.bringIntoView()
+        }
+    }
+
+    Column(
+        (if (inline) modifier.fillMaxWidth() else modifier.fillMaxWidth().card().padding(14.dp)).bringIntoViewRequester(result),
+        verticalArrangement = Arrangement.spacedBy(if (inline) 8.dp else 10.dp),
+    ) {
         val s = state
         if (s is Import.Review) {
             val p = s.plan
@@ -195,7 +236,7 @@ fun PlanBox(
             BasicText("Have a plan on paper or as a PDF? Import it, and each evening’s session follows it.", style = Type.body)
         }
         if (s is Import.Reading) {
-            Label(if (LocalShowWhere.current) "Reading your plan in the cloud" else "Reading your plan", Modifier.semantics { liveRegion = LiveRegionMode.Polite }, bright = true)
+            ReadingCard(s.pdf, s.name)
         } else if (inline && plan == null) {
             Btn("Import a plan (photo or PDF)", Modifier.fillMaxWidth().heightIn(min = 52.dp), onClick = pick)
         } else {
@@ -206,6 +247,89 @@ fun PlanBox(
         }
         if (s is Import.Failed) BasicText(s.text, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = Type.body.copy(color = Ink.strength))
         BasicText("The photo or PDF is sent to the cloud to be read, and is not kept. Pick one with nothing personal on it.", style = Type.small.copy(color = Ink.porcelain2))
+    }
+}
+
+private val ReadingTitle = TextStyle(fontFamily = Sans, fontWeight = FontWeight.W800, fontSize = 18.sp, lineHeight = 24.sp, color = Ink.porcelain)
+private val ReadingNote = Type.small.copy(fontSize = 15.sp, lineHeight = 21.sp)
+
+/**
+ * The wait while a plan is read, as on the web (.importing): a card that comes into view the moment a file is
+ * picked, with a porcelain station travelling along a line that fills in the Strength colour, the file's name, and
+ * what the wait usually is, updated each second. With animations off on the phone, the line is drawn still, half
+ * filled. Read out by a screen reader when it comes in, and again when what it says changes.
+ */
+@Composable
+internal fun ReadingCard(
+    pdf: Boolean,
+    name: String?,
+    modifier: Modifier = Modifier,
+    /** Draws the line still at half, as with animations off; null follows the phone's setting. */
+    still: Boolean? = null,
+) {
+    val reduced = remember(still) { still ?: !ValueAnimator.areAnimatorsEnabled() }
+    val where = LocalShowWhere.current
+    val card = remember { BringIntoViewRequester() }
+    val rise = remember { Animatable(if (reduced) 1f else 0f) }
+    var note by remember(pdf) { mutableStateOf(readingNote(0, pdf)) }
+    LaunchedEffect(pdf) {
+        launch {
+            // Once it has been laid out: asked for before then, the request is dropped.
+            withFrameNanos {}
+            card.bringIntoView()
+        }
+        launch { rise.animateTo(1f, tween(240, easing = Out)) }
+        // Counted from when the file was picked, as the web does; the note changes at 12 s and 30 s.
+        val started = SystemClock.elapsedRealtime()
+        while (true) {
+            delay(1000)
+            note = readingNote(((SystemClock.elapsedRealtime() - started) / 1000).toInt(), pdf)
+        }
+    }
+    // Read in the draw phase only, so the station moves without recomposing the card.
+    val travel: State<Float> = if (reduced) {
+        remember { mutableFloatStateOf(0.5f) }
+    } else {
+        rememberInfiniteTransition(label = "reading").animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = Out), RepeatMode.Restart), label = "travel")
+    }
+    Column(
+        modifier
+            .fillMaxWidth()
+            .bringIntoViewRequester(card)
+            .graphicsLayer {
+                alpha = rise.value
+                translationY = 10.dp.toPx() * (1f - rise.value)
+            }
+            .clip(CardShape)
+            .background(Ink.dock)
+            .border(1.dp, Ink.ruleLift, CardShape)
+            // A Strength edge down the left, over the hairline, as the web's 3 px left border.
+            .drawBehind { drawRect(Ink.strength, size = Size(3.dp.toPx(), size.height)) }
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
+            .padding(start = 19.dp, end = 17.dp, top = 17.dp, bottom = 17.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Spacer(Modifier.padding(top = 4.dp, bottom = 8.dp).fillMaxWidth().height(10.dp).drawBehind { readingTrack(travel.value) })
+        BasicText(if (where) "Reading your plan in the cloud" else "Reading your plan", style = ReadingTitle)
+        BasicText(name ?: if (pdf) "Your PDF" else "Your photo", style = Type.small)
+        BasicText(note, style = ReadingNote)
+    }
+}
+
+/**
+ * The line of the wait at [p] (0 to 1): a 10 dp track filled in Strength from the left, and a 16 dp porcelain
+ * station, ringed in the card's colour, travelling from just off its left end to just past its right.
+ */
+private fun DrawScope.readingTrack(p: Float) {
+    val track = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(size.height / 2))) }
+    drawPath(track, Ink.ruleLift)
+    clipPath(track) { drawRect(Ink.strength, size = Size(size.width * p, size.height)) }
+    val d = 16.dp.toPx()
+    val at = Offset(-d / 2 + p * (size.width + d), size.height / 2)
+    // Kept within the ends of the track, and whole above and below it.
+    clipRect(0f, -d, size.width, size.height + d) {
+        drawCircle(Ink.dock, d / 2, at)
+        drawCircle(Ink.porcelain, d / 2 - 2.5.dp.toPx(), at)
     }
 }
 

@@ -96,6 +96,17 @@ sealed interface Picked {
     data class No(val why: String) : Picked
 }
 
+/**
+ * What the wait says while a plan is read, by the seconds gone: how long it usually takes (a PDF took about 9 s when
+ * measured), then that it is still going, then that the cloud is slow. The same as readingNote in
+ * web/src/lib/planImport.ts.
+ */
+fun readingNote(seconds: Int, pdf: Boolean): String = when {
+    seconds < 12 -> if (pdf) "A PDF takes about ten seconds." else "A photo takes a few seconds."
+    seconds < 30 -> "Still reading. A long plan takes a little longer."
+    else -> "The cloud is slow right now. Hold on, or try again in a moment."
+}
+
 fun kindOf(mime: String?, name: String?, size: Long): Picked {
     val pdf = mime == "application/pdf" || name?.endsWith(".pdf", ignoreCase = true) == true
     return when {

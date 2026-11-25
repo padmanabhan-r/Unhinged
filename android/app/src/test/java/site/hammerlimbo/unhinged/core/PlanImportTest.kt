@@ -122,4 +122,41 @@ class PlanImportTest {
         assertEquals(-1, nextPlanDay(ranged, lifts("Run")))
         assertEquals(-1, nextPlanDay(ranged, emptyList()))
     }
+
+    // What the wait says while a plan is read.
+    @Test fun `says how long it usually takes, then that it is still going, then that the cloud is slow`() {
+        assertTrue(readingNote(0, pdf = true).contains("about ten seconds"))
+        assertTrue(readingNote(4, pdf = false).contains("a few seconds"))
+        assertTrue(readingNote(15, pdf = true).contains("Still reading"))
+        assertTrue(readingNote(40, pdf = false).contains("slow right now"))
+    }
+
+    @Test fun `the wait says the same words as the web, at the same seconds`() {
+        assertEquals("A PDF takes about ten seconds.", readingNote(11, pdf = true))
+        assertEquals("A photo takes a few seconds.", readingNote(11, pdf = false))
+        assertEquals("Still reading. A long plan takes a little longer.", readingNote(12, pdf = false))
+        assertEquals("Still reading. A long plan takes a little longer.", readingNote(29, pdf = true))
+        assertEquals("The cloud is slow right now. Hold on, or try again in a moment.", readingNote(30, pdf = true))
+    }
+
+    // The shape a plan is read into.
+    @Test fun `lets reps and seconds be written as text, so a range is kept rather than left empty`() {
+        val lift = site.hammerlimbo.unhinged.ai.IMPORT_SCHEMA.properties!!.getValue("days").items!!.properties!!.getValue("lifts").items!!.properties!!
+        for (key in listOf("reps", "seconds")) {
+            val kinds = lift.getValue(key).anyOf.orEmpty()
+            assertEquals(key, listOf("INTEGER", "STRING"), kinds.map { it.type })
+            // Either may be null: a lift held for time has no reps, and one done for reps no seconds.
+            assertTrue(key, kinds.all { it.nullable == true })
+        }
+        assertEquals("INTEGER", lift.getValue("sets").type)
+    }
+
+    @Test fun `reads a range written as text as its top number`() {
+        val p = toPlan(
+            Json.parseToJsonElement("""{"title":"PPL","days":[{"name":"Push","lifts":[{"name":"Bench press","sets":3,"reps":"8-10","seconds":null},{"name":"Plank","sets":3,"reps":null,"seconds":"30-45"}]}]}"""),
+            "pdf", now, "p",
+        )!!
+        assertEquals(listOf(3 to 10, 3 to null), p.days[0].lifts.map { it.sets to it.reps })
+        assertEquals(45, p.days[0].lifts[1].seconds)
+    }
 }

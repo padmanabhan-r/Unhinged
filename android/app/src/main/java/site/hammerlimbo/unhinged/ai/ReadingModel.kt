@@ -84,11 +84,13 @@ private val READING_SCHEMA: com.google.firebase.ai.type.Schema = com.google.fire
 }
 
 /**
- * The shape a plan read from a photo or a PDF must take, enforced by the cloud model, so sets and reps come back
- * as whole numbers. Without it the model wrote "6-10" as text and most lifts of a plan were lost. Kept in step
- * with IMPORT_SCHEMA in web/src/lib/planImport.ts.
+ * The shape a plan read from a photo or a PDF must take, enforced by the cloud model, so sets come back as whole
+ * numbers. Kept in step with IMPORT_SCHEMA in web/src/lib/planImport.ts.
  */
-private val IMPORT_SCHEMA: com.google.firebase.ai.type.Schema = com.google.firebase.ai.type.Schema.let { S ->
+internal val IMPORT_SCHEMA: com.google.firebase.ai.type.Schema = com.google.firebase.ai.type.Schema.let { S ->
+    // Reps and seconds may come as text: a range ("8-10") is kept and read as its top number in code; held to
+    // whole numbers only, the model sometimes left a range empty and the lift was lost. A whole number, text, or null.
+    fun numberOrText() = S.anyOf(listOf(S.integer(nullable = true), S.string(nullable = true)))
     S.obj(
         mapOf(
             "title" to S.string(),
@@ -101,8 +103,8 @@ private val IMPORT_SCHEMA: com.google.firebase.ai.type.Schema = com.google.fireb
                                 mapOf(
                                     "name" to S.string(),
                                     "sets" to S.integer(),
-                                    "reps" to S.integer(nullable = true),
-                                    "seconds" to S.integer(nullable = true),
+                                    "reps" to numberOrText(),
+                                    "seconds" to numberOrText(),
                                 ),
                             ),
                         ),
@@ -327,7 +329,8 @@ class ReadingModel(
             Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
                 modelName = cloudModel,
                 generationConfig = generationConfig {
-                    maxOutputTokens = 1500
+                    // A four-day plan of 34 lifts took up to 1,598 tokens (25 Nov); at 1,500 it was cut off mid-answer and lost.
+                    maxOutputTokens = 4096
                     responseMimeType = "application/json"
                     responseSchema = IMPORT_SCHEMA
                 },

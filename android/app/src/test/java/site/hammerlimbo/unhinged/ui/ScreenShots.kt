@@ -472,6 +472,27 @@ class ScreenShots {
     fun planDaysReview() = shootPlanBox("plan-days-review", review = rangedPlan())
 
     /**
+     * A PDF being read: the card that comes into view the moment it is picked, drawn still at half as with animations
+     * off (in a test the moving station would be held at its start, off the line). Read out as a live region.
+     */
+    @Test
+    fun planReading() {
+        compose.mainClock.autoAdvance = true
+        compose.setContent {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.background(Ink.ground).padding(16.dp)) {
+                ReadingCard(pdf = true, name = "Push Pull Legs, 4 days.pdf", still = true)
+            }
+        }
+        compose.mainClock.advanceTimeBy(1000)
+        compose.onNode(
+            androidx.compose.ui.test.hasText("Reading your plan") and
+                androidx.compose.ui.test.hasText("A PDF takes about ten seconds.") and
+                androidx.compose.ui.test.SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.LiveRegion, androidx.compose.ui.semantics.LiveRegionMode.Polite),
+        ).assertExists()
+        compose.onRoot().captureRoboImage("build/shots/plan-reading.png")
+    }
+
+    /**
      * The coach open in place of Plan, as if there were a cloud model, with notes about a knee and the lower back
      * written an hour ago (so they are remembered whatever the day), and [turns] already said.
      */
