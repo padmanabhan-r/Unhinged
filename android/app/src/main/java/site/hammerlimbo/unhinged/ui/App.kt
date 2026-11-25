@@ -176,6 +176,22 @@ class AppState(
         }
     }
 
+    /**
+     * Asks a model for the app's line about a day off the rails just saved, written from facts made in code, never the
+     * words as typed. The line written in code was saved with it; the model's takes its place when it arrives, but only
+     * on the session as it is now, and only while that still holds the line written in code: a session deleted or
+     * changed meanwhile stays as the person left it. Launched in the app's scope, so leaving Log does not lose it.
+     */
+    suspend fun refineQuip(
+        s: Session,
+        write: suspend (facts: String) -> site.hammerlimbo.unhinged.ai.Answer? = { facts -> reading?.quip(facts) },
+    ) {
+        val codeLine = s.quip ?: return
+        val a = write(site.hammerlimbo.unhinged.core.quipFacts(s.stations, s.classes, s.offRails)) ?: return
+        site.hammerlimbo.unhinged.core.lateQuip(storage.sessions.items.value.firstOrNull { it.id == s.id }, codeLine, a.text)?.let(storage.sessions::put)
+        log.quip?.takeIf { it.id == s.id }?.let { log.quip = it.copy(text = a.text, served = a.served) }
+    }
+
     /** Shows the plan import with no cloud model, for rendering it in a test. */
     var showPlanImport = false
 
@@ -561,7 +577,7 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
                     }
                 }
             }
-            Tab.LOG -> key(state.log) { LogScreen(state.log, sessions, today, zone, onSave = state::save, onCancel = state::cancel, modifier = screen, learned = state.learned, onLearn = state::learn, reading = state.reading, onReport = state::report, onNote = { words, id -> val n = state.keepNote(words, id); scope.launch { state.refineNote(n) } }, micAgreed = state.micAgreed, onMicAgree = state::agreeToMic, onDraft = state::keepDraft) }
+            Tab.LOG -> key(state.log) { LogScreen(state.log, sessions, today, zone, onSave = state::save, onCancel = state::cancel, modifier = screen, learned = state.learned, onLearn = state::learn, reading = state.reading, onReport = state::report, onNote = { words, id -> val n = state.keepNote(words, id); scope.launch { state.refineNote(n) } }, micAgreed = state.micAgreed, onMicAgree = state::agreeToMic, onDraft = state::keepDraft, onQuip = { s -> scope.launch { state.refineQuip(s) } }) }
             Tab.PLAN -> {
                 val context = androidx.compose.ui.platform.LocalContext.current
                 val cloud = state.reading?.available == true

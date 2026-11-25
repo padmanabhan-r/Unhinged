@@ -296,4 +296,42 @@ class AccountSyncTest {
         assertTrue(p.storage.sessions.items.value.first { it.id == "rest-web" }.rest)
         assertEquals(kotlinx.serialization.json.JsonPrimitive(true), cloud.docs.getValue("sessions").getValue("rest-mon").json["rest"])
     }
+
+    @Test fun `what went off the rails and the app's line keep through Firestore's fields and both ways through the sync`() = runTest(UnconfinedTestDispatcher()) {
+        val beers = session("beers").copy(
+            offRails = listOf(site.hammerlimbo.unhinged.core.OffRail("Beer", 3), site.hammerlimbo.unhinged.core.OffRail("Pizza", null)),
+            quip = "3 beers and pizza, 32 reps. The beers are winning.",
+        )
+        // As Firestore stores it, plain fields, and read back the way the sync reads them.
+        val fields = beers.cloudRecord().json.mapValues { plain(it.value) }
+        assertEquals(listOf(mapOf("name" to "Beer", "count" to 3L), mapOf("name" to "Pizza", "count" to null)), fields["offRails"])
+        assertEquals(beers.quip, fields["quip"])
+        // A count that was not said is written as null, never left out: the web reads "count !== null".
+        val pizza = (beers.cloudRecord().json.getValue("offRails") as kotlinx.serialization.json.JsonArray)[1] as kotlinx.serialization.json.JsonObject
+        assertEquals(kotlinx.serialization.json.JsonNull, pizza["count"])
+        val lenient = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+        assertEquals(beers, lenient.decodeFromJsonElement(Session.serializer(), kotlinx.serialization.json.JsonObject(fields.mapValues { json(it.value) })))
+        // Any other session carries neither field, the same shape (and fingerprint) as before, and one kept before they existed still loads.
+        assertFalse("offRails" in session("a").cloudRecord().json)
+        assertFalse("quip" in session("a").cloudRecord().json)
+        val old = lenient.decodeFromString(Session.serializer(), """{"id":"old","at":"2026-11-20T10:00:00Z","words":"bench 4x8 @60","line":"strength"}""")
+        assertEquals(emptyList<site.hammerlimbo.unhinged.core.OffRail>() to null, old.offRails to old.quip)
+        // Firestore's rule allows a session 16 fields; this one is well under.
+        assertTrue(fields.size <= 16)
+
+        // A day made on the web reaches this phone; one made here reaches the account.
+        val cloud = FakeCloud()
+        val web = kotlinx.serialization.json.Json.parseToJsonElement(
+            """{"id":"beers-web","at":"2026-11-24T16:30:00.000Z","words":"a beer, another, another one","line":"mobility","stations":[],"classes":[],"readBy":"on-device","offRails":[{"name":"Beer","count":3}],"quip":"3 beers logged. No training to report. The rails are officially off.","changedAt":"2026-11-25T03:00:00.000Z"}""",
+        ) as kotlinx.serialization.json.JsonObject
+        cloud.elsewhere("sessions", listOf(site.hammerlimbo.unhinged.core.CloudRecord("beers-web", web)))
+        val p = phone(cloud)
+        p.storage.sessions.put(beers)
+        p.backup.signInWith({ "token" })
+        val arrived = p.storage.sessions.items.value.first { it.id == "beers-web" }
+        assertEquals(listOf(site.hammerlimbo.unhinged.core.OffRail("Beer", 3)) to "3 beers logged. No training to report. The rails are officially off.", arrived.offRails to arrived.quip)
+        val sent = cloud.docs.getValue("sessions").getValue("beers").json
+        assertEquals(beers.cloudRecord().json["offRails"], sent["offRails"])
+        assertEquals(kotlinx.serialization.json.JsonPrimitive(beers.quip), sent["quip"])
+    }
 }

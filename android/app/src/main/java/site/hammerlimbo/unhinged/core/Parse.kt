@@ -30,6 +30,8 @@ private val REST = Regex("^(rest|rested|break)$", I)
 sealed interface Read {
     data class Lift(val station: Station) : Read
     data class Class(val block: ClassBlock) : Read
+    /** Something that is not training ("3 beers"). Only the model reads these; the rules do not. */
+    data class Other(val item: OffRail) : Read
 }
 
 /** The most recent weight logged for a lift, or null. */

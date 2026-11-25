@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -86,7 +87,9 @@ fun RouteRow(
 ) {
     Row(modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(end = 16.dp)) {
         Rail(line, stop, dashed, ticks, dimTicks, pulse, lower, Modifier.width(Gutter).fillMaxHeight())
-        Box(Modifier.weight(1f).padding(start = 16.dp).then(if (minHeight > 0.dp) Modifier.height(minHeight) else Modifier)) { content() }
+        // At least [minHeight]: taller when what it holds needs it (the saved message, the app's line and the hint), so
+        // nothing runs over the row below.
+        Box(Modifier.weight(1f).padding(start = 16.dp).then(if (minHeight > 0.dp) Modifier.heightIn(min = minHeight) else Modifier)) { content() }
     }
 }
 

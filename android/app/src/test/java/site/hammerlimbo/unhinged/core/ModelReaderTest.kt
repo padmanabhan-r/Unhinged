@@ -1,6 +1,7 @@
 package site.hammerlimbo.unhinged.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -104,5 +105,76 @@ class ModelReaderTest {
         assertEquals(listOf(true, false, false), parts.map { it.unread })
         assertEquals("felt heavy", parts[1].note)
         assertEquals(3, parts[2].read.size)
+    }
+
+    /* ------------------------------------------------ things that are not training (as web/src/lib/modelReader.test.ts) */
+
+    private val none = """"sets":null,"reps":null,"seconds":null,"weight":null,"unit":null,"minutes":null,"line":null"""
+    private fun other(name: String, count: Any?) = """{"kind":"other","name":"$name","count":$count,$none}"""
+    private fun logged(vararg items: String) = fromModel(parseModelText("""{"intent":"log","items":[${items.joinToString(",")}]}"""), "x")
+
+    @Test
+    fun readsThingsThatAreNotTrainingApartFromLiftsAndActivities() {
+        val got = logged(other("beer", 3), """{"kind":"lift","name":"push-ups","sets":1,"reps":10,"seconds":null,"weight":null,"unit":"none","minutes":null,"line":null,"count":null}""")!!
+        assertTrue(Read.Other(OffRail("Beer", 3)) in got)
+        assertTrue(got.any { it is Read.Lift })
+    }
+
+    @Test
+    fun addsUpTheSameThingSaidTwice() {
+        assertEquals(listOf(Read.Other(OffRail("Beer", 2))), logged(other("beer", 1), other("Beer", 1)))
+    }
+
+    @Test
+    fun keepsALiftTheModelFiledAsSomethingElseAsALiftToCheck() {
+        val st = (logged(other("push-ups", 10))!!.single() as Read.Lift).station
+        assertEquals(Triple("Push-ups", 1, 10), Triple(st.name, st.sets, st.reps))
+    }
+
+    @Test
+    fun countsEachMentionWhenNoneHasANumber() {
+        assertEquals(listOf(Read.Other(OffRail("Beer", 3))), logged(other("beer", null), other("beer", null), other("beer", null)))
+    }
+
+    @Test
+    fun takesATotalSaidAgainMentionByMentionOnceNotTwice() {
+        assertEquals(listOf(Read.Other(OffRail("Beer", 3))), logged(other("beer", 3), other("beer", 1), other("beer", 1)))
+        assertEquals(listOf(Read.Other(OffRail("Beer", 3))), logged(other("beer", 1), other("beer", 1), other("beer", 1)))
+    }
+
+    @Test
+    fun dropsACountThatIsNotASensibleWholeNumber() {
+        for (n in listOf("0", "1000", "2.5")) assertEquals(n, listOf(Read.Other(OffRail("Beer", null))), logged(other("beer", n)))
+    }
+
+    @Test
+    fun neverShowsExerciseAsOffTheRailsAndKeepsEverythingElse() {
+        for (ex in listOf("push-ups", "Push ups", "run", "yoga", "bench press", "badminton")) assertFalse(ex, logged(other(ex, 1))?.any { it is Read.Other } ?: false)
+        for (thing in listOf("beer", "beers", "pizza", "donuts", "coffees", "watching netflix", "late night", "wine", "chips", "nap")) {
+            assertTrue(thing, logged(other(thing, 1))?.first() is Read.Other)
+        }
+    }
+
+    @Test
+    fun cutsALongNameAtAWord() {
+        val name = (logged(other("an extremely long and winding description of a very late night out", null))?.first() as? Read.Other)?.item?.name.orEmpty()
+        assertTrue(name.length <= 40)
+        assertEquals("An extremely long and winding", name)
+    }
+
+    @Test
+    fun tellsTheReaderAboutThemInTheRulesKeptInCode() {
+        assertTrue(readingPrompt("3 beers").contains("kind \"other\""))
+        // The on-device model has no schema to follow on Android, only the shape in the prompt: it asks for a count too.
+        assertTrue(readingPrompt("3 beers").contains("\"line\":null,\"count\":null}"))
+    }
+
+    @Test
+    fun asksForOneItemPerSeparateThingAndNeverAnAddedOne() {
+        val p = readingPrompt("4 beers and a pizza")
+        assertTrue(p.contains("one item for each separate thing"))
+        assertTrue(p.contains("never add an item"))
+        assertFalse(p.contains("late night"))
+        assertTrue(p.contains("Exercise is never \"other\""))
     }
 }

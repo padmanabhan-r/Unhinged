@@ -65,7 +65,7 @@ private val READING_SCHEMA: com.google.firebase.ai.type.Schema = com.google.fire
             "items" to S.array(
                 S.obj(
                     mapOf(
-                        "kind" to S.enumeration(listOf("lift", "activity")),
+                        "kind" to S.enumeration(listOf("lift", "activity", "other")),
                         "name" to S.string(),
                         "sets" to S.integer(nullable = true),
                         "reps" to S.integer(nullable = true),
@@ -74,6 +74,8 @@ private val READING_SCHEMA: com.google.firebase.ai.type.Schema = com.google.fire
                         "unit" to S.enumeration(listOf("kg", "lb", "none"), nullable = true),
                         "minutes" to S.integer(nullable = true),
                         "line" to S.enumeration(listOf("strength", "cardio", "sport", "mobility"), nullable = true),
+                        // For something that is not training: how many, when said or countable.
+                        "count" to S.integer(nullable = true),
                     ),
                 ),
             ),
@@ -577,6 +579,48 @@ class ReadingModel(
             stopTrace(trace, if (served == Served.ON_DEVICE) "on-device" else "cloud")
             if (served == Served.CLOUD) budget.spend()
             val text = site.hammerlimbo.unhinged.core.cleanSummary(r.text) ?: return null
+            Answer(text, served, SystemClock.elapsedRealtime() - t0)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /**
+     * Writes the app's one line about a day off the rails from facts made in code (core/Quip.kt), never the words as
+     * typed: on the phone when it can, in the cloud when it cannot, as the line at the top of Home is. Null when no
+     * model can be asked now, or the line is not usable; the line written in code stays then. A cloud answer counts
+     * against this phone's daily share.
+     */
+    @OptIn(PublicPreviewAPI::class)
+    suspend fun quip(facts: String): Answer? {
+        if (!available) return null
+        val onPhone = status() == DeviceStatus.AVAILABLE
+        if (!onPhone && budget.callsLeft(perDay = AppSettings.current.cloudCallsPerDay) == 0) return null
+        val m = modelFor("quip") { cloudModel ->
+            Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
+                modelName = cloudModel,
+                generationConfig = generationConfig { maxOutputTokens = 80 },
+                onDeviceConfig = OnDeviceConfig(
+                    mode = InferenceMode.PREFER_ON_DEVICE,
+                    maxOutputTokens = 80,
+                    modelOption = if (preview) OnDeviceModelOption.PREVIEW else OnDeviceModelOption.STABLE,
+                ),
+            )
+        } ?: return null
+        return try {
+            var t0 = 0L
+            var trace: com.google.firebase.perf.metrics.Trace? = null
+            val r = turn.withLock {
+                t0 = SystemClock.elapsedRealtime()
+                trace = startTrace("model_quip")
+                kotlinx.coroutines.withTimeoutOrNull(20_000) { m.generateContent(site.hammerlimbo.unhinged.core.quipPrompt(facts)) }
+            } ?: return null
+            val served = if (r.inferenceSource == InferenceSource.ON_DEVICE) Served.ON_DEVICE else Served.CLOUD
+            stopTrace(trace, if (served == Served.ON_DEVICE) "on-device" else "cloud")
+            if (served == Served.CLOUD) budget.spend()
+            val text = site.hammerlimbo.unhinged.core.tidyQuip(r.text.orEmpty(), facts) ?: return null
             Answer(text, served, SystemClock.elapsedRealtime() - t0)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e

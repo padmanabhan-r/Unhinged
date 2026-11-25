@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -148,9 +149,12 @@ fun HistoryScreen(
                 item(key = "day-${group.day}", contentType = "day") {
                     BasicText(dayLabel(group.day, today), Modifier.padding(top = 14.dp, bottom = 8.dp, start = 2.dp).semantics { heading() }, style = Type.day)
                 }
-                items(group.sessions, key = { it.id }, contentType = { if (it.rest) "rest" else "session" }) { s ->
+                items(group.sessions, key = { it.id }, contentType = { if (it.rest) "rest" else if (it.untrained) "rails" else "session" }) { s ->
                     Column(Modifier.animateItem()) {
                         if (s.rest) RestCard(onDelete = {
+                            onDelete(s)
+                            deleted = s
+                        }) else if (s.untrained) OffRailsCard(s, notes.filter { it.sessionId == s.id }, onDeleteNote, onDelete = {
                             onDelete(s)
                             deleted = s
                         }) else SessionCard(s, zone, notes.filter { it.sessionId == s.id }, onDeleteNote, bests[s.id].orEmpty(), onEdit = { onEdit(s) }, onDelete = {
@@ -194,6 +198,61 @@ private fun RestCard(onDelete: () -> Unit) {
     }
 }
 
+/** No lifts and no activities: a day of only things off the rails. */
+private val Session.untrained get() = stations.isEmpty() && classes.isEmpty()
+
+/**
+ * A day of only things off the rails: muted like a rest day, with the things, the app's line and any note about the
+ * body kept with it. Only Delete, as for a rest day.
+ */
+@Composable
+private fun OffRailsCard(s: Session, notes: List<BodyNote>, onDeleteNote: ((BodyNote) -> Unit)?, onDelete: () -> Unit) {
+    Column(Modifier.fillMaxWidth().card(Ink.card.copy(alpha = 0.8f), Ink.rule.copy(alpha = 0.8f)).padding(start = 14.dp, end = 6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.width(18.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(Ink.porcelain3))
+            HSpace(8.dp)
+            // The card's heading already says it, so the things below are not labelled again.
+            Label("Off the rails", Modifier.weight(1f).semantics { heading() })
+            TextAction("Delete", Modifier.heightIn(min = 48.dp), label = "Delete the day off the rails", onClick = onDelete)
+        }
+        OffRailsRow(s, labelled = false, Modifier.padding(end = 8.dp))
+        for (n in notes) NoteLine(n, null, onDeleteNote, Modifier.padding(top = 8.dp, end = 8.dp))
+        VSpace(12.dp)
+    }
+}
+
+/** What went off the rails that day, and the app's line about it; nothing when there was none. */
+@Composable
+private fun OffRailsRow(s: Session, labelled: Boolean, modifier: Modifier = Modifier) {
+    if (s.offRails.isEmpty()) return
+    val things = s.offRails.joinToString(", ") { r -> if (r.count != null) "${r.name} × ${r.count}" else r.name }
+    Column(
+        modifier.fillMaxWidth()
+            .then(if (labelled) Modifier.padding(top = 10.dp).dashedTopRule(Ink.ruleLift).padding(top = 10.dp) else Modifier)
+            .padding(bottom = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        BasicText(
+            buildAnnotatedString {
+                if (labelled) {
+                    withStyle(SpanStyle(fontFamily = Cond, fontWeight = FontWeight.W800, fontSize = 13.sp, letterSpacing = 0.08.em, color = Ink.porcelain2)) { append(caps("Off the rails")) }
+                    append("  ")
+                }
+                append(things)
+            },
+            style = OFF_DAY,
+        )
+        s.quip?.let { BasicText(it, style = OFF_DAY.copy(color = Ink.porcelain)) }
+    }
+}
+
+private val OFF_DAY = androidx.compose.ui.text.TextStyle(fontFamily = Sans, fontWeight = FontWeight.W400, fontSize = 15.sp, lineHeight = 20.sp, color = Ink.porcelain2)
+
+/** A dashed hairline along the top edge. */
+private fun Modifier.dashedTopRule(color: androidx.compose.ui.graphics.Color): Modifier = this.drawBehind {
+    drawLine(color, androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(size.width, 0f), 1.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())))
+}
+
 @Composable
 private fun SessionCard(s: Session, zone: ZoneId, notes: List<BodyNote>, onDeleteNote: ((BodyNote) -> Unit)?, bests: Set<String>, onEdit: () -> Unit, onDelete: () -> Unit) {
     Column(Modifier.fillMaxWidth().card().padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 0.dp)) {
@@ -222,6 +281,7 @@ private fun SessionCard(s: Session, zone: ZoneId, notes: List<BodyNote>, onDelet
             ListRow(st.name, fmtWork(st.sets, st.reps, st.seconds), if (st.kg == null) "bodyweight" else "${fmtKg(st.kg)} kg", numberMiddle = true, best = st.name.lowercase() in bests)
         }
         for (c in s.classes) ListRow(c.name, c.line.label, fmtMinutes(c.minutes), numberMiddle = false)
+        OffRailsRow(s, labelled = true, Modifier.padding(end = 8.dp))
         Box(Modifier.padding(top = 8.dp, end = 8.dp).fillMaxWidth().height(1.dp).background(Ink.rule))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             TextAction("Change", onClick = onEdit)

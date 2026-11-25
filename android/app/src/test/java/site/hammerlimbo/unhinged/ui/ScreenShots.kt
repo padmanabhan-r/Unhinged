@@ -197,6 +197,59 @@ class ScreenShots {
         }
     }, welcomed = true, tab = Tab.HISTORY).also { it.historyDay = LocalDate.of(2026, 11, 17) })
 
+    /* ---------------------------------------------- off the rails */
+
+    private val beerWords = "I drank a beer, then another, then another one, then 10 push-ups"
+    private val pushups = site.hammerlimbo.unhinged.core.Station("10 push-ups", "Push-ups", Group.PUSH, 1, 10, null, null)
+    private val beers = site.hammerlimbo.unhinged.core.OffRail("Beer", 3)
+
+    /** The beer line as the model read it: the push-ups on the route, Beer × 3 on the grey line below the Add buttons. */
+    @Test
+    fun logOffRails() = shoot("log-off-rails", AppState(seeded(), welcomed = true, tab = Tab.LOG).also {
+        it.log.words = beerWords
+        it.log.line = LineRead(it.log.input, ModelState.Done(listOf(site.hammerlimbo.unhinged.core.Read.Other(beers), site.hammerlimbo.unhinged.core.Read.Lift(pushups)), site.hammerlimbo.unhinged.ai.Served.ON_DEVICE, site.hammerlimbo.unhinged.core.Intent.LOG))
+    })
+
+    /** Saved: the saved message, and the app's line under it. */
+    private fun savedQuip(where: Boolean): AppState {
+        val at = today.atTime(21, 30).atZone(zone).toInstant().toString()
+        val s = site.hammerlimbo.unhinged.core.Session("beers", at, beerWords, Line.STRENGTH, listOf(pushups), readBy = site.hammerlimbo.unhinged.core.ReadBy.ON_DEVICE, offRails = listOf(beers), quip = "Three beers, ten push-ups. The beers are winning.")
+        return AppState(seeded().also { it.sessions.put(s) }, welcomed = true, tab = Tab.LOG).also {
+            if (where) it.setShowWhereOn(true)
+            it.log.clearAfterSave(s, zone = zone)
+            it.log.quip = ShownQuip(s.id, s.quip!!, if (where) site.hammerlimbo.unhinged.ai.Served.ON_DEVICE else null)
+        }
+    }
+
+    @Test
+    fun logSavedQuip() = shoot("log-saved-quip", savedQuip(where = false))
+
+    /** The same, with Developer details' switch on: the line says where it was made. */
+    @Test
+    fun logSavedQuipWhere() = shoot("log-saved-quip-where", savedQuip(where = true))
+
+    /** A session with things off the rails under its lifts, and a day of only things off the rails, muted. */
+    @Test
+    fun historyOffRails() = shoot("history-off-rails", AppState(seeded().also { s ->
+        val day = LocalDate.of(2026, 11, 17)
+        fun at(h: Int) = day.atTime(h, 0).atZone(zone).toInstant().toString()
+        s.sessions.put(
+            site.hammerlimbo.unhinged.core.Session(
+                "pizza", at(19), "bench 4x8 @60, 2 beers and a pizza", Line.STRENGTH,
+                listOf(site.hammerlimbo.unhinged.core.Station("bench 4x8 @60", "Bench press", Group.PUSH, 4, 8, null, 60.0)),
+                readBy = site.hammerlimbo.unhinged.core.ReadBy.CLOUD,
+                offRails = listOf(site.hammerlimbo.unhinged.core.OffRail("Beer", 2), site.hammerlimbo.unhinged.core.OffRail("Pizza", null)),
+                quip = "2 beers and pizza, 32 reps. The beers are winning.",
+            ),
+        )
+        s.sessions.put(
+            site.hammerlimbo.unhinged.core.Session(
+                "beers-only", at(22), "a beer, another, another one", Line.MOBILITY, readBy = site.hammerlimbo.unhinged.core.ReadBy.ON_DEVICE,
+                offRails = listOf(beers), quip = "3 beers logged. No training to report. The rails are officially off.",
+            ),
+        )
+    }, welcomed = true, tab = Tab.HISTORY).also { it.historyDay = LocalDate.of(2026, 11, 17) })
+
     /** Yesterday's bench beat everything before it: its New best plate stays on the History card. */
     @Test
     fun historyNewBest() = shoot("history-new-best", AppState(seeded(), welcomed = true, tab = Tab.HISTORY).also { it.historyDay = today.minusDays(1) })

@@ -58,7 +58,7 @@ class ParseTest {
     @Test
     fun keepsLiftsAndClassesInTheOrderWritten() {
         val names = readLine("spin class 45min then crunches 3x20, bench 4x8 @60").map {
-            when (it) { is Read.Lift -> it.station.name; is Read.Class -> it.block.name }
+            when (it) { is Read.Lift -> it.station.name; is Read.Class -> it.block.name; is Read.Other -> it.item.name }
         }
         assertEquals(listOf("Spin", "Crunches", "Bench press"), names)
     }

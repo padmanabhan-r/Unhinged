@@ -13,6 +13,15 @@ import site.hammerlimbo.unhinged.core.localStorage
 import site.hammerlimbo.unhinged.core.readShorthand
 import site.hammerlimbo.unhinged.core.Session
 import site.hammerlimbo.unhinged.core.day
+import site.hammerlimbo.unhinged.core.Group
+import site.hammerlimbo.unhinged.core.Intent
+import site.hammerlimbo.unhinged.core.OffRail
+import site.hammerlimbo.unhinged.core.Read
+import site.hammerlimbo.unhinged.core.Station
+import site.hammerlimbo.unhinged.core.fallbackQuip
+import site.hammerlimbo.unhinged.core.quipFacts
+import site.hammerlimbo.unhinged.ai.Answer
+import site.hammerlimbo.unhinged.ai.Served
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -307,6 +316,143 @@ class LogStateTest {
         assertEquals("yesterday dips 3x10", revising.readText)
         assertNull(revising.forDay)
         assertNull(revising.dayLine)
+    }
+
+    /* ---------------------------------------------- off the rails, as on the web */
+
+    /** The model's reading of [words]: what it found, as it answered. */
+    private fun LogState.answered(words: String, vararg read: Read, served: Served = Served.ON_DEVICE) {
+        this.words = words
+        line = LineRead(input, ModelState.Done(read.toList(), served, Intent.LOG))
+    }
+
+    private fun LogState.sheetNow(): Pair<List<Read>, List<SheetItem>> = reading(parts({ null })).let { r -> r.map { it.first } to itemsServed(r) }
+
+    @Test
+    fun thingsOffTheRailsRideApartAreSavedOnTheSessionAndGetTheAppsLine() {
+        val log = LogState(today = wed)
+        log.answered("I drank a beer, then another, then another one, then 10 push-ups", Read.Other(OffRail("Beer", 3)), Read.Lift(Station("10 push-ups", "Push-ups", Group.PUSH, 1, 10, null, null)))
+        val (read, items) = log.sheetNow()
+        // The beers are not a station: only the push-ups are on the route, and the beers on a line of their own.
+        assertEquals(listOf("Push-ups"), items.map { (it as SheetItem.Lift).shown.name })
+        val rails = log.rails(read)
+        assertEquals(listOf(OffRail("Beer", 3)), rails.map { it.item })
+        val s = log.build(items, read.isNotEmpty(), now = nine, servedBy = Served.ON_DEVICE, zone = zone, rails = rails.map { it.item })!!
+        assertEquals(listOf(OffRail("Beer", 3)), s.offRails)
+        assertEquals(Line.STRENGTH, s.line)
+        // The line written in code at once, the same as the web's for this session.
+        assertEquals(fallbackQuip(s.stations, s.classes, s.offRails, s.id), s.quip)
+        log.clearAfterSave(s, zone = zone, now = nine)
+        assertEquals("Saved. 1 lift on the Strength line.", log.savedMessage(zone))
+        assertEquals(ShownQuip(s.id, s.quip!!, null), log.quip)
+    }
+
+    @Test
+    fun aLineOfOnlyThingsOffTheRailsSavesByItselfAndEachCanBeTakenOff() {
+        val log = LogState(today = wed)
+        log.answered("4 beers and a pizza", Read.Other(OffRail("Beer", 4)), Read.Other(OffRail("Pizza", null)), served = Served.CLOUD)
+        val (read, items) = log.sheetNow()
+        assertTrue(items.isEmpty())
+        val rails = log.rails(read)
+        assertEquals(listOf("Beer", "Pizza"), rails.map { it.item.name })
+        log.removeRail(rails[1].key)
+        val left = log.rails(read)
+        assertEquals(listOf(OffRail("Beer", 4)), left.map { it.item })
+        assertEquals("Save", log.saveWord(hasSession = true, railsOnly = true))
+        val s = log.build(items, read.isNotEmpty(), now = nine, servedBy = Served.CLOUD, zone = zone, rails = left.map { it.item })!!
+        // It rides no line of its own and is never counted.
+        assertEquals(Line.MOBILITY, s.line)
+        assertTrue(s.stations.isEmpty() && s.classes.isEmpty())
+        assertEquals(ReadBy.CLOUD, s.readBy)
+        assertEquals(listOf(OffRail("Beer", 4)), s.offRails)
+        log.clearAfterSave(s, zone = zone, now = nine)
+        assertEquals("Saved. Kept off the rails.", log.savedMessage(zone))
+        // The sheet starts clean: nothing taken off is remembered for the next line.
+        log.answered("4 beers and a pizza", Read.Other(OffRail("Beer", 4)), Read.Other(OffRail("Pizza", null)))
+        assertEquals(2, log.rails(log.sheetNow().first).size)
+        // Taken off one by one, there is nothing left to save.
+        log.rails(log.sheetNow().first).forEach { log.removeRail(it.key) }
+        assertNull(log.build(log.sheetNow().second, true, rails = log.rails(log.sheetNow().first).map { it.item }))
+        // On an earlier day, Save names the day, as for any line.
+        val monday = LogState(today = wed).apply { dayPick = "2026-11-23" }
+        assertEquals("Save Monday", monday.saveWord(hasSession = true, railsOnly = true))
+    }
+
+    @Test
+    fun noLineWhenANoteAboutTheBodyOrSomethingTouchyCameWithIt() {
+        val sore = LogState(today = wed)
+        sore.answered("3 beers, knee sore", Read.Other(OffRail("Beer", 3)))
+        val (read, items) = sore.sheetNow()
+        val s = sore.build(items, read.isNotEmpty(), now = nine, zone = zone, rails = sore.rails(read).map { it.item }, bodyNote = true)!!
+        assertEquals(listOf(OffRail("Beer", 3)) to null, s.offRails to s.quip)
+
+        val visit = LogState(today = wed)
+        visit.answered("visited dad in hospital, 2 coffees", Read.Other(OffRail("Coffee", 2)))
+        val (r2, i2) = visit.sheetNow()
+        assertNull(visit.build(i2, r2.isNotEmpty(), now = nine, zone = zone, rails = visit.rails(r2).map { it.item })!!.quip)
+        visit.clearAfterSave(visit.build(i2, r2.isNotEmpty(), now = nine, zone = zone, rails = visit.rails(r2).map { it.item })!!, zone = zone, now = nine)
+        assertNull(visit.quip)
+    }
+
+    @Test
+    fun aChangedSessionKeepsItsThingsAndItsLineAndASuggestedOneHasNone() {
+        val saved = Session(
+            "s1", "2026-11-18T12:00:00Z", "bench 4x8 @60, 3 beers", Line.STRENGTH, readShorthand("bench 4x8 @60"),
+            offRails = listOf(OffRail("Beer", 3)), quip = "3 beers, 32 reps. The beers are winning.",
+        )
+        val log = LogState(revise = saved).apply { words = "dips 3x10" }
+        val (read, items) = log.sheet()
+        assertEquals(listOf("saved-rail#0"), log.rails(read).map { it.key })
+        val s = log.build(items, read.isNotEmpty(), rails = log.rails(read).map { it.item })!!
+        assertEquals(saved.offRails to saved.quip, s.offRails to s.quip)
+        // All of them taken off: neither is kept.
+        log.removeRail("saved-rail#0")
+        val bare = log.build(items, read.isNotEmpty(), rails = log.rails(read).map { it.item })!!
+        assertEquals(emptyList<OffRail>() to null, bare.offRails to bare.quip)
+
+        // A suggested session being started, or one being written for a coming day, has nothing off the rails.
+        val plan = site.hammerlimbo.unhinged.core.Suggestion("p", "2026-11-25", "2026-11-24T20:00:00Z", ServedBy.CLOUD, Line.STRENGTH, emptyList(), "Rest.")
+        assertTrue(LogState(plan = plan).rails(listOf(Read.Other(OffRail("Beer", 3)))).isEmpty())
+        assertTrue(LogState(draft = Draft(null, wed)).rails(listOf(Read.Other(OffRail("Beer", 3)))).isEmpty())
+    }
+
+    @Test
+    fun aModelsLineThatArrivesLateLandsOnlyOnTheSessionAsItIsNow() = kotlinx.coroutines.test.runTest {
+        val storage = localStorage(MemoryTextStore())
+        val app = AppState(storage, welcomed = true)
+        val s = Session("b1", nine.toString(), "3 beers", Line.MOBILITY, readBy = ReadBy.CLOUD, offRails = listOf(OffRail("Beer", 3)), quip = "code line")
+        app.save(s)
+        app.log.clearAfterSave(s, zone = zone, now = nine)
+        var asked: String? = null
+        app.refineQuip(s) { facts -> asked = facts; Answer("Three beers. No reps. Bold.", Served.ON_DEVICE, 10) }
+        // Written from facts made in code, never the words as typed.
+        assertEquals(quipFacts(emptyList(), emptyList(), s.offRails), asked)
+        assertEquals("Three beers. No reps. Bold.", storage.sessions.items.value.single().quip)
+        assertEquals(ShownQuip("b1", "Three beers. No reps. Bold.", Served.ON_DEVICE), app.log.quip)
+
+        // Deleted before the line arrived: it is not brought back.
+        val gone = s.copy(id = "b2")
+        app.save(gone)
+        app.deleteSession(gone)
+        app.refineQuip(gone) { Answer("Late.", Served.CLOUD, 10) }
+        assertTrue(storage.sessions.items.value.none { it.id == "b2" })
+        // Changed meanwhile: the change stands, and the line joins it.
+        val changed = s.copy(id = "b3")
+        app.save(changed)
+        storage.sessions.put(changed.copy(words = "3 beers, changed"))
+        app.refineQuip(changed) { Answer("Model line.", Served.CLOUD, 10) }
+        assertEquals("3 beers, changed" to "Model line.", storage.sessions.items.value.first { it.id == "b3" }.let { it.words to it.quip })
+        // Its things taken off meanwhile, and with them its line: left as it is.
+        val bare = s.copy(id = "b4")
+        app.save(bare)
+        storage.sessions.put(bare.copy(offRails = emptyList(), quip = null))
+        app.refineQuip(bare) { Answer("Model line.", Served.CLOUD, 10) }
+        assertNull(storage.sessions.items.value.first { it.id == "b4" }.quip)
+        // No answer that fits: the line written in code stays.
+        val kept = s.copy(id = "b5")
+        app.save(kept)
+        app.refineQuip(kept) { null }
+        assertEquals("code line", storage.sessions.items.value.first { it.id == "b5" }.quip)
     }
 
     @Test

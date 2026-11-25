@@ -64,6 +64,12 @@ internal fun titled(key: String): String = key.replaceFirstChar { it.uppercase()
 
 data class FoundLift(val info: LiftInfo, val known: Boolean)
 
+/** Whether this is a lift's own name or alias exactly, with no near-miss guessing ("chips" is not chin-ups). */
+fun isLiftName(raw: String): Boolean {
+    val key = normalise(raw)
+    return key in INDEX || key.removeSuffix("s") in INDEX
+}
+
 fun findLift(raw: String): FoundLift {
     val key = normalise(raw)
     (INDEX[key] ?: INDEX[key.removeSuffix("s")] ?: closest(key))?.let { return FoundLift(it, true) }

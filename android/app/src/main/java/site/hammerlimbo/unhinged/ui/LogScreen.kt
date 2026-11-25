@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.rememberScrollState
@@ -49,6 +50,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.semantics.semantics
@@ -120,6 +123,11 @@ fun LogScreen(
     micInitial: Mic = Mic.IDLE,
     /** Keeps a drafted session as the suggested session for its day. Used only while [LogState.draft] is set. */
     onDraft: (site.hammerlimbo.unhinged.core.Suggestion) -> Unit = {},
+    /**
+     * Asks a model for the app's line about a day off the rails just saved with the line written in code; it takes
+     * that line's place when it arrives (AppState.refineQuip).
+     */
+    onQuip: (Session) -> Unit = {},
 ) {
     // Days said in the words are read against the day the screen is shown for.
     state.today = today
@@ -184,6 +192,8 @@ fun LogScreen(
         else -> null
     }
     val items = state.itemsServed(readWithServed, learned)
+    // Things that are not training ride apart, on a grey line of their own below the route, and are never counted.
+    val rails = state.rails(read)
     // Each station is drawn on its own line: a lift on Strength, an activity on the line it rides. The route
     // starts in the colour of its first station, under that line's dial, and changes colour where the line does.
     fun lineOf(it: SheetItem): Line = if (it is SheetItem.Class) it.shown.line else Line.STRENGTH
@@ -197,7 +207,12 @@ fun LogScreen(
     val firstOpen = items.indexOfFirst(::isOpen)
     // What was said about the body: split off the line, shown apart, and kept on this phone only.
     val notes = parts.map { it.note }.filter { it.isNotEmpty() }
-    val session = state.build(items, read.isNotEmpty(), servedBy = servedBy, said = if (notes.isEmpty()) null else parts.map { it.workout }.filter { it.isNotEmpty() }.joinToString(", "), zone = zone)
+    val session = state.build(
+        items, read.isNotEmpty(), servedBy = servedBy, said = if (notes.isEmpty()) null else parts.map { it.workout }.filter { it.isNotEmpty() }.joinToString(", "), zone = zone,
+        rails = rails.map { it.item }, bodyNote = notes.isNotEmpty(),
+    )
+    // A line of only things off the rails: saved by itself, with "Save".
+    val railsOnly = session != null && session.stations.isEmpty() && session.classes.isEmpty()
     val noteOnly = session == null && notes.isNotEmpty()
     val draft = state.draft
     val draftToday = draft != null && site.hammerlimbo.unhinged.core.daysAhead(draft.day, today) == 0L
@@ -227,7 +242,7 @@ fun LogScreen(
         Column(Modifier.weight(1f).verticalScroll(scroll)) {
             Dials(sessions, line, today, zone)
 
-            if (items.isEmpty() && !starting) {
+            if (items.isEmpty() && rails.isEmpty() && !starting) {
                 RouteRow(ink, Stop.ORIGIN, minHeight = 150.dp) {
                     Column(Modifier.padding(start = 12.dp, top = 12.dp)) {
                         // Rest days kept by themselves, and what is still to be said about the days named.
@@ -237,6 +252,8 @@ fun LogScreen(
                         state.savedMessage(zone)?.let { said ->
                             SlideIn { BasicText(said, Modifier.padding(bottom = 10.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = Type.bodyBright.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.W700)) }
                         }
+                        // The app's line about the day just saved: the one written in code, then a model's in its place.
+                        state.quip?.takeIf { it.id == state.saved?.id }?.let { q -> SlideIn { Quip(q) } }
                         if (state.saved == null && state.savedNote) {
                             SlideIn { BasicText("Noted. It stays on this phone.", Modifier.padding(bottom = 10.dp), style = Type.bodyBright.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.W700)) }
                         }
@@ -336,6 +353,9 @@ fun LogScreen(
             RouteRow(tailInk, if (items.isEmpty() && !starting) Stop.NONE else Stop.PASS, dashed = firstOpen != -1) {
                 AddButtons(Modifier.padding(top = 4.dp, bottom = 18.dp), onLift = { state.addByHand(false) }, onClass = { state.addByHand(true) })
             }
+
+            // Below the route's Add buttons, not inside the route, so the route's own line is never broken by it.
+            if (rails.isNotEmpty()) key("rails") { OffRails(rails, onRemove = state::removeRail) }
         }
 
         Column(Modifier.fillMaxWidth().background(Ink.dock).topRule().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -352,7 +372,7 @@ fun LogScreen(
             // Words that name only rest days, with nothing on the sheet: Save keeps the rest days.
             val restsOnly = draft == null && !noteOnly && state.restsOnly(session != null)
             SavePlate(
-                (if (draft != null) (if (draftToday) "Save as today's session" else "Save as tomorrow's session") else if (state.revise != null) "Save changes" else if (noteOnly) "Save note" else state.saveWord(session != null) ?: "Save session") + if (open > 0) ", $open to check" else "",
+                (if (draft != null) (if (draftToday) "Save as today's session" else "Save as tomorrow's session") else if (state.revise != null) "Save changes" else if (noteOnly) "Save note" else state.saveWord(session != null, railsOnly) ?: "Save session") + if (open > 0) ", $open to check" else "",
                 Modifier.fillMaxWidth(),
                 enabled = if (draft != null) session != null else session != null || noteOnly || restsOnly,
             ) {
@@ -386,8 +406,68 @@ fun LogScreen(
                     if (notes.isNotEmpty()) onNote?.invoke(notes.joinToString(", "), it.id)
                     // For words that cover several days, this also keeps their rest days and puts the next day's words back.
                     state.clearAfterSave(it, noted = notes.isNotEmpty(), sessions = sessions, zone = zone, onSave = onSave)
+                    // The line written in code shows at once; a model is asked for one to take its place.
+                    if (state.revise == null && it.quip != null) onQuip(it)
                 }
             }
+        }
+    }
+}
+
+/* ------------------------------------------------------ off the rails */
+
+private val OFF_NAME = androidx.compose.ui.text.TextStyle(fontFamily = Sans, fontWeight = androidx.compose.ui.text.font.FontWeight.W700, fontSize = 18.sp, lineHeight = 24.sp, color = Ink.porcelain2)
+private val OFF_COUNT = OFF_NAME.copy(fontFamily = Cond, fontWeight = androidx.compose.ui.text.font.FontWeight.W800, fontFeatureSettings = "tnum, lnum")
+
+/**
+ * Things done that are not training, on a grey dashed line of their own: one open station each ("Beer × 3"), never
+ * counted, each with Remove. The label sits at the gutter, where the line begins.
+ */
+@Composable
+private fun OffRails(rails: List<RailItem>, onRemove: (String) -> Unit) {
+    Column(Modifier.padding(top = 6.dp)) {
+        Label("Off the rails", Modifier.padding(start = Gutter, end = 16.dp, top = 10.dp, bottom = 2.dp).semantics { heading() })
+        for (r in rails) key(r.key) { OffRailRow(r, onRemove) }
+    }
+}
+
+@Composable
+private fun OffRailRow(r: RailItem, onRemove: (String) -> Unit) {
+    val said = r.item.count?.let { "${r.item.name}, $it" } ?: r.item.name
+    RouteRow(Ink.porcelain3, Stop.OPEN, dashed = true) {
+        SlideIn {
+            // 48 dp tall, for Remove, and raised so the name sits level with its station.
+            Row(Modifier.offset(y = (-7.5).dp).padding(bottom = 8.dp).heightIn(min = 48.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f).clearAndSetSemantics { contentDescription = said }, verticalAlignment = Alignment.CenterVertically) {
+                    BasicText(r.item.name, Modifier.weight(1f, fill = false), style = OFF_NAME)
+                    r.item.count?.let {
+                        HSpace(10.dp)
+                        BasicText("× $it", style = OFF_COUNT)
+                    }
+                }
+                TextAction("Remove", Modifier.heightIn(min = 48.dp), label = "Take ${r.item.name} off") { onRemove(r.key) }
+            }
+        }
+    }
+}
+
+/** The app's line about the day just saved, under the saved message; where it was made, when asked for. */
+@Composable
+private fun Quip(q: ShownQuip) {
+    Column(Modifier.padding(bottom = 10.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+        // The model's line takes the place of the one written in code without a jump.
+        androidx.compose.animation.Crossfade(q.text, animationSpec = androidx.compose.animation.core.tween(300, easing = Out), label = "quip") { text ->
+            BasicText(text, style = Type.body.copy(color = Ink.porcelain))
+        }
+        if (LocalShowWhere.current) {
+            Label(
+                when (q.served) {
+                    Served.ON_DEVICE -> "Written on this phone"
+                    Served.CLOUD -> "Written in the cloud"
+                    null -> "Written by the app"
+                },
+                Modifier.padding(top = 2.dp),
+            )
         }
     }
 }

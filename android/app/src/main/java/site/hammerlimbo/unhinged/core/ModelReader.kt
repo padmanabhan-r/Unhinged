@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
@@ -12,7 +13,8 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlin.math.roundToInt
 
 // The model reads the whole line as it was typed or said, in any wording, and answers in one fixed shape:
-// what the person meant (logging a workout, a note, a question) and each lift or activity in it. Its answer is
+// what the person meant (logging a workout, a note, a question) and each lift, activity or thing that is not
+// training in it. Its answer is
 // checked and tidied here in code; nothing it says is used until it fits this shape. Kept in step with
 // web/src/lib/modelReader.ts.
 
@@ -37,7 +39,9 @@ fun intentOf(json: JsonElement?): Intent? =
  */
 const val READING_RULES = "Say what the entry is for in \"intent\": \"log\" when it says what they did, \"note\" when it is only about how they or their body feel, \"question\" when it asks something, \"unclear\" otherwise. " +
     "A session given only by muscle or type and time (\"chest day for an hour\", \"legs 45 min\") is one activity with its minutes. " +
-    "For an activity give its line: \"strength\", \"cardio\", \"sport\" or \"mobility\"; for a lift give line null."
+    "For an activity give its line: \"strength\", \"cardio\", \"sport\" or \"mobility\"; for a lift give line null. " +
+    "Anything they did that is not exercise, such as a drink or food, is kind \"other\": one item for each separate thing written, its name in a word or two, and \"count\" when a number is said or can be counted (\"a beer, another, another one\" is 3), else null. Only what is written: never add an item. Exercise is never \"other\": push-ups, a run or a class is a lift or an activity. How they or their body feel is still not an item. " +
+    "Give \"count\" null for every lift and activity."
 
 /**
  * The prompt sent with a line: the instructions (the same words as the web app; they can be changed from
@@ -47,7 +51,7 @@ fun readingPrompt(text: String, instructions: String = DEFAULT_SETTINGS.readingI
     instructions,
     READING_RULES,
     "Lift names to use when they fit: ${LIFT_NAMES.joinToString(", ")}.",
-    "Answer with JSON only, in this shape: {\"intent\":\"log\",\"items\":[{\"kind\":\"lift\",\"name\":\"\",\"sets\":0,\"reps\":0,\"seconds\":null,\"weight\":0,\"unit\":\"kg\",\"minutes\":null,\"line\":null}]}",
+    "Answer with JSON only, in this shape: {\"intent\":\"log\",\"items\":[{\"kind\":\"lift\",\"name\":\"\",\"sets\":0,\"reps\":0,\"seconds\":null,\"weight\":0,\"unit\":\"kg\",\"minutes\":null,\"line\":null,\"count\":null}]}",
     "Entry: $text",
 ).joinToString("\n")
 
@@ -73,15 +77,36 @@ private fun JsonObject.str(key: String): String? = (this[key] as? JsonElement)?.
 
 /**
  * Turns the model's answer into readings, or null when it does not fit. Lift and activity names are
- * matched against the app's own tables; pounds become kilograms; identical sets in a row are merged.
+ * matched against the app's own tables; pounds become kilograms; identical sets in a row are merged. Things that
+ * are not training are kept apart, one per name.
  */
 fun fromModel(json: JsonElement?, source: String, learned: Learned = emptyMap(), lastWeight: LastWeight = { null }): List<Read>? {
     val items = ((json as? JsonObject)?.get("items") as? JsonArray) ?: return null
     val out = mutableListOf<Read>()
+    // Each thing off the rails, by name, with every count said for it.
+    val counts = mutableMapOf<String, MutableList<Int?>>()
     for (raw in items) {
-        val o = raw as? JsonObject ?: continue
+        var o = raw as? JsonObject ?: continue
         val name = o.str("name")?.trim().orEmpty()
         if (name.isEmpty()) continue
+        // Exercise is never off the rails, whatever a small model says: a lift it filed as something else goes on as a
+        // lift to check (its count as the reps), and a known activity as an activity.
+        if (o.str("kind") == "other" && isLiftName(name)) {
+            o = JsonObject(o + mapOf("kind" to JsonPrimitive("lift"), "reps" to (o["reps"]?.takeUnless { it is JsonNull } ?: o["count"] ?: JsonNull)))
+        } else if (o.str("kind") == "other" && findClass(name, learned).known) {
+            o = JsonObject(o + ("kind" to JsonPrimitive("activity")))
+        }
+        if (o.str("kind") == "other") {
+            val item = toOffRail(name, o["count"])
+            val key = item.name.lowercase()
+            val seen = counts[key]
+            if (seen != null) seen += item.count
+            else {
+                counts[key] = mutableListOf(item.count)
+                out += Read.Other(item)
+            }
+            continue
+        }
         if (o.str("kind") == "activity") {
             val minutes = o.int("minutes") ?: continue
             if (minutes !in 1..600) continue
@@ -122,5 +147,25 @@ fun fromModel(json: JsonElement?, source: String, learned: Learned = emptyMap(),
             out += Read.Lift(station)
         }
     }
+    // The same thing named more than once: a count above 1 is a total the model also gave mention by mention, so the
+    // largest is kept ("beer 3, beer 1, beer 1" is 3); otherwise each mention is one more ("beer, beer, beer" is 3).
+    for (i in out.indices) {
+        val r = out[i] as? Read.Other ?: continue
+        val said = counts[r.item.name.lowercase()].orEmpty()
+        if (said.size < 2) continue
+        val each = said.map { it ?: 1 }
+        out[i] = Read.Other(r.item.copy(count = if (each.any { it > 1 }) each.max() else each.sum()))
+    }
     return out.ifEmpty { null }
+}
+
+private val SPACE_RUN = Regex("[$JS_SPACE]+")
+private val LAST_WORD = Regex("[$JS_SPACE]+[^$JS_SPACE]*$")
+
+/** A thing that is not training, tidied: a short name with a capital, and a count only when it is a sensible whole number. */
+private fun toOffRail(raw: String, count: JsonElement?): OffRail {
+    var name = raw.trim().replace(SPACE_RUN, " ")
+    if (name.length > 40) name = name.take(41).replace(LAST_WORD, "").take(40)
+    val n = (count as? JsonPrimitive)?.takeUnless { it is JsonNull }?.doubleOrNull
+    return OffRail(name.replaceFirstChar { it.uppercase() }, n?.takeIf { it % 1.0 == 0.0 && it >= 1 && it <= 100 }?.toInt())
 }

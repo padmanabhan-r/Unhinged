@@ -56,6 +56,14 @@ class WeekTodaySampleTest {
         assertEquals(TodayView.Plan(forToday, tomorrow = false), todayView(listOf(forToday), listOf(rest), today, zone))
     }
 
+    /** As web/src/lib/today.test.ts. It also keeps a day of beers saved on the web from counting as done here. */
+    @Test
+    fun todayDoesNotTakeADayWithOnlyThingsOffTheRailsForAWorkoutDone() {
+        val beers = session("b", at(20)).copy(stations = emptyList(), classes = emptyList(), line = Line.MOBILITY, offRails = listOf(OffRail("Beer", 3)))
+        val forToday = suggestion("a", "2026-11-20")
+        assertEquals(TodayView.Plan(forToday, tomorrow = false), todayView(listOf(forToday), listOf(beers), today, zone))
+    }
+
     /** The same cases as web/src/lib/sample.test.ts. */
     private val noon = java.time.LocalTime.NOON
     private val sample = sampleSessions(today, zone, noon)

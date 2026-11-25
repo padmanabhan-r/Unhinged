@@ -14,6 +14,7 @@ import site.hammerlimbo.unhinged.core.Part
 import site.hammerlimbo.unhinged.core.readParts
 import site.hammerlimbo.unhinged.core.Learned
 import site.hammerlimbo.unhinged.core.Line
+import site.hammerlimbo.unhinged.core.OffRail
 import site.hammerlimbo.unhinged.core.Question
 import site.hammerlimbo.unhinged.core.Read
 import site.hammerlimbo.unhinged.core.ReadBy
@@ -24,6 +25,7 @@ import site.hammerlimbo.unhinged.core.applyClassEdit
 import site.hammerlimbo.unhinged.core.applyEdit
 import site.hammerlimbo.unhinged.core.blankClass
 import site.hammerlimbo.unhinged.core.blankStation
+import site.hammerlimbo.unhinged.core.firstQuip
 import site.hammerlimbo.unhinged.core.changedByHand
 import site.hammerlimbo.unhinged.core.classChangedByHand
 import site.hammerlimbo.unhinged.core.openQuestion
@@ -57,6 +59,12 @@ sealed interface SheetItem {
     /** [asking]: the app does not know this activity, and is asking which line it rides on. */
     data class Class(override val key: String, val shown: ClassBlock, val edit: ClassEdit?, override val byHand: ByHand?, val asking: Boolean, val served: Served? = null) : SheetItem
 }
+
+/** Something that is not training on the sheet ("Beer × 3"), with the key it is taken off by. */
+data class RailItem(val key: String, val item: OffRail)
+
+/** The app's line about the session just saved, and where it was made: [served] is null for the line written in code. */
+data class ShownQuip(val id: String, val text: String, val served: Served?)
 
 /** What the model made of the whole line. */
 sealed interface ModelState {
@@ -98,6 +106,10 @@ class LogState(
     private val edits = mutableStateMapOf<String, Edit>()
     private val classEdits = mutableStateMapOf<String, ClassEdit>()
     private val added = mutableStateListOf<Pair<String, Boolean>>() // key, isClass
+    /** Things off the rails taken off the sheet, by key. */
+    private val railsGone = mutableStateListOf<String>()
+    /** The app's line about the day just saved: the one written in code at once, a model's when it arrives. */
+    var quip by mutableStateOf<ShownQuip?>(null)
     private var nextId = 0
 
     /* ---------------------------------------------------------- days */
@@ -147,12 +159,17 @@ class LogState(
     /** Whether Save keeps only rest days: the words name rest days and there is nothing on the sheet. */
     fun restsOnly(hasSession: Boolean): Boolean = !hasSession && multi && split?.rests.orEmpty().isNotEmpty()
 
-    /** What Save says for a normal log: the rest days it keeps, or the earlier day it saves on; null for the usual words. */
-    fun saveWord(hasSession: Boolean): String? {
+    /**
+     * What Save says for a normal log: the rest days it keeps, just "Save" for a day of only things off the rails
+     * ([railsOnly]), or the earlier day it saves on; null for the usual words.
+     */
+    fun saveWord(hasSession: Boolean, railsOnly: Boolean = false): String? {
         val day = forDay
+        val earlier = day != null && day != dayKey(today)
         return when {
             restsOnly(hasSession) -> split!!.rests.size.let { if (it == 1) "Save the rest day" else "Save $it rest days" }
-            day != null && day != dayKey(today) -> "Save ${weekdayOf(day)}"
+            railsOnly && !earlier -> "Save"
+            earlier -> "Save ${weekdayOf(day)}"
             else -> null
         }
     }
@@ -197,7 +214,7 @@ class LogState(
     /** What is said once a session is saved: the day, when it was not today, what it holds, and any rest days kept. */
     fun savedMessage(zone: ZoneId): String? = saved?.let { s ->
         val day = s.day(zone)
-        "Saved${if (day == today) "" else " for ${longDay(dayKey(day))}"}. ${savedSummary(s)}." +
+        "Saved${if (day == today) "" else " for ${longDay(dayKey(day))}"}. ${savedSummary(s).ifEmpty { "Kept off the rails" }}." +
             (if (savedNote) " Your note stays on this phone." else "") + (restNote?.let { " $it" } ?: "")
     }
 
@@ -252,11 +269,27 @@ class LogState(
             when (r) {
                 is Read.Lift -> lift("${r.station.source}#$tag#$i", r.station, false, served)
                 is Read.Class -> cls("${r.block.source}#$tag#$i", r.block, false, served)
+                // Not a station: it rides apart, on a line of its own (rails).
+                is Read.Other -> {}
             }
         }
         for ((key, isClass) in added) if (isClass) cls(key, blankClass(), true) else lift(key, blankStation(), true)
         return out
     }
+
+    /**
+     * Things that are not training: kept on the session, ridden apart on a grey line of their own and never counted;
+     * each can be taken off. Those of a saved session being changed come first. Never on a suggested session or a
+     * session being written for a coming day.
+     */
+    fun rails(read: List<Read>): List<RailItem> {
+        if (plan != null || draft != null) return emptyList()
+        val all = revise?.offRails.orEmpty().mapIndexed { i, r -> RailItem("saved-rail#$i", r) } +
+            read.mapIndexedNotNull { i, r -> (r as? Read.Other)?.let { RailItem("${it.item.name}#$i", it.item) } }
+        return all.filter { it.key !in railsGone }
+    }
+
+    fun removeRail(key: String) { railsGone += key }
 
     fun patch(key: String, change: (Edit) -> Edit) { edits[key] = change(edits[key] ?: Edit()) }
     fun patchClass(key: String, change: (ClassEdit) -> ClassEdit) { classEdits[key] = change(classEdits[key] ?: ClassEdit()) }
@@ -290,20 +323,26 @@ class LogState(
         said: String? = null,
         /** For keeping the session on an earlier day, at this time of day. */
         zone: ZoneId = ZoneId.systemDefault(),
+        /** What is on the sheet that is not training ([rails]): kept on the session, never counted. */
+        rails: List<OffRail> = emptyList(),
+        /** Whether a note about the body is kept with it: then the app makes no joke beside it. */
+        bodyNote: Boolean = false,
     ): Session? {
         val stations = items.filterIsInstance<SheetItem.Lift>().map { it.shown }.filter { it.name.isNotEmpty() }
         val classes = items.filterIsInstance<SheetItem.Class>().map { it.shown }.filter { it.name.isNotEmpty() }
-        if (stations.isEmpty() && classes.isEmpty()) return null
+        if (stations.isEmpty() && classes.isEmpty() && rails.isEmpty()) return null
         // An activity saved while the app was still unsure of its line keeps the default; the flag is not stored.
-        val line = sessionLine(stations, classes)
+        val line = if (stations.isEmpty() && classes.isEmpty()) null else sessionLine(stations, classes)
         // The session keeps the words about the workout. What was said about the body is kept apart, in the
         // private store, so nothing about the body is in a record that could ever be synced.
         val typed = said ?: readText.trim()
-        return revise?.copy(
+        val base = revise?.copy(
             words = listOf(revise.words, typed).filter { it.isNotEmpty() }.joinToString(", "),
-            line = line, stations = stations, classes = classes,
+            line = line ?: revise.line, stations = stations, classes = classes,
         ) ?: Session(
-            id = UUID.randomUUID().toString(), at = forDay?.let { atOn(it, today, zone, now) } ?: now.toString(), words = typed, line = line,
+            id = UUID.randomUUID().toString(), at = forDay?.let { atOn(it, today, zone, now) } ?: now.toString(), words = typed,
+            // A day of only things off the rails rides no line of its own; it is never counted.
+            line = line ?: Line.MOBILITY,
             stations = stations, classes = classes,
             readBy = when {
                 servedBy == Served.ON_DEVICE -> ReadBy.ON_DEVICE
@@ -312,13 +351,17 @@ class LogState(
                 else -> ReadBy.MANUAL
             },
         )
+        // The app's line about the day: the one written in code at once, a model's when it arrives (never on a
+        // touchy day). A saved session being changed keeps the line it has.
+        val first = if (revise != null) revise.quip else firstQuip(stations, classes, rails, readText, base.id, bodyNote)
+        return base.copy(offRails = rails, quip = if (rails.isNotEmpty()) first else null)
     }
 
     private fun reset() {
         spoken = false
         words = ""
         dayPick = null
-        edits.clear(); classEdits.clear(); added.clear(); line = null
+        edits.clear(); classEdits.clear(); added.clear(); railsGone.clear(); line = null
         editing = null
     }
 
@@ -349,6 +392,7 @@ class LogState(
         restNote = if (s != null && s.rests.isNotEmpty()) restSummary(saveRests(s.rests, sessions, zone, now, onSave), if (later.isEmpty()) s.empty else emptyList()) else null
         lastDay = if (later.isNotEmpty()) dayKey(session.day(zone)) else null
         saved = session
+        quip = session.quip?.let { ShownQuip(session.id, it, null) }
         savedNote = noted
         reset()
         if (later.isNotEmpty()) {

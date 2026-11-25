@@ -93,6 +93,25 @@ data class Session(
      */
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val rest: Boolean = false,
+    /** Things done that are not training ("3 beers"): shown, never counted. Written only when there are some, as the web writes it. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val offRails: List<OffRail> = emptyList(),
+    /** The app's one line about the day, written when it was saved. Written only when there is one. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val quip: String? = null,
+)
+
+/** Something done that is not training ("3 beers", "pizza"): kept on the session, never counted as training. */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class OffRail(
+    val name: String,
+    /**
+     * How many, when a number was said or could be counted; null otherwise. Always written, null included: the web
+     * reads `count !== null`, so a count left out would show as "× undefined" there.
+     */
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS)
+    val count: Int? = null,
 )
 
 /** A lift as a plan or a suggestion states it, before it has been done. */

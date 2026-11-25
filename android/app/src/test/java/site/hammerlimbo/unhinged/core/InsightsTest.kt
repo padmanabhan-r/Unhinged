@@ -152,4 +152,18 @@ class InsightsTest {
         val week7 = (14..20).map { d -> if (d == 17) rest else session(on(d), "bench 4x8 @60") }
         assertTrue(progress(week7, today, zone).attention.none { it.kind == AttentionKind.REST })
     }
+
+    @Test
+    fun aDayOfOnlyThingsOffTheRailsIsNotTrainingAndIsNeverInTheDigest() {
+        val beers = Session("beers", on(17, 21), "3 beers", Line.MOBILITY, readBy = ReadBy.CLOUD, offRails = listOf(OffRail("Beer", 3)), quip = "3 beers logged. No training to report. The rails are officially off.")
+        val bench = session(on(18), "bench 4x8 @60").copy(offRails = listOf(OffRail("Pizza", null)))
+        val week = weekTotals(listOf(beers, bench), LocalDate.of(2026, 11, 16), LocalDate.of(2026, 11, 23), zone)
+        assertEquals(1, week.activeDays)
+        assertEquals(0, lineDials(week).getValue(Line.MOBILITY).days)
+        assertEquals(1, digest(listOf(beers, bench), today, zone).activeDays)
+        assertEquals(null, daysSince(listOf(beers), today, zone).lines[Line.MOBILITY])
+        // What the planner and the coach are told has no word of it.
+        val told = planPrompt(digest(listOf(beers, bench), today, zone), DEFAULT_SETTINGS.planInstructions, null)
+        for (w in listOf("Beer", "beer", "Pizza", "rails")) assertTrue(w, w !in told)
+    }
 }
