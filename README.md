@@ -122,6 +122,14 @@ entry among the reasons ([Kidman and colleagues, JMIR 2024](https://www.jmir.org
 |---|---|
 | <img src="assets/screens/web-notes.jpg" alt="The Log screen in Chrome on a Mac: Squat read by the rules and Bench press tagged Read on this device, both on the red Strength line, an hour of badminton on the amber Sport line, and a dashed card with a lock reading Note about your body, kept on this device: left knee felt twingy on the way down." /> | <img src="assets/screens/web-today-noted.jpg" alt="The Plan screen: tomorrow's session written in the cloud. Under Squat a line with a lock says You noted your left knee today, with Swap for Lateral raise and Leave it out. Below, a card lists what is remembered on this device, with Gone now." /> |
 
+| Anything that is not training, on a grey line of its own | After saving, the app answers back |
+|---|---|
+| <img src="assets/screens/web-offrails.jpg" alt="The Log screen: I drank a beer, and then I drank another beer, and then I drank another one, and then I did 10 push-ups. Push-ups 1 x 10 on the red Strength line, then, below the route, a grey dashed line headed Off the rails with Beer x 3 and Remove" /> | <img src="assets/screens/web-offrails-saved.jpg" alt="After saving: Saved. 1 lift on the Strength line. Under it, the app's line: Ten push-ups, three beers. The beers clearly dominated the workout." /> |
+
+| Earlier days and rest days, said in one line |
+|---|
+| <img width="50%" src="assets/screens/web-days.jpg" alt="The Log screen for rested Monday and Tuesday, Saturday bench 4x8 @60, Sunday 5k run in 28 min: Bench press 4 x 8 at 60 kg for Saturday, with the day line Saturday 21 Nov, then Sun 22, Rest: Mon 23, Tue 24, and the button Save Saturday" /> |
+
 8. **The dials are the week.** One ring per line. The number is what you did on that line; the ring fills by how
    many of the seven days it was active. It is a fraction of the week, not progress toward a target someone else
    set. Under each dial is your usual: the average of the four complete weeks before this one, with an arrow when
@@ -197,9 +205,13 @@ it is counted in code; nothing here is asked of a model.
 |---|---|
 | <img src="assets/screens/web-plan-next.jpg" alt="The Plan screen: Tomorrow on the Strength line, Pull exercises have rested longest this week, written in the cloud on Mon 23 Nov at 14:08 with a Report control, then Barbell row 3 x 8 at 47.5 kg, Lat pulldown 3 x 10 and Face pull marked Your call, and a Do it now instead button." /> | <img src="assets/screens/web-change.jpg" alt="Further down the Plan screen: 3 lifts, 9 sets, then Change the plan with four buttons, Edit this session, Type your own, Import a plan (photo or PDF) with a line saying the file is sent to the cloud to be read and not kept, and Write it for me." /> |
 
-| A plan read from a photo | Every session, by day |
+| Your plan, a day at a time | Every session, by day |
 |---|---|
-| <img src="assets/screens/web-plan.jpg" alt="An imported plan on the Plan screen: Upper / Lower, 4 days, each day listed with its lifts, sets and reps, with Replace it and Remove it, and a line saying the photo or PDF is sent to the cloud to be read and is not kept." /> | <img src="assets/screens/web-history.jpg" alt="The History screen with sample data: sessions grouped under Today and Yesterday, each with the line it is on in that line's colour, the words as typed, its lifts and activities with New best plates on Bench press and Overhead press, and Change and Delete." /> |
+| <img src="assets/screens/web-plan.jpg" alt="Your plan on the Plan screen, read from a PDF: Weekly PPL + Quad plan, a day to a row: Tuesday Push, 8 lifts, closed; Thursday Pull open, the day tomorrow follows, with each lift and its sets and reps; Saturday Legs, closed; and Each evening’s session follows it" /> | <img src="assets/screens/web-history.jpg" alt="The History screen with sample data: sessions grouped under Today and Yesterday, each with the line it is on in that line's colour, the words as typed, its lifts and activities with New best plates on Bench press and Overhead press, and Change and Delete." /> |
+
+| Talking the plan through with the coach | The coach on Android |
+|---|---|
+| <img src="assets/screens/web-coach.jpg" alt="The coach, with Shared: Lower back: go easy. Asked I want my legs day to be harder, it answers: Let's add some more volume to the leg press and leg extension to ramp up the leg day. That keeps the extra work off your lower back since we are keeping the hinge movement the same. A card, Change to your plan: Saturday Legs: Leg press 3 x 15 to 4 x 15; Leg extension 3 x 15 to 4 x 15, and Apply to my plan" /> | <img src="assets/screens/android-coach.jpg" alt="The coach on Android: a card already applied, then And my core? I never get to it, answered with a plank to finish Saturday Legs and a second card, Saturday Legs: Plank 3 x 45s added, with Apply to my plan" /> |
 
 | Settings: the account, your data and the terms | Developer details, opened |
 |---|---|
@@ -231,6 +243,10 @@ written by code.
 | Bench press, opened from Strength | A new best, on the Log screen |
 |---|---|
 | <img src="assets/screens/android-bench.jpg" alt="The Android Bench press page: best 62.5 kg x 5 and an estimated one-rep max of 76 kg, the top set over time as a red line of stations with the estimate dashed above, the best sets and every session with the change since the time before." /> | <img src="assets/screens/android-log.jpg" alt="The Android Log screen: bench 5x5 at 65 kg read as Bench press with a New best plate, and Barbell row 4 x 10 at 50 kg, on the red Strength line under the four dials." /> |
+
+| Off the rails, on Android |
+|---|
+| <img width="50%" src="assets/screens/android-offrails.jpg" alt="The Android Log screen: Push-ups 1 x 10 on the red Strength line, and below it the grey Off the rails line with Beer x 3 and Remove" /> |
 
 ## Real runs
 
