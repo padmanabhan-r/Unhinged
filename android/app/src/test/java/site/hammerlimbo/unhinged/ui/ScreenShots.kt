@@ -266,12 +266,13 @@ class ScreenShots {
         it.go(Tab.PLAN)
     })
 
-    /** The whole of Plan on a tall screen, down to the ways to change it. */
+    /** The whole of Plan on a tall screen, down to the ways to change it, the coach first. */
     @Test
     @Config(qualifiers = "w412dp-h1900dp-420dpi")
     fun planFull() = shoot("plan-full", AppState(localStorage(MemoryTextStore()), welcomed = false).also {
         it.enter(true, today, zone)
         it.showPlanImport = true
+        it.showCoach = true
         it.go(Tab.PLAN)
     })
 
@@ -416,6 +417,59 @@ class ScreenShots {
     @Test
     @Config(qualifiers = "w412dp-h2400dp-420dpi")
     fun planDaysReview() = shootPlanBox("plan-days-review", review = rangedPlan())
+
+    /**
+     * The coach open in place of Plan, as if there were a cloud model, with notes about a knee and the lower back
+     * written an hour ago (so they are remembered whatever the day), and [turns] already said.
+     */
+    private fun coachState(turns: List<site.hammerlimbo.unhinged.core.CoachTurn> = emptyList(), shared: List<String> = emptyList(), plan: site.hammerlimbo.unhinged.core.Plan? = null): AppState {
+        val notes = MemoryTextStore()
+        site.hammerlimbo.unhinged.core.keepCoach(notes, turns)
+        site.hammerlimbo.unhinged.core.keepShared(notes, shared)
+        val private = privateStorage(MemoryTextStore())
+        val at = java.time.Instant.now().minusSeconds(3600)
+        private.bodyNotes.put(noteFromRules("left knee felt twingy on the way down", at, "n1"))
+        private.bodyNotes.put(noteFromRules("lower back stiff after deadlifts", at.minusSeconds(60), "n2"))
+        val storage = seeded().also { s -> plan?.let(s.plans::put) }
+        return AppState(storage, welcomed = true, tab = Tab.PLAN, notes = notes, private = private).also {
+            it.showCoach = true
+            it.coaching = true
+        }
+    }
+
+    /** The coach before anything is said: what it sees, the two limits it may be told (one shared), and four ways in. */
+    @Test
+    fun coachEmpty() = shoot("coach-empty", coachState(shared = listOf("|lower back")))
+
+    /** A conversation: a change applied, then another proposed, each card saying exactly what changes. */
+    @Test
+    fun coachConversation() {
+        fun plan(id: String, vararg lifts: PlannedLift) = site.hammerlimbo.unhinged.core.Plan(
+            id, "2026-11-20T10:00:00Z", "Push Pull Legs", "coach",
+            listOf(
+                site.hammerlimbo.unhinged.core.PlanDay("Thursday Pull", listOf(PlannedLift("Barbell row", Group.PULL, 4, 8), PlannedLift("Lat pulldown", Group.PULL, 3, 10))),
+                site.hammerlimbo.unhinged.core.PlanDay("Saturday Legs", lifts.toList()),
+            ),
+        )
+        val first = plan("p1", PlannedLift("Goblet squat", Group.LEGS, 3, 15), PlannedLift("Romanian deadlift", Group.LEGS, 3, 12), PlannedLift("Leg curl", Group.LEGS, 3, 12))
+        val harder = plan("p2", PlannedLift("Leg press", Group.LEGS, 4, 10), PlannedLift("Romanian deadlift", Group.LEGS, 4, 10), PlannedLift("Leg curl", Group.LEGS, 3, 12))
+        val core = plan("p3", PlannedLift("Leg press", Group.LEGS, 4, 10), PlannedLift("Romanian deadlift", Group.LEGS, 4, 10), PlannedLift("Leg curl", Group.LEGS, 3, 12), PlannedLift("Plank", Group.CORE, 3, null, 45))
+        val u = site.hammerlimbo.unhinged.core.Speaker.USER
+        val c = site.hammerlimbo.unhinged.core.Speaker.COACH
+        val turns = listOf(
+            site.hammerlimbo.unhinged.core.CoachTurn(u, "I want my legs day to be harder"),
+            site.hammerlimbo.unhinged.core.CoachTurn(
+                c, "Swap the goblet squat for the leg press, which takes more load, and add a set to the Romanian deadlift. Legs have had two sessions in four weeks, so there is room for more.",
+                site.hammerlimbo.unhinged.core.Proposal(harder, site.hammerlimbo.unhinged.core.planDiff(first, harder)), applied = true,
+            ),
+            site.hammerlimbo.unhinged.core.CoachTurn(u, "And my core? I never get to it."),
+            site.hammerlimbo.unhinged.core.CoachTurn(
+                c, "Finish Saturday Legs with a plank: three holds of 45 seconds, once your legs are done.",
+                site.hammerlimbo.unhinged.core.Proposal(core, site.hammerlimbo.unhinged.core.planDiff(harder, core)),
+            ),
+        )
+        shoot("coach-conversation", coachState(turns, shared = listOf("|lower back"), plan = harder))
+    }
 
     @Suppress("unused")
     private val keep = Edit()

@@ -179,6 +179,42 @@ class AppState(
     /** Shows the plan import with no cloud model, for rendering it in a test. */
     var showPlanImport = false
 
+    /** One plan is in use at a time: a new one, imported or from the coach, takes the place of the old. */
+    fun usePlan(p: site.hammerlimbo.unhinged.core.Plan) {
+        storage.plans.items.value.forEach { storage.plans.remove(it.id) }
+        storage.plans.put(p)
+    }
+
+    /** The conversation with the coach, kept on this phone. */
+    val coach = CoachState(notes)
+
+    /** Whether the coach is open, in place of Plan. Done closes it; it stays open while other tabs are visited. */
+    var coaching by mutableStateOf(false)
+
+    /** Shows the coach with no cloud model, for rendering it in a test. */
+    var showCoach = false
+
+    /**
+     * Asks the coach. It is told the plan in use, the counts of the last four weeks (as the planner is) and only the
+     * limits the person shares, made in code from the notes on this phone; never the words of a note.
+     */
+    suspend fun talk(words: String, online: Boolean, today: LocalDate, zone: ZoneId) {
+        val sessions = storage.sessions.items.value
+        val plan = site.hammerlimbo.unhinged.core.currentPlan(storage.plans.items.value)
+        coach.send(
+            words, online, plan,
+            context = {
+                val own = sessions.filter { !it.sample }
+                val offered = site.hammerlimbo.unhinged.core.limitsFrom(site.hammerlimbo.unhinged.core.activeNiggles(private.bodyNotes.items.value, java.time.Instant.now()))
+                site.hammerlimbo.unhinged.core.coachContext(plan, site.hammerlimbo.unhinged.core.digest(own.ifEmpty { sessions }, today, zone), offered.filter { it.id in coach.shared }, today)
+            },
+            ask = { turns, context -> (reading ?: error("Firebase is not configured in this build")).askCoach(turns, context).json },
+        )
+    }
+
+    /** Applies the plan the coach proposed in turn [index]: it replaces the plan in use, as saving an imported plan does. */
+    fun applyCoach(index: Int) = coach.apply(index, ::usePlan)
+
     /** Opens Settings with the developer details showing, for rendering them in a test. */
     var devOpen = false
 
@@ -526,23 +562,37 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
                 }
             }
             Tab.LOG -> key(state.log) { LogScreen(state.log, sessions, today, zone, onSave = state::save, onCancel = state::cancel, modifier = screen, learned = state.learned, onLearn = state::learn, reading = state.reading, onReport = state::report, onNote = { words, id -> val n = state.keepNote(words, id); scope.launch { state.refineNote(n) } }, micAgreed = state.micAgreed, onMicAgree = state::agreeToMic, onDraft = state::keepDraft) }
-            Tab.PLAN -> TodayScreen(
-                suggestions, sessions, today, zone, onStart = state::start, onLog = { state.go(Tab.LOG) }, modifier = screen,
-                onPlan = if (state.reading?.available == true) ({ scope.launch { state.writeTomorrow(today, zone, auto = false) } }) else null,
-                planning = state.planning, planError = state.planError, onReport = state::report,
-                notes = bodyNotes, onAdjust = state.storage.suggestions::put, onEased = state::eased,
-                planBox = if (state.reading?.available == true || state.showPlanImport) ({ m, next ->
-                    PlanBox(
-                        site.hammerlimbo.unhinged.core.currentPlan(plans), state.reading, online = true,
-                        // One plan is in use at a time: a new one takes the place of the old.
-                        onSave = { p -> plans.forEach { state.storage.plans.remove(it.id) }; state.storage.plans.put(p) },
-                        onRemove = { state.storage.plans.remove(it.id) },
-                        onReport = state::report, modifier = m, inline = true, next = next,
+            Tab.PLAN -> {
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val cloud = state.reading?.available == true
+                // The phone's back gesture closes the coach, as Done does.
+                BackHandler(enabled = state.coaching) { state.coaching = false }
+                // Plan and the coach cross-fade in 220 ms, as Home and the pages behind its numbers do.
+                AnimatedContent(state.coaching, screen, transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(220)) }, label = "coach") { coaching ->
+                    if (coaching) CoachScreen(
+                        state.coach, site.hammerlimbo.unhinged.core.currentPlan(plans), bodyNotes, configured = cloud || state.showCoach,
+                        onSend = { words -> scope.launch { state.talk(words, isOnline(context), today, zone) } },
+                        onApply = state::applyCoach, onClose = { state.coaching = false }, modifier = Modifier.fillMaxSize(),
                     )
-                }) else null,
-                onEdit = { s -> state.draft(s, LocalDate.parse(s.forDay)) },
-                onType = { day -> state.draft(null, day) },
-            )
+                    else TodayScreen(
+                        suggestions, sessions, today, zone, onStart = state::start, onLog = { state.go(Tab.LOG) }, modifier = Modifier.fillMaxSize(),
+                        onPlan = if (state.reading?.available == true) ({ scope.launch { state.writeTomorrow(today, zone, auto = false) } }) else null,
+                        planning = state.planning, planError = state.planError, onReport = state::report,
+                        notes = bodyNotes, onAdjust = state.storage.suggestions::put, onEased = state::eased,
+                        planBox = if (state.reading?.available == true || state.showPlanImport) ({ m, next ->
+                            PlanBox(
+                                site.hammerlimbo.unhinged.core.currentPlan(plans), state.reading, online = true,
+                                onSave = state::usePlan,
+                                onRemove = { state.storage.plans.remove(it.id) },
+                                onReport = state::report, modifier = m, inline = true, next = next,
+                            )
+                        }) else null,
+                        onEdit = { s -> state.draft(s, LocalDate.parse(s.forDay)) },
+                        onType = { day -> state.draft(null, day) },
+                        onCoach = if (cloud || state.showCoach) ({ state.coaching = true }) else null,
+                    )
+                }
+            }
             Tab.HISTORY -> HistoryScreen(sessions, today, zone, state.status, onEdit = state::revise, onDelete = state::deleteSession, onRestore = state::restoreSession, modifier = screen, notes = bodyNotes, onDeleteNote = { state.private.bodyNotes.remove(it.id) }, focusDay = state.historyDay, onFocused = { state.historyDay = null })
         }
 

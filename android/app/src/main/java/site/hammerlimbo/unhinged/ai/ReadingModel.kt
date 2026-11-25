@@ -112,6 +112,44 @@ private val IMPORT_SCHEMA: com.google.firebase.ai.type.Schema = com.google.fireb
 }
 
 /**
+ * The shape every answer of the coach must take, enforced by the cloud model: its words, and the whole revised plan
+ * or null. Kept in step with COACH_SCHEMA in web/src/lib/coach.ts. Every property is required, as there.
+ */
+private val COACH_SCHEMA: com.google.firebase.ai.type.Schema = com.google.firebase.ai.type.Schema.let { S ->
+    S.obj(
+        mapOf(
+            "reply" to S.string(),
+            "plan" to S.obj(
+                mapOf(
+                    "title" to S.string(),
+                    "days" to S.array(
+                        S.obj(
+                            mapOf(
+                                "name" to S.string(),
+                                "lifts" to S.array(
+                                    S.obj(
+                                        mapOf(
+                                            "name" to S.string(),
+                                            "sets" to S.integer(),
+                                            "reps" to S.integer(nullable = true),
+                                            "seconds" to S.integer(nullable = true),
+                                        ),
+                                    ),
+                                ),
+                            ),
+                        ),
+                    ),
+                ),
+                nullable = true,
+            ),
+        ),
+    )
+}
+
+/** What the coach answered, as JSON (null when it was not JSON), and how long it took. */
+data class CoachAnswer(val json: kotlinx.serialization.json.JsonElement?, val ms: Long)
+
+/**
  * One model for short reading jobs: on the phone when it can, in the cloud when it cannot.
  * The on-device model never downloads by itself on Android; [prepare] starts it.
  */
@@ -317,6 +355,52 @@ class ReadingModel(
             java.time.Instant.now(),
             java.util.UUID.randomUUID().toString(),
         )
+    }
+
+    /**
+     * Asks the coach, with the conversation so far, [turns] (the person's as "user", the coach's as "model"), after
+     * [context]: the instructions, the day, the plan, the counts and the limits shared (core/Coach.kt). Cloud only:
+     * Firebase AI Logic holds a conversation only in the cloud. It counts against this phone's daily share like any
+     * other cloud call, and an answer that has not come in 40 seconds is given up on.
+     */
+    suspend fun askCoach(turns: List<site.hammerlimbo.unhinged.core.CoachTurn>, context: String): CoachAnswer {
+        val now = AppSettings.current
+        if (budget.callsLeft(perDay = now.cloudCallsPerDay) == 0) {
+            val e = site.hammerlimbo.unhinged.core.DailyShareUsed()
+            site.hammerlimbo.unhinged.ui.CloudHealth.note(site.hammerlimbo.unhinged.core.cloudProblemOf(e))
+            throw e
+        }
+        if (!available) error("Firebase is not configured in this build")
+        // Not kept with the other models: the context, given as the system instruction, changes with every question.
+        val m = Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
+            modelName = now.cloudModel,
+            generationConfig = generationConfig {
+                maxOutputTokens = 2000
+                responseMimeType = "application/json"
+                responseSchema = COACH_SCHEMA
+            },
+            systemInstruction = com.google.firebase.ai.type.content { text(context) },
+        )
+        val contents = turns.map { t ->
+            com.google.firebase.ai.type.content(role = if (t.role == site.hammerlimbo.unhinged.core.Speaker.USER) "user" else "model") { text(t.text) }
+        }
+        val t0 = SystemClock.elapsedRealtime()
+        val trace = startTrace("model_coach")
+        val r = try {
+            // A busy cloud is asked once more before the person sees anything.
+            site.hammerlimbo.unhinged.core.onceMoreIfBusy {
+                kotlinx.coroutines.withTimeoutOrNull(40_000) { m.generateContent(contents) }
+                    ?: throw java.io.IOException("network: the cloud took too long")
+            }
+        } catch (e: Exception) {
+            site.hammerlimbo.unhinged.ui.CloudHealth.note(site.hammerlimbo.unhinged.core.cloudProblemOf(e))
+            throw e
+        }
+        val ms = SystemClock.elapsedRealtime() - t0
+        stopTrace(trace, "cloud")
+        site.hammerlimbo.unhinged.ui.CloudHealth.note(null)
+        budget.spend()
+        return CoachAnswer(site.hammerlimbo.unhinged.core.parseModelText(r.text.orEmpty()), ms)
     }
 
     /**

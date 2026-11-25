@@ -890,7 +890,7 @@ private fun ServedTag(served: Served, modifier: Modifier = Modifier) {
 
 /** Fades its content in and out while something is in progress. */
 @Composable
-private fun Breathing(content: @Composable () -> Unit) {
+internal fun Breathing(content: @Composable () -> Unit) {
     val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "breathe")
     val a by t.animateFloat(1f, 0.45f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(600), androidx.compose.animation.core.RepeatMode.Reverse), label = "alpha")
     Box(Modifier.graphicsLayer { alpha = a }) { content() }

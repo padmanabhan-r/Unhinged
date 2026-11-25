@@ -353,12 +353,15 @@ fun TodayScreen(
      * one's place), or for tomorrow when none is shown.
      */
     onType: ((LocalDate) -> Unit)? = null,
+    /** Opens the coach, to talk the plan through, in place of this screen. Null when there is no cloud model. */
+    onCoach: (() -> Unit)? = null,
 ) {
     val view = remember(suggestions, sessions, today) { todayView(suggestions, sessions, today, zone) }
     val niggles = remember(notes, today) { activeNiggles(notes, now) }
     val canPlan = onPlan != null && sessions.any { !it.sample }
     val change: @Composable (Suggestion?, Modifier) -> Unit = { shown, m ->
         ChangeBlock(
+            onCoach = onCoach,
             onEdit = if (shown != null && onEdit != null) ({ onEdit(shown) }) else null,
             onType = onType?.let { type -> { type(shown?.let { LocalDate.parse(it.forDay) } ?: today.plusDays(1)) } },
             import = planBox,
@@ -501,11 +504,12 @@ fun TodayScreen(
 }
 
 /**
- * The ways to change the next session: edit the one shown, type one from nothing, import a plan from a photo or
- * a PDF, or have one written. Each is left out when it cannot be done here.
+ * The ways to change the next session: talk the plan through with the coach, edit the one shown, type one from
+ * nothing, import a plan from a photo or a PDF, or have one written. Each is left out when it cannot be done here.
  */
 @Composable
 private fun ChangeBlock(
+    onCoach: (() -> Unit)?,
     onEdit: (() -> Unit)?,
     onType: (() -> Unit)?,
     import: (@Composable (Modifier, List<PlannedLift>?) -> Unit)?,
@@ -516,10 +520,11 @@ private fun ChangeBlock(
     /** The lifts of the session shown, if one is. */
     next: List<PlannedLift>? = null,
 ) {
-    if (onEdit == null && onType == null && import == null && onPlan == null) return
+    if (onCoach == null && onEdit == null && onType == null && import == null && onPlan == null) return
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Label("Change the plan", Modifier.padding(bottom = 2.dp))
         val full = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+        onCoach?.let { Btn("Talk it through with the coach", full, filled = true, onClick = it) }
         onEdit?.let { Btn("Edit this session", full, onClick = it) }
         onType?.let { Btn("Type your own", full, onClick = it) }
         import?.invoke(Modifier, next)

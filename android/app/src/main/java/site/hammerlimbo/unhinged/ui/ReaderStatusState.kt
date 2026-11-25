@@ -68,7 +68,7 @@ fun rememberReaderState(reading: ReadingModel?): ReaderState {
     return readerState(device, online, CloudHealth.current(), configured = reading?.available == true)
 }
 
-private fun isOnline(context: Context): Boolean {
+internal fun isOnline(context: Context): Boolean {
     val cm = context.getSystemService(ConnectivityManager::class.java) ?: return true
     val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
     return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
