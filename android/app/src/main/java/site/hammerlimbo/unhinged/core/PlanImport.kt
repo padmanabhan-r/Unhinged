@@ -87,6 +87,46 @@ fun nextPlanDay(plan: Plan, lifts: List<PlannedLift>): Int {
     return best
 }
 
+/**
+ * The plan day to do next: the one after the day the last training session followed, in the plan's order and round
+ * to the first again; the first day when nothing logged follows the plan. The person's own log counts over the sample.
+ * The same as web/src/lib/planImport.ts.
+ */
+fun upNextDay(plan: Plan, sessions: List<Session>): Int {
+    val own = sessions.filter { !it.sample }
+    val log = own.ifEmpty { sessions }.filter { it.stations.isNotEmpty() }.sortedByDescending { it.at }
+    for (s in log) {
+        val day = nextPlanDay(plan, s.stations.map { PlannedLift(it.name, it.group, it.sets, it.reps, it.seconds, it.kg) })
+        if (day >= 0) return (day + 1) % plan.days.size
+    }
+    return 0
+}
+
+/**
+ * A plan day set by the person as the session for a day: the day's lifts, sets and reps exactly as the plan writes
+ * them, with weights from their own log, since a plan's weights are not kept. Plain code, no model, so it works offline.
+ */
+fun fromPlanDay(plan: Plan, index: Int, sessions: List<Session>, forDay: String, now: Instant, id: String): Suggestion {
+    val day = plan.days[index]
+    val last = lastWeightFrom(sessions)
+    return Suggestion(
+        id = id,
+        forDay = forDay,
+        at = now.toString(),
+        servedBy = ServedBy.YOU,
+        line = Line.STRENGTH,
+        lifts = day.lifts.map { it.copy(kg = last(it.name)) },
+        why = "Day ${index + 1} of your plan: ${day.name}.",
+    )
+}
+
+/** The plan day a session was set from, by the person, with the day's lifts unchanged; -1 when it was not. */
+fun setFromDay(plan: Plan, s: Suggestion): Int {
+    if (s.servedBy != ServedBy.YOU || s.activities.isNotEmpty()) return -1
+    val names = s.lifts.map { it.name }
+    return plan.days.indexOfFirst { d -> d.lifts.map { it.name } == names }
+}
+
 /** The plan in use: the newest one stored. */
 fun currentPlan(plans: List<Plan>): Plan? = plans.maxByOrNull { it.at }
 

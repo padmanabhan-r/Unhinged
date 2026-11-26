@@ -484,11 +484,11 @@ class ScreenShots {
     }
 
     /** PlanBox by itself on the ground, as it sits under "Change the plan". */
-    private fun shootPlanBox(name: String, review: site.hammerlimbo.unhinged.core.Plan? = null, plan: site.hammerlimbo.unhinged.core.Plan? = null, next: List<PlannedLift>? = null) {
+    private fun shootPlanBox(name: String, review: site.hammerlimbo.unhinged.core.Plan? = null, plan: site.hammerlimbo.unhinged.core.Plan? = null, next: List<PlannedLift>? = null, dayPick: PlanPick? = null) {
         compose.mainClock.autoAdvance = true
         compose.setContent {
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.background(Ink.ground).padding(16.dp)) {
-                PlanBox(plan, reading = null, online = true, onSave = {}, onRemove = {}, onReport = null, review = review, inline = true, next = next)
+                PlanBox(plan, reading = null, online = true, onSave = {}, onRemove = {}, onReport = null, review = review, inline = true, next = next, dayPick = dayPick)
             }
         }
         compose.mainClock.advanceTimeBy(1000)
@@ -498,6 +498,18 @@ class ScreenShots {
     /** The plan in use, a day at a time: only Thursday Pull, the day tomorrow's session follows, is open. */
     @Test
     fun planDays() = shootPlanBox("plan-days", plan = rangedPlan(), next = listOf("Face pull", "EZ-bar curl", "Hammer curl").map { PlannedLift(it, null, 3, 12) })
+
+    /** The plan in use with a day to pick: Pull is open, with "Do this tomorrow" under its lifts. */
+    @Test
+    fun planDaysPick() = shootPlanBox(
+        "plan-days-pick", plan = rangedPlan(), next = listOf("Face pull", "EZ-bar curl", "Hammer curl").map { PlannedLift(it, null, 3, 12) },
+        dayPick = PlanPick("Do this tomorrow", "Set for tomorrow", set = -1) {},
+    )
+
+    /** With nothing planned and a plan in use, Home offers the plan's next day for tomorrow. */
+    @Test
+    @Config(qualifiers = "w412dp-h1900dp-420dpi")
+    fun homePlanNext() = shoot("home-plan-next", AppState(seeded().also { it.plans.put(rangedPlan()) }, welcomed = true))
 
     /** A plan just read from a PDF: every day open, to be checked against the page. */
     @Test

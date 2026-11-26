@@ -213,6 +213,17 @@ class AppState(
         storage.plans.put(p)
     }
 
+    /**
+     * A day of the imported plan set by the person as the session for [forDay]: one session per day, so it takes the
+     * place of any other for that day, and the evening writer leaves it alone.
+     */
+    fun setPlanDay(day: Int, forDay: String) {
+        val plan = site.hammerlimbo.unhinged.core.currentPlan(storage.plans.items.value) ?: return
+        val s = site.hammerlimbo.unhinged.core.fromPlanDay(plan, day, storage.sessions.items.value, forDay, java.time.Instant.now(), java.util.UUID.randomUUID().toString())
+        storage.suggestions.items.value.filter { it.forDay == forDay }.forEach { storage.suggestions.remove(it.id) }
+        storage.suggestions.put(s)
+    }
+
     /** The conversation with the coach, kept on this phone. */
     val coach = CoachState(notes)
 
@@ -584,6 +595,8 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
                                         onLog = { state.go(Tab.LOG) }, onPlan = { state.go(Tab.PLAN) }, modifier = Modifier.fillMaxSize(),
                                         onLogNow = state::logNow, onTry = state::tryWords, onSample = { state.enter(true, today, zone) },
                                         onLine = state::openLine, onDay = state::openDay, count = count,
+                                        plan = site.hammerlimbo.unhinged.core.currentPlan(plans),
+                                        onPlanDay = { day -> state.setPlanDay(day, today.plusDays(1).toString()) },
                                     )
                                 }
                                 is Detail.OfLine -> LinePage(d.line, sessions, today, zone, onBack = state::detailBack, onLift = state::openLift, modifier = Modifier.fillMaxSize())
@@ -611,12 +624,19 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
                         onPlan = if (state.reading?.available == true) ({ scope.launch { state.writeTomorrow(today, zone, auto = false) } }) else null,
                         planning = state.planning, planError = state.planError, onReport = state::report,
                         notes = bodyNotes, onAdjust = state.storage.suggestions::put, onEased = state::eased,
-                        planBox = if (state.reading?.available == true || state.showPlanImport) ({ m, next ->
+                        planBox = if (state.reading?.available == true || state.showPlanImport) ({ m, shown ->
+                            val plan = site.hammerlimbo.unhinged.core.currentPlan(plans)
+                            // A plan day picked here is for the day of the session shown, else for tomorrow.
+                            val forDay = shown?.forDay ?: today.plusDays(1).toString()
+                            val whenSaid = if (forDay == today.toString()) "today" else "tomorrow"
                             PlanBox(
-                                site.hammerlimbo.unhinged.core.currentPlan(plans), state.reading, online = true,
+                                plan, state.reading, online = true,
                                 onSave = state::usePlan,
                                 onRemove = { state.storage.plans.remove(it.id) },
-                                onReport = state::report, modifier = m, inline = true, next = next,
+                                onReport = state::report, modifier = m, inline = true, next = shown?.lifts,
+                                dayPick = plan?.let { p ->
+                                    PlanPick("Do this $whenSaid", "Set for $whenSaid", shown?.let { site.hammerlimbo.unhinged.core.setFromDay(p, it) } ?: -1) { day -> state.setPlanDay(day, forDay) }
+                                },
                             )
                         }) else null,
                         onEdit = { s -> state.draft(s, LocalDate.parse(s.forDay)) },

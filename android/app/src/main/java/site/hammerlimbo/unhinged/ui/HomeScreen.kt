@@ -41,7 +41,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import site.hammerlimbo.unhinged.core.KeptSummary
+import site.hammerlimbo.unhinged.core.Plan
 import site.hammerlimbo.unhinged.core.Progress
+import site.hammerlimbo.unhinged.core.upNextDay
 import site.hammerlimbo.unhinged.core.Session
 import site.hammerlimbo.unhinged.core.Suggestion
 import site.hammerlimbo.unhinged.core.TodayView
@@ -81,6 +83,10 @@ fun HomeScreen(
     onDay: ((LocalDate) -> Unit)? = null,
     /** Count the dials up and draw the week's stations in: the first time Home is shown each day. */
     count: Boolean = false,
+    /** The imported plan in use: with nothing planned, its next day is offered for tomorrow. */
+    plan: Plan? = null,
+    /** Sets that day of the plan as tomorrow's session. */
+    onPlanDay: ((Int) -> Unit)? = null,
 ) {
     val view = remember(suggestions, sessions, today) { todayView(suggestions, sessions, today, zone) }
     Column(modifier) {
@@ -126,7 +132,9 @@ fun HomeScreen(
                     }
                 }
 
-                NextSession(view, onPlan, Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp))
+                // With nothing planned and a plan in use, the day after the one last done is offered.
+                val upNext = remember(plan, sessions, view) { if (view !is TodayView.Plan && plan != null && plan.days.isNotEmpty() && onPlanDay != null) upNextDay(plan, sessions) else -1 }
+                NextSession(view, onPlan, Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp), plan = plan, upNext = upNext, onPlanDay = onPlanDay)
                 Box(Modifier.padding(top = 26.dp, bottom = 28.dp)) { InsightsBody(sessions, today, zone, thisWeeksDials = false) }
             }
         }
@@ -257,7 +265,7 @@ private fun Coming(modifier: Modifier) {
 
 /** The next session in brief, with the way to the Plan tab. */
 @Composable
-private fun NextSession(view: TodayView, onPlan: () -> Unit, modifier: Modifier = Modifier) {
+private fun NextSession(view: TodayView, onPlan: () -> Unit, modifier: Modifier = Modifier, plan: Plan? = null, upNext: Int = -1, onPlanDay: ((Int) -> Unit)? = null) {
     Column(modifier) {
         Label("Next session")
         Column(Modifier.padding(top = 8.dp).fillMaxWidth().card().padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 6.dp)) {
@@ -278,6 +286,21 @@ private fun NextSession(view: TodayView, onPlan: () -> Unit, modifier: Modifier 
                     if (rows.size > NEXT_SHOWN) Label("+ ${rows.size - NEXT_SHOWN} more")
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { TextAction("Open plan", bright = true, onClick = onPlan) }
+            } else if (plan != null && upNext >= 0 && onPlanDay != null) {
+                val d = plan.days[upNext]
+                Label("Next in your plan", bright = true)
+                BasicText("${d.name}, day ${upNext + 1} of ${plan.days.size}", Modifier.padding(top = 4.dp, end = 8.dp), style = Type.bodyBright, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Column(Modifier.padding(top = 8.dp, end = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    for (l in d.lifts.take(NEXT_SHOWN)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            BasicText(l.name, Modifier.weight(1f), style = Type.row, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            HSpace(10.dp)
+                            BasicText(fmtWork(l.sets, l.reps, l.seconds), style = Type.body)
+                        }
+                    }
+                    if (d.lifts.size > NEXT_SHOWN) Label("+ ${d.lifts.size - NEXT_SHOWN} more")
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { TextAction("Use it for tomorrow", bright = true) { onPlanDay(upNext) } }
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BasicText("Nothing planned yet", Modifier.weight(1f), style = Type.bodyBright)

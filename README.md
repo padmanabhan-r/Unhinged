@@ -177,7 +177,9 @@ it is counted in code; nothing here is asked of a model.
     what you noted and when. It does not diagnose and does not advise, and "Gone now" stops it.
 12. **Bring your own plan, and talk it through.** Import a training plan from a photo or a PDF. It is read in the
     cloud, shown a day at a time for you to check, and saved only when you say so; each evening's session then picks
-    the day of it that suits, and that day opens first. "Talk it through with the coach" opens a conversation about
+    the day of it that suits, and that day opens first. Or pick a day yourself: "Do this tomorrow" on any day of the
+    plan sets it as the next session as written, with your own last weights and no model, so it works offline; with
+    nothing planned, Home offers the day after the one you last did. "Talk it through with the coach" opens a conversation about
     it: ask why an exercise is there, ask for a harder legs day or what to do today, and when you ask for a change, a
     card shows exactly what changes; nothing changes until you tap Apply. The coach sees your plan and four weeks of
     counts, and only the limits you choose to share: a part of the body and a side ("Lower back: go easy"), made on
@@ -270,7 +272,7 @@ rules could not read. Today's reader sends the whole line; the reader check row 
 | A setting changed in the Firebase console | Reached the open app in about **4 s** and changed the planner's answer, with no build and no reload | A prompt published with `firebase deploy --only remoteconfig` while the app was open |
 | A session saved with the cloud copy cut off | Waited in the queue on the device and reached Firestore **0.4 s** after reconnecting | Firestore's network switched off, a session saved, switched back on |
 | Accessibility of the web app | **0 failures** from axe-core 4.10 (WCAG 2.2 AA and best practice) on eight screens at desktop and phone width; no touch target under 24 px; text follows the browser's font size; nothing moves with reduced motion on | The front page, tour, Home, Log, Plan, History and Settings, at 1280 and 390 px in Chrome |
-| Tests | 310 pass on the web, 421 on Android (plus 22 screen renders run on request), 11 on the Firestore rules in the emulator | `npm test`; `./gradlew :app:testDebugUnitTest`; `npm run test:rules` |
+| Tests | 316 pass on the web, 429 on Android (plus 22 screen renders run on request), 11 on the Firestore rules in the emulator | `npm test`; `./gradlew :app:testDebugUnitTest`; `npm run test:rules` |
 | Cold start on a phone | 499 ms | OnePlus 11R, Android 16, release-speed build, `adb shell am start -W` |
 | Frame time on a phone at 120 Hz | 50th percentile 8 ms, 90th 16 ms, 99th 26 ms; 3.1% of 581 frames slow | Same phone and build, every screen with scrolling and typing, `adb shell dumpsys gfxinfo` |
 | One prompt through Firebase AI Logic | Chrome on a Mac, on the device: **587 ms**. Same prompt in the cloud (`gemini-3.5-flash-lite`): 2,285 ms on the Mac, 3,395 ms on a phone with no on-device model | The app's one-tap check (Settings, Developer details), on unhinged-log.web.app and the Android debug build |

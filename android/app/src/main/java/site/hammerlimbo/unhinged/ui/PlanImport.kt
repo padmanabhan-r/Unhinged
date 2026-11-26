@@ -29,6 +29,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -153,6 +154,8 @@ fun PlanBox(
     inline: Boolean = false,
     /** The lifts of the session coming up, so the plan in use opens on the day it follows. */
     next: List<PlannedLift>? = null,
+    /** Setting a day of the plan in use as the next session; null leaves the days without the button. */
+    dayPick: PlanPick? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -229,8 +232,8 @@ fun PlanBox(
             Column(if (inline) Modifier.fillMaxWidth().card().padding(14.dp) else Modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 BasicText("Your plan: ${plan.title}", Modifier.semantics { heading() }, style = Type.heading)
                 val open = remember(plan, next) { next?.let { nextPlanDay(plan, it) } ?: -1 }
-                Days(plan, open = open)
-                BasicText("Each evening’s session follows it.", style = Type.small.copy(color = Ink.porcelain2))
+                Days(plan, open = open, pick = dayPick)
+                BasicText(if (dayPick != null) "Each evening’s session follows it, or pick a day yourself." else "Each evening’s session follows it.", style = Type.small.copy(color = Ink.porcelain2))
             }
         } else if (!inline) {
             BasicText("Have a plan on paper or as a PDF? Import it, and each evening’s session follows it.", style = Type.body)
@@ -343,8 +346,11 @@ private val LiftWork = Type.work.copy(fontSize = 16.sp, lineHeight = 22.sp, font
  * [all] (a plan just read, to be checked against the page); otherwise only day [open], the one the coming session
  * follows, or the only day there is. Each can be opened and closed by tapping its name.
  */
+/** Setting a plan day as the next session: what the button says, what it says on the day already set, and that day. */
+class PlanPick(val label: String, val setLabel: String, val set: Int, val onPick: (Int) -> Unit)
+
 @Composable
-private fun Days(plan: Plan, all: Boolean = false, open: Int = -1) {
+private fun Days(plan: Plan, all: Boolean = false, open: Int = -1, pick: PlanPick? = null) {
     // With animations off on the phone, a day opens and its chevron turns at once.
     val reduced = remember { !ValueAnimator.areAnimatorsEnabled() }
     Column(Modifier.fillMaxWidth()) {
@@ -393,6 +399,10 @@ private fun Days(plan: Plan, all: Boolean = false, open: Int = -1) {
                                 BasicText(l.name, Modifier.weight(1f).alignByBaseline(), style = LiftName)
                                 BasicText(fmtWork(l.sets, l.reps, l.seconds), Modifier.alignByBaseline(), style = LiftWork, softWrap = false)
                             }
+                        }
+                        if (pick != null) Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
+                            if (pick.set == i) Box(Modifier.height(44.dp).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) { Label(pick.setLabel, color = Ink.strength) }
+                            else TextAction(pick.label, bright = true) { pick.onPick(i) }
                         }
                     }
                 }
