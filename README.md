@@ -253,14 +253,15 @@ written by code.
 
 ## Real runs
 
-Measured between 20 and 24 November 2026. The line-reading scores use 53 test lines we wrote
-(`shared/shorthand-cases.json`), measured with the earlier reader, which sent the model only the parts the rules
-could not read; today's reader sends the whole line.
+Measured between 20 and 25 November 2026. The first two line-reading rows use the 53 test lines we had then
+(`shared/shorthand-cases.json`, now 54), measured with the earlier reader, which sent the model only the parts the
+rules could not read. Today's reader sends the whole line; the reader check row measures it.
 
 | What | Result | How it was measured |
 |---|---|---|
 | Lines read correctly, rules then the model | **52 of 53** with the model on the device (Chrome), **51 of 53** with the model in the cloud; the rules alone read **39** | `shared/shorthand-cases.json`; device path in Chrome, cloud path with `npm run eval:cloud` |
 | Time for the model to read a line the rules could not | Median **about 2.4 s** on both paths (14 of the 53 lines need it) | Same runs |
+| Today's reader, whole line to the model in the cloud | **49 of 54** read exactly as expected; 3 read differently, 2 not answered (network errors); median **2.9 s** | The reader check in Settings, Developer details, on unhinged-log.web.app with the 54 shared lines, cloud only, 25 November |
 | Same reading on both platforms | Web and Android rules read exactly the same 39 lines | `shared/rules-passing.json`, checked by both test suites |
 | A note about the body never leaves the device | With every request body recorded, **none** carried a word of the note, on the device path or the cloud path; the cloud prompt ended at the workout | Chrome on a Mac, `fetch`, XHR and beacon bodies recorded while a line with a note was read and saved |
 | A spoken line | Written down in the cloud in **3.2 s**, then read on the device as Bench press 4 × 8 at 60 and Squat 5 × 5 at 80 | A 5.3 s clip played into the recorder in place of the microphone |
