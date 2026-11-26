@@ -1,5 +1,6 @@
 import { findLift } from './lifts'
-import type { Plan, PlannedLift } from './model'
+import type { Plan, PlannedLift, Session, Suggestion } from './model'
+import { lastWeightFrom } from './week'
 
 // Plan import: a photo or a PDF of a training plan, read by the cloud model through Firebase AI Logic (the
 // on-device models cannot take a PDF through it, and a page of small type needs the larger model). What it
@@ -109,6 +110,47 @@ export function nextPlanDay(plan: Plan, lifts: PlannedLift[]): number {
     }
   })
   return best
+}
+
+/**
+ * The plan day to do next: the one after the day the last training session followed, in the plan's order and round
+ * to the first again; the first day when nothing logged follows the plan. The person's own log counts over the sample.
+ */
+export function upNextDay(plan: Plan, sessions: Session[]): number {
+  const own = sessions.filter((s) => !s.sample)
+  const log = (own.length ? own : sessions).filter((s) => s.stations.length).sort((a, b) => b.at.localeCompare(a.at))
+  for (const s of log) {
+    const day = nextPlanDay(plan, s.stations.map((st) => ({ name: st.name, group: st.group, sets: st.sets, reps: st.reps, seconds: st.seconds, kg: st.kg })))
+    if (day >= 0) return (day + 1) % plan.days.length
+  }
+  return 0
+}
+
+/**
+ * A plan day set by the person as the session for a day: the day's lifts, sets and reps exactly as the plan writes
+ * them, with weights from their own log, since a plan's weights are not kept. Plain code, no model, so it works offline.
+ */
+export function fromPlanDay(plan: Plan, index: number, sessions: Session[], forDay: string, now: Date, id: string): Suggestion {
+  const day = plan.days[index]
+  const last = lastWeightFrom(sessions)
+  return {
+    id,
+    forDay,
+    at: now.toISOString(),
+    servedBy: 'you',
+    line: 'strength',
+    lifts: day.lifts.map((l) => ({ ...l, kg: last(l.name) })),
+    activities: [],
+    why: `Day ${index + 1} of your plan: ${day.name}.`,
+    adjusted: [],
+  }
+}
+
+/** The plan day a session was set from, by the person, with the day's lifts unchanged; -1 when it was not. */
+export function setFromDay(plan: Plan, s: Suggestion): number {
+  if (s.servedBy !== 'you') return -1
+  const names = s.lifts.map((l) => l.name).join('|')
+  return plan.days.findIndex((d) => d.lifts.map((l) => l.name).join('|') === names && !(s.activities ?? []).length)
 }
 
 /** The plan in use: the newest one stored. */

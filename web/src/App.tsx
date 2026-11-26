@@ -4,7 +4,7 @@ import { fmtDate } from './lib/format'
 import { learn, loadLearned } from './lib/learned'
 import { planTomorrow, readNoteOnDevice, warmReader } from './lib/ai'
 import { noteFromRules, withModelReading } from './lib/bodyNotes'
-import { currentPlan } from './lib/planImport'
+import { currentPlan, fromPlanDay } from './lib/planImport'
 import { lateQuip } from './lib/quip'
 import { foldDays } from './lib/joinDay'
 import { firebaseConfigured } from './lib/firebase'
@@ -16,7 +16,7 @@ import { localStorageFor, privateStorageFor } from './lib/storage'
 import { accountNow, deleteAccountNow, sendReport, signIn, signOutNow, startCloud, turnBackupOffAndErase, useAccount } from './lib/sync'
 import { useCollection } from './lib/useCollection'
 import { useMedia } from './lib/useMedia'
-import type { Draft } from './lib/today'
+import { draftDay, type Draft } from './lib/today'
 import { History } from './screens/History'
 import { Home } from './screens/Home'
 import { Insights } from './screens/Insights'
@@ -81,6 +81,14 @@ export default function App() {
   // The training plan the person imported, if any. (`plan` below is a suggested session being started.)
   const ownPlan = currentPlan(useCollection(storage.plans))
   const wide = useMedia(WIDE)
+  // A day of the imported plan set by the person as the session for a day: one session per day, so it takes the
+  // place of any other for that day, and the evening writer leaves it alone.
+  const setPlanDay = (day: number, forDay: string) => {
+    if (!ownPlan) return
+    const s = fromPlanDay(ownPlan, day, storage.sessions.current(), forDay, new Date(), crypto.randomUUID())
+    for (const old of storage.suggestions.current().filter((x) => x.forDay === forDay)) void storage.suggestions.remove(old.id)
+    void storage.suggestions.put(s)
+  }
 
   // What was said about the body is saved at once as typed, read by plain code. When this device has the
   // on-device model it reads the note too and adds what it finds; with no such model nothing is asked.
@@ -303,6 +311,8 @@ export default function App() {
               setStartWords(line)
             }}
             onSample={() => enter(true)}
+            plan={ownPlan}
+            onPlanDay={(day) => setPlanDay(day, draftDay(new Date()))}
           />
         )}
         {!aiOpen && tab === 'log' && (
@@ -401,6 +411,7 @@ export default function App() {
                 : undefined
             }
             onPlanRemove={(p) => void storage.plans.remove(p.id)}
+            onPlanDay={setPlanDay}
             onAdjust={(s) => void storage.suggestions.put(s)}
             onEased={(id) => {
               const n = privateStore.bodyNotes.current().find((x) => x.id === id)

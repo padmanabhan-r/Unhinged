@@ -7,6 +7,14 @@ import { toBase64 } from '../lib/voice'
 import { ReportButton } from './ReportButton'
 import { useShowWhere } from '../lib/showWhere'
 
+/** Setting a plan day as the next session: what the button says, what it says on the day already set, and that day. */
+export interface Pick {
+  label: string
+  setLabel: string
+  set: number
+  onPick: (day: number) => void
+}
+
 type State = { kind: 'idle' } | { kind: 'reading'; from: 'pdf' | 'photo'; name: string } | { kind: 'review'; plan: Plan } | { kind: 'error'; text: string }
 
 /**
@@ -20,6 +28,7 @@ export function PlanImport({
   onRemove,
   onReport,
   next,
+  pick,
 }: {
   /** The plan in use, if there is one. */
   plan: Plan | null
@@ -28,6 +37,8 @@ export function PlanImport({
   onSave: (p: Plan) => void
   onRemove: (p: Plan) => void
   onReport?: (r: Omit<Report, 'id' | 'at'>) => void
+  /** Sets a day of the plan as the next session, and what the button says ("Do this tomorrow"). */
+  pick?: Pick
 }) {
   const [state, setState] = useState<State>({ kind: 'idle' })
   const showWhere = useShowWhere()
@@ -108,8 +119,8 @@ export function PlanImport({
       {plan && (
         <>
           <h3>Your plan: {plan.title}</h3>
-          <Days plan={plan} open={next ? nextPlanDay(plan, next) : -1} />
-          <p className="plansmall">Each evening&rsquo;s session follows it.</p>
+          <Days plan={plan} open={next ? nextPlanDay(plan, next) : -1} pick={pick} />
+          <p className="plansmall">Each evening&rsquo;s session follows it, or pick a day yourself.</p>
         </>
       )}
       {state.kind === 'reading' ? (
@@ -137,7 +148,7 @@ export function PlanImport({
 }
 
 /** A plan a day at a time: each day opens to its lifts, one to a row. */
-function Days({ plan, open }: { plan: Plan; open: number | 'all' }) {
+function Days({ plan, open, pick }: { plan: Plan; open: number | 'all'; pick?: Pick }) {
   return (
     <div className="plandays">
       {plan.days.map((d, i) => (
@@ -156,6 +167,14 @@ function Days({ plan, open }: { plan: Plan; open: number | 'all' }) {
               </li>
             ))}
           </ol>
+          {pick &&
+            (pick.set === i ? (
+              <p className="pdset">{pick.setLabel}</p>
+            ) : (
+              <button className="change pdpick" onClick={() => pick.onPick(i)}>
+                {pick.label}
+              </button>
+            ))}
         </details>
       ))}
     </div>

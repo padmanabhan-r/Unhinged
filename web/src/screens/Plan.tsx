@@ -3,10 +3,11 @@ import { activeNiggles, adjust, marksFor, niggleName, niggleTitle, swapFor, type
 import { isBodyweight } from '../lib/lifts'
 import type { BodyNote, Plan, Report, Session, Suggestion } from '../lib/model'
 import { PlanImport } from './PlanImport'
+import { setFromDay } from '../lib/planImport'
 import { ReportButton } from './ReportButton'
 import { linesOf } from '../lib/parse'
 import { draftDay, todayView, toStation } from '../lib/today'
-import { dayLabel } from '../lib/week'
+import { dayKey, dayLabel } from '../lib/week'
 import { Dials } from './Dials'
 import { ArrowIcon, LockIcon, Rail } from './Log'
 import { useShowWhere } from '../lib/showWhere'
@@ -43,6 +44,7 @@ export function PlanScreen({
   onPlanSave,
   onPlanRemove,
   onCoach,
+  onPlanDay,
 }: {
   suggestions: Suggestion[]
   sessions: Session[]
@@ -70,12 +72,24 @@ export function PlanScreen({
   onPlanRemove?: (p: Plan) => void
   /** Opens the coach, to talk the plan through. Missing when there is no cloud model. */
   onCoach?: () => void
+  /** Sets a day of the imported plan as the session for a day, as the plan writes it. */
+  onPlanDay?: (day: number, forDay: string) => void
 }) {
   const now = new Date()
   const showWhere = useShowWhere()
   const view = todayView(suggestions, sessions, now)
   const niggles = activeNiggles(notes, now)
-  const importer = onPlanSave && onPlanRemove ? <PlanImport plan={plan} onSave={onPlanSave} onRemove={onPlanRemove} onReport={onReport} next={view.kind === 'plan' ? view.suggestion.lifts : undefined} /> : null
+  // A plan day picked here is for the day of the session shown, else for tomorrow.
+  const pickDay = view.kind === 'plan' ? view.suggestion.forDay : draftDay(now)
+  const when = pickDay === dayKey(now) ? 'today' : 'tomorrow'
+  const pick =
+    onPlanDay && plan
+      ? { label: `Do this ${when}`, setLabel: `Set for ${when}`, set: view.kind === 'plan' ? setFromDay(plan, view.suggestion) : -1, onPick: (day: number) => onPlanDay(day, pickDay) }
+      : undefined
+  const importer =
+    onPlanSave && onPlanRemove ? (
+      <PlanImport plan={plan} onSave={onPlanSave} onRemove={onPlanRemove} onReport={onReport} next={view.kind === 'plan' ? view.suggestion.lifts : undefined} pick={pick} />
+    ) : null
   const change = (s?: Suggestion) => (
     <ChangePlan
       onCoach={onCoach}

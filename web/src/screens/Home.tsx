@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { writeSummary, type Served } from '../lib/ai'
 import { firebaseConfigured } from '../lib/firebase'
 import { fmtKg, fmtWork } from '../lib/format'
-import type { Session, Suggestion } from '../lib/model'
+import type { Plan, Session, Suggestion } from '../lib/model'
+import { upNextDay } from '../lib/planImport'
 import { factsKey, progress, progressFacts, progressLine } from '../lib/progress'
 import { todayView } from '../lib/today'
 import { usual } from '../lib/depth'
@@ -70,9 +71,15 @@ export function Home({
   onSample,
   onLine,
   onDay,
+  plan = null,
+  onPlanDay,
 }: {
   sessions: Session[]
   suggestions: Suggestion[]
+  /** The imported plan in use: with nothing planned, its next day is offered for tomorrow. */
+  plan?: Plan | null
+  /** Sets that day of the plan as tomorrow's session. */
+  onPlanDay?: (day: number) => void
   onLog: () => void
   onPlan: () => void
   /** Opens Log with this line already typed and read. */
@@ -128,6 +135,9 @@ export function Home({
   const view = todayView(suggestions, sessions, new Date())
   const next = view.kind === 'plan' ? view : null
   const shown = next ? items(next.suggestion) : []
+  // With nothing planned and a plan in use, the day after the one last done is offered.
+  const upNext = !next && plan && plan.days.length && onPlanDay ? upNextDay(plan, sessions) : -1
+  const planDay = upNext >= 0 && plan ? plan.days[upNext] : null
 
   return (
     <>
@@ -232,6 +242,25 @@ export function Home({
                 {shown.length > 3 && <p className="more">+ {shown.length - 3} more</p>}
                 <span className="open">Open plan</span>
               </button>
+            ) : planDay ? (
+              <div className="card quietcard upnext">
+                <b>Next in your plan</b>
+                <p className="why">
+                  {planDay.name}, day {upNext + 1} of {plan!.days.length}
+                </p>
+                <ul>
+                  {planDay.lifts.slice(0, 3).map((l, i) => (
+                    <li key={i}>
+                      <span>{l.name}</span>
+                      <span>{fmtWork(l)}</span>
+                    </li>
+                  ))}
+                </ul>
+                {planDay.lifts.length > 3 && <p className="more">+ {planDay.lifts.length - 3} more</p>}
+                <button className="change" onClick={() => onPlanDay!(upNext)}>
+                  Use it for tomorrow
+                </button>
+              </div>
             ) : (
               <div className="card quietcard">
                 <p>Nothing planned yet</p>

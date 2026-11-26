@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Plan, Session } from './model'
-import { currentPlan, IMPORT_SCHEMA, kindOf, nextPlanDay, planLines, readingNote, toPlan } from './planImport'
+import { currentPlan, fromPlanDay, IMPORT_SCHEMA, kindOf, nextPlanDay, planLines, readingNote, setFromDay, toPlan, upNextDay } from './planImport'
 import { digest, planPrompt } from './tomorrow'
 import ranges from '../../../shared/plan-import-ranges.json'
 
@@ -142,5 +142,68 @@ describe('the shape a plan is read into', () => {
   it('reads a range written as text as its top number', () => {
     const plan = toPlan({ title: 'PPL', days: [{ name: 'Push', lifts: [{ name: 'Bench press', sets: 3, reps: '8-10', seconds: null }] }] }, 'pdf', new Date(), 'p')
     expect(plan?.days[0].lifts[0]).toMatchObject({ sets: 3, reps: 10 })
+  })
+})
+
+// A plan day picked by the person becomes the session for a day, exactly as the plan writes it, with no model.
+describe('a plan day set as the next session', () => {
+  const plan: Plan = {
+    id: 'p',
+    at: now.toISOString(),
+    title: 'PPL',
+    from: 'pdf',
+    days: [
+      { name: 'Push', lifts: [{ name: 'Bench press', group: 'push', sets: 4, reps: 8, seconds: null, kg: null }] },
+      { name: 'Pull', lifts: [{ name: 'Pull-up', group: 'pull', sets: 4, reps: 8, seconds: null, kg: null }, { name: 'Plank', group: 'core', sets: 3, reps: null, seconds: 60, kg: null }] },
+      { name: 'Legs', lifts: [{ name: 'Back squat', group: 'legs', sets: 5, reps: 5, seconds: null, kg: null }] },
+    ],
+  }
+  const did = (day: number, names: string[], kg: number | null = 60, sample = false): Session => ({
+    id: `s${day}`,
+    at: new Date(2026, 10, day, 18).toISOString(),
+    words: names.join(', '),
+    line: 'strength',
+    stations: names.map((name) => ({ source: name, name, group: null, sets: 4, reps: 8, seconds: null, kg, guess: [] })),
+    classes: [],
+    readBy: 'rules',
+    ...(sample ? { sample: true } : {}),
+  })
+
+  it('keeps the day’s lifts, sets and reps, takes weights from the person’s own log, and says which day it is', () => {
+    const s = fromPlanDay(plan, 0, [did(20, ['Bench press'], 62.5)], '2026-11-23', now, 'x')
+    expect(s).toMatchObject({ id: 'x', forDay: '2026-11-23', servedBy: 'you', line: 'strength', activities: [], adjusted: [] })
+    expect(s.lifts).toEqual([{ name: 'Bench press', group: 'push', sets: 4, reps: 8, seconds: null, kg: 62.5 }])
+    expect(s.why).toBe('Day 1 of your plan: Push.')
+  })
+
+  it('leaves a weight empty when it has never been logged', () => {
+    const s = fromPlanDay(plan, 1, [], '2026-11-23', now, 'x')
+    expect(s.lifts.map((l) => l.kg)).toEqual([null, null])
+    expect(s.lifts[1]).toMatchObject({ seconds: 60, reps: null })
+    expect(s.why).toBe('Day 2 of your plan: Pull.')
+  })
+
+  it('is the day after the one last done, in the plan’s order, round to the first', () => {
+    expect(upNextDay(plan, [did(20, ['Bench press'])])).toBe(1)
+    expect(upNextDay(plan, [did(20, ['Bench press']), did(21, ['Pull-up'])])).toBe(2)
+    expect(upNextDay(plan, [did(21, ['Back squat'])])).toBe(0)
+  })
+
+  it('is the first day with nothing logged that follows the plan, and counts the person’s own log over the sample', () => {
+    expect(upNextDay(plan, [])).toBe(0)
+    expect(upNextDay(plan, [did(20, ['Run'])])).toBe(0)
+    expect(upNextDay(plan, [did(20, ['Bench press']), did(22, ['Back squat'], 60, true)])).toBe(1)
+  })
+
+  it('knows the day a session was set from, until the person changes its lifts', () => {
+    const s = fromPlanDay(plan, 1, [], '2026-11-23', now, 'x')
+    expect(setFromDay(plan, s)).toBe(1)
+    expect(setFromDay(plan, { ...s, lifts: s.lifts.slice(0, 1) })).toBe(-1)
+    expect(setFromDay(plan, { ...s, servedBy: 'cloud' })).toBe(-1)
+  })
+
+  it('looks past a day with no lifts, like a rest day or a run', () => {
+    const run: Session = { ...did(22, []), classes: [{ source: 'run', name: 'Run', minutes: 30, line: 'cardio' }], line: 'cardio' }
+    expect(upNextDay(plan, [did(21, ['Pull-up']), run])).toBe(2)
   })
 })

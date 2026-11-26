@@ -3751,6 +3751,52 @@ button {
   color: var(--porcelain-2);
 }
 
+/* A plan day set as the next session, from the plan itself. */
+.pdpick {
+  display: block;
+  margin: 0 -8px 10px auto;
+  color: var(--porcelain);
+}
+
+/* The plan day already set as the next session. */
+.pdset {
+  margin: 0 0 10px;
+  padding: 12px 0;
+  text-align: right;
+  font-family: var(--cond);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--strength);
+}
+
+/* With nothing planned, the next day of the plan, offered for tomorrow. */
+.nextcard .quietcard.upnext {
+  display: grid;
+  align-items: start;
+  justify-content: normal;
+  gap: 4px;
+}
+
+.nextcard .quietcard.upnext b {
+  font-family: var(--cond);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.nextcard .quietcard.upnext .why {
+  color: var(--porcelain);
+}
+
+.nextcard .quietcard.upnext .change {
+  justify-self: end;
+  margin: 2px -8px -9px 0;
+  color: var(--porcelain);
+}
+
 .insights.embedded {
   margin-top: 26px;
   padding: 18px 0 0;
