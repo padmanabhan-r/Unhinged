@@ -466,4 +466,4 @@ cd android && ./gradlew :app:testDebugUnitTest :app:assembleDebug
 
 Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
-Copyright 2026 HammerLimbo Tech. Built by Padmanabhan (lead developer) and Sharmila.
+Copyright 2026 Padmanabhan and Sharmila, who ship apps as HammerLimbo Tech. Built by Padmanabhan (lead developer) and Sharmila.
