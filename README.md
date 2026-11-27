@@ -101,6 +101,9 @@ entry among the reasons ([Kidman and colleagues, JMIR 2024](https://www.jmir.org
    the device where it can run, in the cloud where it cannot) and comes back in one fixed schema: what the line is for
    (logging, a note, a question) and each lift or activity with its sets, reps, weight or minutes. With "Show where
    each answer was made" on, each station says where it was read. The rules show clean shorthand instantly meanwhile, and a line with nothing to log says why.
+   The model's answer is then checked against what the rules read in the same words: where the line states a number
+   the rules are sure of ("1 hr", "3x10 @30", "5 by 5"), theirs is used, and anything a small model made up from a line
+   with no workout in it is dropped.
    Anything that is not training goes in the same line. "I drank a beer, then another, then another, then 10
    push-ups" logs the push-ups and puts Beer × 3 on a grey line of its own, "Off the rails", never counted as training.
    After saving, the app answers in its own voice ("3 beers against 10 reps. Bold strategy."): a line written in code
@@ -112,7 +115,10 @@ entry among the reasons ([Kidman and colleagues, JMIR 2024](https://www.jmir.org
 6. **Guesses are shown, never hidden.** A weight you did not type is filled from last time and drawn dashed until
    you confirm it. Something named with no numbers ("glute bridges, bird dog", "a 5k run") is still logged, as "Amount not
    known" or "Time not known": it counts as training and adds nothing to the totals until you add the numbers. An activity the app has not seen asks once which line it is on, then remembers.
-7. **Fix anything with a tap.** Tap a name, a weight or the sets and the station opens into an editor in place.
+7. **Kilograms or pounds.** Settings > Units: weights in kilograms or pounds, starting in pounds in the United States
+   and Canada. A number typed with no unit is read in that unit, "kg" or "lb" typed with it always wins, and every
+   weight on every screen is shown in it. Weights are stored in kilograms to the gram, so 135 lb is still 135 lb.
+8. **Fix anything with a tap.** Tap a name, a weight or the sets and the station opens into an editor in place.
    You can add or remove a lift or an activity by hand, so nothing depends on the reader getting it right. One day is one
    log: anything saved later the same day joins that day's session, and a day saved twice before that rule is folded into one when the app opens.
 
@@ -132,12 +138,12 @@ entry among the reasons ([Kidman and colleagues, JMIR 2024](https://www.jmir.org
 |---|
 | <img width="50%" src="assets/screens/web-days.jpg" alt="The Log screen for rested Monday and Tuesday, Saturday bench 4x8 @60, Sunday 5k run in 28 min: Bench press 4 x 8 at 60 kg for Saturday, with the day line Saturday 21 Nov, then Sun 22, Rest: Mon 23, Tue 24, and the button Save Saturday" /> |
 
-8. **The dials are the week.** One ring per line. The number is what you did on that line; the ring fills by how
+9. **The dials are the week.** One ring per line. The number is what you did on that line; the ring fills by how
    many of the seven days it was active. It is a fraction of the week, not progress toward a target someone else
    set. Under each dial is your usual: the average of the four complete weeks before this one, with an arrow when
    this week is well above or below it. Under the dials, the week is drawn as seven stations, each filled in the
    colours of the lines trained that day, with rest drawn as a station too.
-9. **Home opens on how you are doing.** A sentence on the week so far: the facts are counted in code (active days
+10. **Home opens on how you are doing.** A sentence on the week so far: the facts are counted in code (active days
    against last week, sets and minutes against a usual week), and a model phrases them, on the device where it can
    and in the cloud where it cannot (labelled as such when the switch is on). With no model to ask, a sentence written by code
    stands. Under it, the dials, then **Needs attention**: a part of the body left more than a week, push far ahead
@@ -165,17 +171,17 @@ it is counted in code; nothing here is asked of a model.
 |---|---|
 | <img src="assets/screens/web-bench.jpg" alt="The Bench press page: best 62.5 kg x 5 and an estimated one-rep max of 76 kg; every time, the top set as a red line of stations rising to 62.5 with the estimated one-rep max dashed above it at 73, and a tick per set under each session; then best sets, 62.5 kg x 5, 60 kg x 8 and 57.5 kg x 8 with their dates." /> | <img src="assets/screens/web-log.jpg" alt="The Log screen: bench 5x5 at 65 kg read as Bench press with a New best plate on the red Strength line, then Lateral raise with a guessed 8 kg waiting to be confirmed, under the four dials, with the line as typed in the box and the mic beside it." /> |
 
-10. **Plan holds the next session, and it is yours to change.** A suggested session is drawn as a planned route with
+11. **Plan holds the next session, and it is yours to change.** A suggested session is drawn as a planned route with
     the reason it was chosen. One tap lays it on the same sheet to check and save as done. It is written in the cloud
     from 5 pm, once a day while online, or on request ("Write it for me"): the model sees only counts from the last
     four weeks (no words as typed, no dates, nothing about the body), picks lifts, sets and reps or an activity, and
     each weight is filled in code from your own history. It is stored, so it reads in the gym with no signal. "Edit
     this session" and "Type your own" open the same sheet as the Log screen, read the same way, and save it as that
     day's session, marked "Set by you"; the daily writing never overwrites it.
-11. **A sore knee is remembered, not judged.** After the session arrives from the cloud, the device marks the lifts
+12. **A sore knee is remembered, not judged.** After the session arrives from the cloud, the device marks the lifts
     a note from the last week touches and offers a swap from your own history, or to leave the lift out. It says
     what you noted and when. It does not diagnose and does not advise, and "Gone now" stops it.
-12. **Bring your own plan, and talk it through.** Import a training plan from a photo or a PDF. It is read in the
+13. **Bring your own plan, and talk it through.** Import a training plan from a photo or a PDF. It is read in the
     cloud, shown a day at a time for you to check, and saved only when you say so; tomorrow's session then picks
     the day of it that suits, and that day opens first. Or pick a day yourself: "Do this tomorrow" on any day of the
     plan sets it as the next session as written, with your own last weights and no model, so it works offline; with
@@ -184,24 +190,24 @@ it is counted in code; nothing here is asked of a model.
     card shows exactly what changes; nothing changes until you tap Apply. The coach sees your plan and four weeks of
     counts, and only the limits you choose to share: a part of the body and a side ("Lower back: go easy"), made on
     the device from your notes, never your words. It never diagnoses and never gives medical advice.
-13. **It says what a person needs to know, and keeps the plumbing folded away.** Offline with no device model, the
+14. **It says what a person needs to know, and keeps the plumbing folded away.** Offline with no device model, the
     free cloud allowance used up, or the cloud refusing the app: the Log screen says so, and what still works. A line
     that cannot be read yet stays on the route until it can. That notes about the body stay on the device, and that
     speaking sends a recording to the cloud, are always said. Settings keeps to where data is kept, the cloud copy and
     the terms; the model names, inference modes, Remote Config, a one-tap check, a check that reads your own saved
     sessions again on the device or in the cloud and counts how many come back exactly as you saved them, and the
     switch that labels every answer with where it was made sit under a small "Developer details" at the bottom.
-14. **Anything a model wrote can be reported.** Every station the model read, every written session and every
+15. **Anything a model wrote can be reported.** Every station the model read, every written session and every
     imported plan has a Report control (Wrong or Inappropriate). The report reaches us with what the model was
     given and what it said.
-15. **Your log lives on your device, and on every device you sign in on.** Signing in with Google is offered at the
+16. **Your log lives on your device, and on every device you sign in on.** Signing in with Google is offered at the
     end of the first-run tour and in Settings, never required. Once signed in, the log syncs both ways between the
     phone and the web through Firestore, under your own account: each device keeps what both sides last agreed on, so
     a deletion on one device is a deletion on the other, and a change made on two is settled by the later one. Notes
     about the body never leave the device they were written on. Sign out keeps the log on the device; Delete my
     account erases the account and everything in it, and an account emptied elsewhere stops syncing rather than
     emptying this device.
-16. **The first run explains itself.** The web address opens on a front page that shows a line becoming stations;
+17. **The first run explains itself.** The web address opens on a front page that shows a line becoming stations;
     the app itself is at `/app`, and anyone with workouts already saved goes straight there. The first open is a
     five-page tour drawn from the app's own pieces, ending with the offer to sign in. An empty Home offers two ways
     in (log a workout, plan a session), example lines to tap, and eight weeks of labelled sample data.
@@ -410,7 +416,7 @@ eight weeks of sample data that is labelled and removed in one tap. The privacy 
   a PDF through Firebase AI Logic.
 - Each browser or phone gets 40 cloud calls a day. After that the rules and the device model still read, and the
   Log screen says the cloud allowance is used up.
-- Weights are in kilograms and the reader is English only.
+- The reader is English only.
 - Sync settles a record changed on two devices by the later change; edits to the same session on two devices
   before either syncs keep only the later one.
 - The APK from the release page is signed with a different key from the Google Play version, so App Check may

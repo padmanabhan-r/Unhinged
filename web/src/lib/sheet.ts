@@ -116,6 +116,7 @@ export const LIMITS = {
   reps: { min: 1, max: 200, step: 1 },
   seconds: { min: 5, max: 3600, step: 5 },
   kg: { min: 0, max: 500, step: 2.5 },
+  lb: { min: 0, max: 1100, step: 5 },
   minutes: { min: 5, max: 600, step: 5 },
 } as const
 

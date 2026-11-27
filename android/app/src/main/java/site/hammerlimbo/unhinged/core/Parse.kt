@@ -17,7 +17,6 @@ private val WEIGHT = Regex(
 
 /** A bare number left after the sets and reps is the weight: "bench 60 4x8". */
 private val BARE = Regex("(?:^|\\s)(\\d{1,3}(?:\\.\\d+)?)(?:\\s|$)")
-private const val LB = 0.45359237
 private val DURATION = Regex("(\\d+(?:\\.\\d+)?)\\s*(hours?|hrs?|h|minutes?|mins?|m)\\b", I)
 
 /** Seconds said straight after the minutes: "5 minutes 37 seconds", "5m 37s". */
@@ -60,11 +59,10 @@ private fun readLift(source: String, lastWeight: LastWeight): Station? {
     val guess = mutableListOf<Guess>()
     var kg: Double? = when {
         w != null -> {
-            val n = w.groupValues[1].ifEmpty { w.groupValues[3] }.toDouble()
-            val unit = w.groupValues[2].ifEmpty { w.groupValues[4] }.lowercase()
-            if (unit.startsWith("lb") || unit == "pounds") Math.round(n * LB * 2) / 2.0 else n
+            // A number with no unit is in the unit in use; "kg", "lb" or "pounds" with it wins.
+            toKg(w.groupValues[1].ifEmpty { w.groupValues[3] }.toDouble(), unitOfWord(w.groupValues[2].ifEmpty { w.groupValues[4] }))
         }
-        bare != null -> bare.groupValues[1].toDouble()
+        bare != null -> toKg(bare.groupValues[1].toDouble())
         else -> null
     }
     if (kg == null) {
@@ -137,7 +135,7 @@ private fun pieces(text: String): List<String> {
 
 private val PAIR = Regex("^(\\d{2,3}(?:\\.\\d+)?)\\s*(?:x|×|\\*)\\s*(\\d{1,2})$", I)
 private val FIRST_PAIR = Regex("^(.*?)\\s+(\\d{2,3}(?:\\.\\d+)?)\\s*(?:x|×|\\*)\\s*(\\d{1,2})$", I)
-private val FOR_REPS = Regex("^(.*?)\\s+(\\d{2,3}(?:\\.\\d+)?)\\s*(?:kg)?\\s+for\\s+(\\d{1,2})$", I)
+private val FOR_REPS = Regex("^(.*?)\\s+(\\d{2,3}(?:\\.\\d+)?)\\s*(kg|kgs|lb|lbs)?\\s+for\\s+(\\d{1,2})$", I)
 private val LAST_SET = Regex("^last (?:set|one)(?: only| was)?\\s+(\\d{1,2})(?:\\s*reps?)?$", I)
 private val ONE_OR_TWO_DIGITS = Regex("^\\d{1,2}$")
 
@@ -167,18 +165,18 @@ private fun readPerSet(source: String): List<Station>? {
         if (first.groupValues[2].toDouble() <= 20) return@let
         val (info, known) = lift(first.groupValues[1])
         if (!known) return null
-        val sets = mutableListOf(station(info.name, info.group, first.groupValues[3].toInt(), first.groupValues[2].toDouble()))
+        val sets = mutableListOf(station(info.name, info.group, first.groupValues[3].toInt(), toKg(first.groupValues[2].toDouble())))
         for (b in bits.drop(1)) {
             val m = PAIR.find(b) ?: return null
-            sets += station(info.name, info.group, m.groupValues[2].toInt(), m.groupValues[1].toDouble())
+            sets += station(info.name, info.group, m.groupValues[2].toInt(), toKg(m.groupValues[1].toDouble()))
         }
         return merge(sets)
     }
     FOR_REPS.find(head)?.let { m ->
         val (info, known) = lift(m.groupValues[1])
         if (!known) return null
-        val kg = m.groupValues[2].toDouble()
-        val sets = mutableListOf(station(info.name, info.group, m.groupValues[3].toInt(), kg))
+        val kg = toKg(m.groupValues[2].toDouble(), unitOfWord(m.groupValues[3]))
+        val sets = mutableListOf(station(info.name, info.group, m.groupValues[4].toInt(), kg))
         for (b in bits.drop(1)) {
             if (!ONE_OR_TWO_DIGITS.matches(b)) return null
             sets += station(info.name, info.group, b.toInt(), kg)

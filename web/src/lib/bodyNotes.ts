@@ -1,6 +1,7 @@
 import { muscleOf, type Group, type Line } from './lifts'
 import type { BodyNote, Niggle, PlannedLift, Session, Suggestion } from './model'
 import { lastWeightFrom } from './week'
+import { toKg, unitOfWord } from './units'
 
 // Notes about the body: weight, a sore knee, how a session felt. They are typed in the same line as the workout,
 // split off before anything is read (notes.ts), and handled here. They never leave the device: plain code reads
@@ -48,14 +49,13 @@ export function nigglesIn(text: string): Niggle[] {
   return out
 }
 
-const LB = 0.45359237
 
 /** Body weight when the note states it ("weighed 72.4", "bodyweight is 160 lb"), in kg, else null. */
 export function weightIn(text: string): number | null {
   const m = text.match(/\b(?:weigh(?:ed|ing|s|t)?|body ?weight(?: is| was)?|bw)\s*(?:in\s+)?(?:at\s+)?(\d{2,3}(?:\.\d+)?)\s*(kgs?|kilos?|lbs?|pounds)?/i)
   if (!m) return null
   const n = Number(m[1])
-  const kg = m[2] && /^(?:lb|pound)/i.test(m[2]) ? Math.round(n * LB * 10) / 10 : n
+  const kg = Math.round(toKg(n, unitOfWord(m[2])) * 10) / 10
   return kg >= 25 && kg <= 300 ? kg : null
 }
 

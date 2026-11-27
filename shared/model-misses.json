@@ -850,13 +850,13 @@
             "lift": "Bench press",
             "sets": 3,
             "reps": 10,
-            "kg": 61
+            "kg": 61.235
           },
           {
             "lift": "Landmine press",
             "sets": 3,
             "reps": 8,
-            "kg": 20.5
+            "kg": 20.412
           }
         ],
         "classes": []

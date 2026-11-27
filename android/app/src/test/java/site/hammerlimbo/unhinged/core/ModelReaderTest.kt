@@ -20,7 +20,7 @@ class ModelReaderTest {
 
     @Test
     fun convertsPoundsAndKeepsBodyweightAndHolds() {
-        assertEquals(61.0, (read(lift("Bench press", 4, 8, 135.0, "lb"))!!.single() as Read.Lift).station.kg)
+        assertEquals(61.235, (read(lift("Bench press", 4, 8, 135.0, "lb"), source = "bench 4x8 135 lb")!!.single() as Read.Lift).station.kg)
         val r = read(lift("push ups", 3, 20, null, "none"), lift("plank", 3, null, null, null, 45))!!.map { (it as Read.Lift).station }
         assertEquals(listOf(Triple("Push-ups", 20, null), Triple("Plank", null, 45)), r.map { Triple(it.name, it.reps, it.seconds) })
     }

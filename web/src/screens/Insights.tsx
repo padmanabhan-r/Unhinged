@@ -5,6 +5,7 @@ import { MUSCLE_NAME, MUSCLES, type Line } from '../lib/lifts'
 import type { Session } from '../lib/model'
 import { dayLabel } from '../lib/week'
 import { Dials } from './Dials'
+import { unitLabel } from '../lib/units'
 
 const MAX_TICKS = 30
 const BESTS_SHOWN = 6
@@ -21,7 +22,7 @@ function sinceLabel(days: number | null): string {
 const sinceShort = (days: number | null) => (days === null ? 'never' : days === 0 ? 'today' : `${days}d`)
 
 function bestLabel(b: Best): { value: string; unit: string; detail: string } {
-  if (b.by === 'kg') return { value: fmtKg(b.kg!), unit: 'kg', detail: b.reps !== null ? `× ${b.reps}` : '' }
+  if (b.by === 'kg') return { value: fmtKg(b.kg!), unit: unitLabel(), detail: b.reps !== null ? `× ${b.reps}` : '' }
   if (b.by === 'seconds') return { value: String(b.seconds), unit: 'sec', detail: 'hold' }
   return { value: String(b.reps ?? 0), unit: 'reps', detail: 'no weight' }
 }

@@ -98,7 +98,14 @@ object Type {
 fun caps(s: String): String = s.uppercase()
 
 /** "60" or "62.5": no trailing ".0". */
-fun fmtKg(n: Double): String = if (n == n.toLong().toDouble()) n.toLong().toString() else "%.1f".format(n)
+/** A number as typed: "4", "62.5". */
+fun fmtNumber(n: Double): String = if (n == n.toLong().toDouble()) n.toLong().toString() else "%.1f".format(java.util.Locale.ROOT, n)
+
+/** A weight stored in kilograms, shown in the unit in use (kilograms or pounds), without the unit. */
+fun fmtKg(n: Double): String = site.hammerlimbo.unhinged.core.fmtWeight(n)
+
+/** "kg" or "lb", the unit in use. */
+fun unitLabel(): String = site.hammerlimbo.unhinged.core.weightUnit().label
 
 /** "4 × 8", "3 × 45s"; "3 sets" when only the sets were said; "Amount not known" when nothing was (sets 0). */
 fun fmtWork(sets: Int, reps: Int?, seconds: Int?): String = when {

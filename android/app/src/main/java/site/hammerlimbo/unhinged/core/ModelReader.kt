@@ -64,7 +64,15 @@ fun askCloudAfter(onDevice: Boolean, json: JsonElement?, mode: Mode, cloudCallsL
 /** What is sent to the model for one part: never a body note, since the model may be in the cloud. */
 fun modelInput(workout: String): String = scrubForCloud(workout)
 
-private const val LB = 0.45359237
+/**
+ * The unit of a weight the model read: the one written in the line when only one is, the model's own when the line
+ * has both, else the unit in use (a small model says "kg" for a number written with no unit).
+ */
+private fun unitFor(said: String?, line: String): WeightUnit {
+    val (kg, lb) = writtenUnits(line)
+    if (kg && lb) return when (said) { "lb" -> WeightUnit.LB; "kg" -> WeightUnit.KG; else -> Units.current }
+    return unitOfLine(line)
+}
 private val JSON = Json { ignoreUnknownKeys = true; isLenient = true }
 
 /** Parses the model's text, which may arrive wrapped in a code fence. */
@@ -149,7 +157,7 @@ fun fromModel(json: JsonElement?, source: String, learned: Learned = emptyMap(),
         // A number is a weight whatever unit came with it: the model sometimes says "none" for "at 80".
         var kg: Double? = null
         if (weight != null && weight > 0) {
-            kg = if (unit == "lb") Math.round(weight * LB * 2) / 2.0 else weight
+            kg = toKg(weight, unitFor(unit, source))
             if (kg > 500) continue
         }
         val info = findLift(name).info
@@ -214,7 +222,6 @@ private val DIGITS = Regex("\\d+(?:\\.\\d+)?")
 private val WORDS = Regex("[a-z]+")
 private val LONG_WORDS = Regex("[a-z]{3,}")
 private val SETS_THEN_WEIGHT = Regex("(\\d{1,2})\\s*(?:x|×|\\*|by)\\s*(\\d{1,3})\\s*(?:@|at)\\s*(\\d{1,3}(?:\\.\\d+)?)\\s*(kg|kgs|kilos|lb|lbs|pounds)?\\b", RegexOption.IGNORE_CASE)
-private fun roundKg(kg: Double) = Math.round(kg * 2) / 2.0
 
 /** Every number written in the line, in digits or as a word. */
 private fun numbersIn(text: String): Set<Double> =
@@ -248,7 +255,7 @@ fun checkWithRules(read: List<Read>, text: String, intent: Intent?, learned: Lea
     // with no number at all, a lift or activity with a number, or with no word of the line in its name.
     val noNumbers = numbers.isEmpty()
     // A weight is in the line when its number is, or when it is a number of pounds in the line turned into kilograms.
-    fun weightIn(kg: Double) = kg in numbers || numbers.any { roundKg(it * LB) == kg }
+    fun weightIn(kg: Double) = numbers.any { sameWeight(it, kg) || sameWeight(toKg(it, WeightUnit.LB), kg) }
     fun madeUp(r: Read): Boolean = when (r) {
         is Read.Other -> !shares(r.item.name)
         is Read.Class -> noNumbers && (r.block.minutes > 0 || !shares(r.block.name))
@@ -282,11 +289,11 @@ fun checkWithRules(read: List<Read>, text: String, intent: Intent?, learned: Lea
     val written = SETS_THEN_WEIGHT.findAll(text).map {
         val n = it.groupValues[3].toDouble()
         val lb = it.groupValues[4].lowercase() in setOf("lb", "lbs", "pounds")
-        Triple(it.groupValues[1].toInt(), it.groupValues[2].toInt(), if (lb) roundKg(n * LB) else n)
+        Triple(it.groupValues[1].toInt(), it.groupValues[2].toInt(), toKg(n, if (lb) WeightUnit.LB else unitOfWord(it.groupValues[4])))
     }.toMutableList()
     for (r in own) {
         if (r !is Read.Lift || !r.station.knownWeight()) continue
-        val i = written.indexOfFirst { it.first == r.station.sets && it.second == r.station.reps && it.third == r.station.kg }
+        val i = written.indexOfFirst { it.first == r.station.sets && it.second == r.station.reps && sameWeight(it.third, r.station.kg!!) }
         if (i >= 0) written.removeAt(i)
     }
     var li = 0

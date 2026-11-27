@@ -3,6 +3,7 @@ import { ask, deviceStatus, prepareDevice, type Answer, type DeviceStatus } from
 import { firebaseConfigured } from '../lib/firebase'
 import { useSettingsInfo, type Mode } from '../lib/settings'
 import { setShowWhere, useShowWhere } from '../lib/showWhere'
+import { chooseWeightUnit, useWeightUnit } from '../lib/units'
 import { useAccount, useBackup, type AccountInfo, type BackupState } from '../lib/sync'
 import type { Session } from '../lib/model'
 import { ReaderCheck } from './ReaderCheck'
@@ -157,6 +158,7 @@ export function Settings({
   const backup = useBackup()
   const account = useAccount()
   const [dev, setDev] = useState(false)
+  const unit = useWeightUnit()
   const copy = COPY[backup.state] + (backup.sessions !== null && backup.state !== 'off' ? `, ${backup.sessions} ${backup.sessions === 1 ? 'session' : 'sessions'}` : '')
 
   return (
@@ -185,6 +187,15 @@ export function Settings({
           </button>
         </>
       )}
+
+      <h3 className="aclabel">Units</h3>
+      <label className="devswitch">
+        <span>
+          Weights in pounds
+          <small>{unit === 'lb' ? 'A number typed with no unit is read as pounds. Type kg to log kilograms.' : 'A number typed with no unit is read as kilograms. Type lb to log pounds.'}</small>
+        </span>
+        <input type="checkbox" role="switch" checked={unit === 'lb'} onChange={(e) => chooseWeightUnit(e.target.checked ? 'lb' : 'kg')} />
+      </label>
 
       <h3 className="aclabel">About</h3>
       <p className="acfoot">For adults (18+). Unhinged keeps a log of what you tell it and does not give medical advice.</p>

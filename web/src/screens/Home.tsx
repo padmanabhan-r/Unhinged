@@ -13,6 +13,7 @@ import { WeekStrip } from './Detail'
 import { Insights } from './Insights'
 import { ArrowIcon } from './Log'
 import { useShowWhere } from '../lib/showWhere'
+import { unitLabel } from '../lib/units'
 
 // The last summary a model wrote, kept so it is only asked for again when the facts behind it change.
 const KEY = 'unhinged.summary.v1'
@@ -44,7 +45,7 @@ function keepWritten(w: Written): void {
 function items(s: Suggestion): Array<[string, string]> {
   const lifts = s.lifts.map((l): [string, string] => [
     l.name,
-    [fmtWork(l), l.kg !== null ? `${fmtKg(l.kg)} kg` : ''].filter(Boolean).join(' · '),
+    [fmtWork(l), l.kg !== null ? `${fmtKg(l.kg)} ${unitLabel()}` : ''].filter(Boolean).join(' · '),
   ])
   const acts = (s.activities ?? []).map((a): [string, string] => [a.name, `${a.minutes} min`])
   return [...lifts, ...acts]

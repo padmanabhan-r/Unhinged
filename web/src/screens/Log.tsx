@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { fmtDate, fmtKg, fmtWork, LINE_NAME, LINES } from '../lib/format'
+import { fmtDate, fmtKg, fmtWork, LINE_NAME, LINES, fmtNumber } from '../lib/format'
 import { savedLine } from '../lib/saved'
 import type { Learned } from '../lib/classes'
 import type { Line } from '../lib/lifts'
@@ -32,6 +32,7 @@ import { fromSheet, toClass, toStation, type Draft } from '../lib/today'
 import { dayKey, lastWeightFrom } from '../lib/week'
 import { dayText, phraseFor, readingText, splitDays } from '../lib/days'
 import { Dials } from './Dials'
+import { fmtWeightWithUnit, toKg, unitLabel, unitWord, weightUnit, weightValue } from '../lib/units'
 
 type Field = 'name' | 'sets' | 'work' | 'kg'
 
@@ -925,7 +926,7 @@ function StationRow({
             <button
               className={`tap${kgOpen || s.kg === null ? ' guess' : ''}`}
               onClick={() => onEdit('kg')}
-              aria-label={s.kg === null ? 'No weight, set one' : `${fmtKg(s.kg)} kilos, change the weight`}
+              aria-label={s.kg === null ? 'No weight, set one' : `${fmtKg(s.kg)} ${unitWord()}, change the weight`}
             >
               {question === 'kg-guess' && <em>Guess</em>}
               {s.kg === null ? (
@@ -933,7 +934,7 @@ function StationRow({
               ) : (
                 <span className="kg">
                   {fmtKg(s.kg)}
-                  <span>kg</span>
+                  <span>{unitLabel()}</span>
                 </span>
               )}
             </button>
@@ -950,7 +951,7 @@ function StationRow({
                 {onReport && (
                   <ReportButton
                     onReport={(reason) =>
-                      onReport({ kind: 'reading', reason, input: modelInput(s.source), output: `${s.name} ${fmtWork(s)}${s.kg !== null ? ` ${fmtKg(s.kg)} kg` : ''}`, served: item.served! })
+                      onReport({ kind: 'reading', reason, input: modelInput(s.source), output: `${s.name} ${fmtWork(s)}${s.kg !== null ? ` ${fmtWeightWithUnit(s.kg)}` : ''}`, served: item.served! })
                     }
                   />
                 )}
@@ -1174,7 +1175,7 @@ function WeightNotice({
       <p>
         <b>
           {fmtKg(kg)}
-          <span>kg,</span>
+          <span>{unitLabel()},</span>
         </b>
         like last time?
       </p>
@@ -1308,16 +1309,16 @@ function Editor({
 
       <div className="erow">
         <span>
-          Weight <small>kg</small>
+          Weight <small>{unitLabel()}</small>
         </span>
         <Stepper
-          label="weight in kilos"
-          value={s.kg}
-          limits={LIMITS.kg}
+          label={`weight in ${unitWord()}`}
+          value={s.kg === null ? null : weightValue(s.kg)}
+          limits={weightUnit() === 'lb' ? LIMITS.lb : LIMITS.kg}
           empty="none"
           decimal
           autoFocus={focus === 'kg'}
-          onSet={(n) => onPatch({ kg: n })}
+          onSet={(n) => onPatch({ kg: n === null ? null : toKg(n) })}
         />
       </div>
 
@@ -1350,7 +1351,8 @@ function Stepper({
   onSet: (n: number | null) => void
 }) {
   const [text, setText] = useState<string | null>(null)
-  const shown = text ?? (value === null ? '' : fmtKg(value))
+  // The value is already in the field's own unit (sets, reps, seconds, or a weight in kg or lb): shown as it is.
+  const shown = text ?? (value === null ? '' : fmtNumber(value))
   const nudge = (dir: 1 | -1) => {
     setText(null)
     onSet(clamp((value ?? 0) + dir * limits.step, limits))

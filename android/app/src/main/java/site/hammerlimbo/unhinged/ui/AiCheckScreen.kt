@@ -108,6 +108,9 @@ fun SettingsScreen(
     onDelete: () -> Unit = {},
     /** The log, for checking the reader under Developer details. */
     sessions: List<site.hammerlimbo.unhinged.core.Session> = emptyList(),
+    /** Whether weights are in pounds rather than kilograms. */
+    pounds: Boolean = false,
+    onPounds: (Boolean) -> Unit = {},
 ) {
     val uri = androidx.compose.ui.platform.LocalUriHandler.current
     var dev by remember { mutableStateOf(devOpen) }
@@ -141,6 +144,15 @@ fun SettingsScreen(
                 enabled = backup.state != CopyState.ERASING,
             ) { backup.eraseAndTurnOff() }
         }
+
+        Label("Units", Modifier.padding(top = 24.dp))
+        SettingSwitch(
+            "Weights in pounds",
+            if (pounds) "A number typed with no unit is read as pounds. Type kg to log kilograms."
+            else "A number typed with no unit is read as kilograms. Type lb to log pounds.",
+            pounds,
+            onPounds,
+        )
 
         Label("About", Modifier.padding(top = 24.dp))
         BasicText(
@@ -277,17 +289,22 @@ private fun SyncLine(backup: site.hammerlimbo.unhinged.sync.Backup) {
 
 /** The one switch under Developer details: labels on every answer saying where it was made. */
 @Composable
-private fun ShowWhereSwitch(on: Boolean, onChange: (Boolean) -> Unit) {
+private fun ShowWhereSwitch(on: Boolean, onChange: (Boolean) -> Unit) =
+    SettingSwitch("Show where each answer was made", "On this phone or in the cloud, on every reading, summary and session", on, onChange)
+
+/** A setting that is on or off, in a card, with what it does under its name. */
+@Composable
+private fun SettingSwitch(title: String, detail: String, on: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         Modifier.padding(top = 8.dp, bottom = 12.dp).fillMaxWidth().card()
-            .press(role = androidx.compose.ui.semantics.Role.Switch, label = "Show where each answer was made") { onChange(!on) }
+            .press(role = androidx.compose.ui.semantics.Role.Switch, label = title) { onChange(!on) }
             .semantics { stateDescription = if (on) "On" else "Off" }
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            BasicText("Show where each answer was made", style = Type.row)
-            BasicText("On this phone or in the cloud, on every reading, summary and session", Modifier.padding(top = 3.dp), style = Type.body)
+            BasicText(title, style = Type.row)
+            BasicText(detail, Modifier.padding(top = 3.dp), style = Type.body)
         }
         HSpace(14.dp)
         val knob by androidx.compose.animation.core.animateDpAsState(if (on) 20.dp else 0.dp, label = "knob")

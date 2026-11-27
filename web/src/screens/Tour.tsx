@@ -4,6 +4,7 @@ import type { Session } from '../lib/model'
 import { readLine, sessionLine } from '../lib/parse'
 import { Dials } from './Dials'
 import { ArrowIcon, Rail } from './Log'
+import { unitLabel } from '../lib/units'
 
 // First launch, and again from Settings: four short pages on what the app is and how it works, each drawn
 // with the app's own pieces rather than pictures. Arrow keys and a swipe move between them.
@@ -76,7 +77,7 @@ function Typed() {
           <div className="r1">
             <h2>Bench press</h2>
             <span className="kg">
-              60<span>kg</span>
+              60<span>{unitLabel()}</span>
             </span>
           </div>
           <div className="r2">
@@ -176,7 +177,7 @@ function Planned() {
               <h2>{name}</h2>
               <span className="kg">
                 {kg}
-                <span>kg</span>
+                <span>{unitLabel()}</span>
               </span>
             </div>
             <div className="r2">
@@ -200,7 +201,7 @@ function Devices() {
       <span className="ministrail" />
       <div>
         <b>Bench press</b>
-        <span>4 × 8 · 60 kg</span>
+        <span>4 × 8 · 60 {unitLabel()}</span>
       </div>
     </div>
   )

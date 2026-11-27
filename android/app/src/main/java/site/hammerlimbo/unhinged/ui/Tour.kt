@@ -248,7 +248,7 @@ private fun Picture(page: Int) {
                     Column(Modifier.padding(bottom = 18.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             BasicText("Bench press", Modifier.weight(1f), style = Type.name)
-                            Amount("60", " KG")
+                            Amount("60", " " + unitLabel().uppercase())
                         }
                         Row(Modifier.height(30.dp), verticalAlignment = Alignment.CenterVertically) {
                             BasicText("4 × 8", style = Type.work)
@@ -306,7 +306,7 @@ private fun Picture(page: Int) {
                         Column(Modifier.padding(bottom = 18.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 BasicText(name, Modifier.weight(1f), style = Type.name)
-                                Amount(kg, " KG")
+                                Amount(kg, " " + unitLabel().uppercase())
                             }
                             Row(Modifier.height(30.dp), verticalAlignment = Alignment.CenterVertically) {
                                 BasicText(work, style = Type.work)
@@ -420,7 +420,7 @@ private fun MiniStation(k: Float, wide: Boolean) {
     val small = Type.label.copy(fontSize = 9.dp.sp(), lineHeight = 12.dp.sp(), letterSpacing = 0.12.em)
     val kg = buildAnnotatedString {
         append("60")
-        withStyle(SpanStyle(fontSize = small.fontSize, letterSpacing = small.letterSpacing, fontWeight = small.fontWeight, color = Ink.porcelain2)) { append(" KG") }
+        withStyle(SpanStyle(fontSize = small.fontSize, letterSpacing = small.letterSpacing, fontWeight = small.fontWeight, color = Ink.porcelain2)) { append(" " + unitLabel().uppercase()) }
     }
     Row {
         Canvas(Modifier.size(width = 26.dp * k, height = 44.dp * k)) {

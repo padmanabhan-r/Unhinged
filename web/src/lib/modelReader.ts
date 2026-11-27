@@ -4,6 +4,7 @@ import type { ClassBlock, OffRail, Station } from './model'
 import { scrubForCloud } from './notes'
 import { readParts, type LastWeight, type Read } from './parse'
 import { DEFAULTS, READING_RULES } from './settings'
+import { toKg, unitOfLine, unitOfWord, weightUnit, writtenUnits, type WeightUnit } from './units'
 import type { Line } from './lifts'
 
 // The model reads the whole line as it was typed or said, in any wording, and answers in one fixed shape:
@@ -72,10 +73,15 @@ export function readingPrompt(text: string, instructions: string = DEFAULTS.read
   return [instructions, READING_RULES, `Lift names to use when they fit: ${LIFT_NAMES.join(', ')}.`, `Entry: ${text}`].join('\n')
 }
 
-const LB = 0.45359237
-
-/** Rounds to the nearest 0.5 kg, the smallest step on most gym equipment. */
-const roundKg = (kg: number) => Math.round(kg * 2) / 2
+/**
+ * The unit of a weight the model read: the one written in the line when only one is, the model's own when the line
+ * has both, else the unit in use (a small model says "kg" for a number written with no unit).
+ */
+function unitFor(item: ModelItem, line: string): WeightUnit {
+  const w = writtenUnits(line)
+  if (w.kg && w.lb) return item.unit === 'lb' || item.unit === 'kg' ? item.unit : weightUnit()
+  return unitOfLine(line)
+}
 
 function toStation(item: ModelItem, source: string, lastWeight: LastWeight): Station | null {
   const timed = item.seconds !== null && item.seconds > 0 && (item.reps === null || item.reps === 0)
@@ -90,7 +96,7 @@ function toStation(item: ModelItem, source: string, lastWeight: LastWeight): Sta
   // A number is a weight whatever unit came with it: the model sometimes says "none" for "at 80".
   let kg: number | null = null
   if (item.weight !== null && item.weight > 0) {
-    kg = item.unit === 'lb' ? roundKg(item.weight * LB) : item.weight
+    kg = toKg(item.weight, unitFor(item, source))
     if (kg > 500) return null
   }
   const { info } = findLift(item.name)
@@ -222,7 +228,7 @@ function numbersIn(text: string): Set<number> {
 function weightsAfterSets(text: string): Array<{ sets: number; reps: number; kg: number }> {
   return [...text.matchAll(/(\d{1,2})\s*(?:x|×|\*|by)\s*(\d{1,3})\s*(?:@|at)\s*(\d{1,3}(?:\.\d+)?)\s*(kg|kgs|kilos|lb|lbs|pounds)?\b/gi)].map((m) => {
     const lb = /^(?:lb|lbs|pounds)$/i.test(m[4] ?? '')
-    return { sets: Number(m[1]), reps: Number(m[2]), kg: lb ? roundKg(Number(m[3]) * LB) : Number(m[3]) }
+    return { sets: Number(m[1]), reps: Number(m[2]), kg: toKg(Number(m[3]), lb ? 'lb' : unitOfWord(m[4])) }
   })
 }
 
@@ -252,7 +258,7 @@ export function checkWithRules(read: Read[], text: string, intent: Intent | null
   // with no number at all, a lift or activity with a number, or with no word of the line in its name.
   const noNumbers = numbers.size === 0
   // A weight is in the line when its number is, or when it is a number of pounds in the line turned into kilograms.
-  const weightIn = (kg: number) => numbers.has(kg) || [...numbers].some((n) => roundKg(n * LB) === kg)
+  const weightIn = (kg: number) => [...numbers].some((n) => Math.abs(n - kg) < 0.05 || Math.abs(toKg(n, 'lb') - kg) < 0.05)
   const madeUp = (r: Read) => {
     if (r.kind === 'other') return !shares(r.item.name)
     if (r.kind === 'class') return noNumbers && (r.block.minutes > 0 || !shares(r.block.name))
@@ -278,7 +284,7 @@ export function checkWithRules(read: Read[], text: string, intent: Intent | null
   const written = weightsAfterSets(text)
   for (const r of own) {
     if (r.kind !== 'lift' || !knownWeight(r.station)) continue
-    const i = written.findIndex((x) => x.sets === r.station.sets && x.reps === r.station.reps && x.kg === r.station.kg)
+    const i = written.findIndex((x) => x.sets === r.station.sets && x.reps === r.station.reps && Math.abs(x.kg - r.station.kg!) < 0.05)
     if (i >= 0) written.splice(i, 1)
   }
   let li = 0

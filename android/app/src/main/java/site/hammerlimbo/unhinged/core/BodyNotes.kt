@@ -67,15 +67,13 @@ fun nigglesIn(text: String): List<Niggle> {
     return out
 }
 
-private const val LB = 0.45359237
 private val WEIGHT = Regex("\\b(?:weigh(?:ed|ing|s|t)?|body ?weight(?: is| was)?|bw)\\s*(?:in\\s+)?(?:at\\s+)?(\\d{2,3}(?:\\.\\d+)?)\\s*(kgs?|kilos?|lbs?|pounds)?", RegexOption.IGNORE_CASE)
-private val POUNDS = Regex("^(?:lb|pound)", RegexOption.IGNORE_CASE)
 
 /** Body weight when the note states it ("weighed 72.4", "bodyweight is 160 lb"), in kg, else null. */
 fun weightIn(text: String): Double? {
     val m = WEIGHT.find(text) ?: return null
     val n = m.groupValues[1].toDoubleOrNull() ?: return null
-    val kg = if (POUNDS.containsMatchIn(m.groupValues[2])) (n * LB * 10).roundToLong() / 10.0 else n
+    val kg = (toKg(n, unitOfWord(m.groupValues[2])) * 10).roundToLong() / 10.0
     return kg.takeIf { it in 25.0..300.0 }
 }
 

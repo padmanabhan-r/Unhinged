@@ -82,6 +82,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // Notes about the body, in the app's own storage and nowhere else.
         private = privateStorage(FileTextStore(File(app.filesDir, "private"))),
         backup = backup,
+        region = java.util.Locale.getDefault().country,
     )
 }
 

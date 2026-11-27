@@ -599,7 +599,7 @@ private fun LiftRow(item: SheetItem.Lift, ink: Color, dashed: Boolean, editing: 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BasicText(s.name, Modifier.weight(1f).press(label = "${s.name}, change the lift", sink = 0.99f) { state.editing = item.key to Field.NAME }, style = Type.name)
                     Row(
-                        Modifier.press(label = if (s.kg == null) "No weight, set one" else "${fmtKg(s.kg)} kilos, change the weight") { state.editing = item.key to Field.KG },
+                        Modifier.press(label = if (s.kg == null) "No weight, set one" else "${fmtKg(s.kg)} ${site.hammerlimbo.unhinged.core.weightUnit().word}, change the weight") { state.editing = item.key to Field.KG },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (q == Question.KG_GUESS) { Label("Guess"); HSpace(8.dp) }
@@ -614,7 +614,7 @@ private fun LiftRow(item: SheetItem.Lift, ink: Color, dashed: Boolean, editing: 
                         ServedTag(item.served)
                         if (onReport != null) ReportControl({ reason ->
                             onReport(Report(UUID.randomUUID().toString(), Instant.now().toString(), "reading", reason, modelInput(s.source),
-                                "${s.name} ${fmtWork(s.sets, s.reps, s.seconds)}${s.kg?.let { " ${fmtKg(it)} kg" } ?: ""}",
+                                "${s.name} ${fmtWork(s.sets, s.reps, s.seconds)}${s.kg?.let { " ${fmtKg(it)} ${unitLabel()}" } ?: ""}",
                                 if (item.served == Served.ON_DEVICE) "on-device" else "cloud"))
                         })
                         Box(Modifier.weight(1f))
@@ -654,7 +654,7 @@ fun BestPlate(modifier: Modifier = Modifier) {
 private fun Weight(kg: Double, guessed: Boolean) {
     val text = buildAnnotatedString {
         append(fmtKg(kg))
-        withStyle(SpanStyle(fontSize = Type.label.fontSize, letterSpacing = Type.label.letterSpacing, fontWeight = Type.label.fontWeight, color = Ink.porcelain2)) { append(" KG") }
+        withStyle(SpanStyle(fontSize = Type.label.fontSize, letterSpacing = Type.label.letterSpacing, fontWeight = Type.label.fontWeight, color = Ink.porcelain2)) { append(" " + unitLabel().uppercase()) }
     }
     BasicText(text, if (guessed) Modifier.dashedBorder(Ink.porcelain, 8.dp).padding(start = 8.dp, end = 8.dp, top = 2.dp) else Modifier, style = Type.kg)
 }
@@ -680,7 +680,7 @@ private fun WeightNotice(kg: Double?, onYes: () -> Unit, onChange: () -> Unit, o
                 Column(Modifier.weight(1f)) {
                     BasicText(buildAnnotatedString {
                         append(fmtKg(kg))
-                        withStyle(SpanStyle(fontSize = Type.label.fontSize, letterSpacing = Type.label.letterSpacing, fontWeight = Type.label.fontWeight, color = Ink.porcelain2)) { append(" KG,") }
+                        withStyle(SpanStyle(fontSize = Type.label.fontSize, letterSpacing = Type.label.letterSpacing, fontWeight = Type.label.fontWeight, color = Ink.porcelain2)) { append(" " + unitLabel().uppercase() + ",") }
                     }, style = Type.work)
                     BasicText("like last time?", style = Type.bodyBright.copy(fontSize = Type.small.fontSize * 1.07f, lineHeight = Type.small.lineHeight))
                 }
@@ -770,7 +770,12 @@ private fun LiftEditor(s: Station, focus: Field, onPatch: ((Edit) -> Edit) -> Un
             if (timed) Stepper("seconds", s.seconds!!.toDouble(), Bounds.seconds) { n -> onPatch { it.copy(workSet = true, seconds = (n ?: 30.0).toInt(), reps = null) } }
             else Stepper("reps", (s.reps ?: 1).toDouble(), Bounds.reps) { n -> onPatch { it.copy(workSet = true, reps = (n ?: 1.0).toInt(), seconds = null) } }
         }
-        EditorRow({ Label("Weight kg") }) { Stepper("weight in kilos", s.kg, Bounds.kg, empty = "none", decimal = true) { n -> onPatch { it.copy(kgSet = true, kg = n) } } }
+        val unit = site.hammerlimbo.unhinged.core.weightUnit()
+        EditorRow({ Label("Weight ${unit.label}") }) {
+            Stepper("weight in ${unit.word}", s.kg?.let { site.hammerlimbo.unhinged.core.weightValue(it) }, if (unit == site.hammerlimbo.unhinged.core.WeightUnit.LB) Bounds.lb else Bounds.kg, empty = "none", decimal = true) { n ->
+                onPatch { it.copy(kgSet = true, kg = n?.let { v -> site.hammerlimbo.unhinged.core.toKg(v) }) }
+            }
+        }
         Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Btn("Remove", onClick = onRemove)
             Btn("Done", filled = true, minWidth = 112.dp) { commit(); onDone(name.trim()) }
@@ -793,7 +798,8 @@ private fun UnitPick(timed: Boolean, onReps: () -> Unit, onTime: () -> Unit) {
 @Composable
 private fun Stepper(label: String, value: Double?, limits: Limits, empty: String? = null, decimal: Boolean = false, onSet: (Double?) -> Unit) {
     var text by remember { mutableStateOf<String?>(null) }
-    val shown = text ?: value?.let(::fmtKg) ?: ""
+    // The value is already in the field's own unit (sets, reps, seconds, or a weight in kg or lb): shown as it is.
+    val shown = text ?: value?.let(::fmtNumber) ?: ""
     fun nudge(dir: Int) {
         text = null
         onSet(limits.clamp((value ?: 0.0) + dir * limits.step))

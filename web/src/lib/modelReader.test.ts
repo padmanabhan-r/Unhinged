@@ -11,9 +11,9 @@ describe('fromModel', () => {
     const r = fromModel({ items: [lift('bench', 4, 8, 60)] }, 'four sets of eight on bench at sixty')
     expect(r).toEqual([{ kind: 'lift', station: { source: 'four sets of eight on bench at sixty', name: 'Bench press', group: 'push', sets: 4, reps: 8, seconds: null, kg: 60, guess: [] } }])
   })
-  it('converts pounds to kilograms, to the nearest half', () => {
-    const [r] = fromModel({ items: [lift('Bench press', 4, 8, 135, 'lb')] }, 'x')!
-    expect(r.kind === 'lift' && r.station.kg).toBe(61)
+  it('converts pounds to kilograms, to the gram, so 135 lb shows as 135 lb again', () => {
+    const [r] = fromModel({ items: [lift('Bench press', 4, 8, 135, 'lb')] }, 'bench 4x8 135 lb')!
+    expect(r.kind === 'lift' && r.station.kg).toBe(61.235)
   })
   it('keeps bodyweight and timed holds without a weight', () => {
     const r = fromModel({ items: [lift('push ups', 3, 20, null, 'none'), lift('plank', 3, null, null, null, 45)] }, 'x')!

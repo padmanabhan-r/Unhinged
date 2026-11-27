@@ -2,6 +2,7 @@ import { findLift, type Line } from './lifts'
 import { findClass, type Learned } from './classes'
 import type { ClassBlock, OffRail, Station } from './model'
 import { splitNote } from './notes'
+import { toKg, unitOfWord } from './units'
 
 export type { Station }
 
@@ -23,7 +24,6 @@ const FILLER = /\b(?:class|session|workout|of|for|in|a|an|did|went|to|the|today|
 /** One thing read from the user's words, in the order they wrote it. */
 export type Read = { kind: 'lift'; station: Station } | { kind: 'class'; block: ClassBlock } | { kind: 'other'; item: OffRail }
 
-const LB = 0.45359237
 
 function readLift(source: string, lastWeight: LastWeight): Station | null {
   const hold = source.match(SETS_HOLD)
@@ -45,10 +45,9 @@ function readLift(source: string, lastWeight: LastWeight): Station | null {
   const guess: Station['guess'] = []
   let kg: number | null = null
   if (w) {
-    const n = Number(w[1] ?? w[3])
-    const unit = (w[2] ?? w[4] ?? '').toLowerCase()
-    kg = unit.startsWith('lb') || unit === 'pounds' ? Math.round(n * LB * 2) / 2 : n
-  } else if (bare) kg = Number(bare[1])
+    // A number with no unit is in the unit in use; "kg", "lb" or "pounds" with it wins.
+    kg = toKg(Number(w[1] ?? w[3]), unitOfWord(w[2] ?? w[4]))
+  } else if (bare) kg = toKg(Number(bare[1]))
   if (kg === null) {
     kg = lastWeight(info.name)
     if (kg !== null) guess.push('kg')
@@ -155,22 +154,22 @@ function readPerSet(source: string): Station[] | null {
   if (first && Number(first[2]) > 20) {
     const { info, known } = lift(first[1])
     if (!known) return null
-    const sets = [station(info.name, info.group, Number(first[3]), Number(first[2]))]
+    const sets = [station(info.name, info.group, Number(first[3]), toKg(Number(first[2])))]
     for (const b of bits.slice(1)) {
       const m = b.match(PAIR)
       if (!m) return null
-      sets.push(station(info.name, info.group, Number(m[2]), Number(m[1])))
+      sets.push(station(info.name, info.group, Number(m[2]), toKg(Number(m[1]))))
     }
     return merge(sets)
   }
 
   // squat 100 for 5, 5, 4
-  const forReps = head.match(/^(.*?)\s+(\d{2,3}(?:\.\d+)?)\s*(?:kg)?\s+for\s+(\d{1,2})$/i)
+  const forReps = head.match(/^(.*?)\s+(\d{2,3}(?:\.\d+)?)\s*(kg|kgs|lb|lbs)?\s+for\s+(\d{1,2})$/i)
   if (forReps) {
     const { info, known } = lift(forReps[1])
     if (!known) return null
-    const kg = Number(forReps[2])
-    const sets = [station(info.name, info.group, Number(forReps[3]), kg)]
+    const kg = toKg(Number(forReps[2]), unitOfWord(forReps[3]))
+    const sets = [station(info.name, info.group, Number(forReps[4]), kg)]
     for (const b of bits.slice(1)) {
       if (!/^\d{1,2}$/.test(b)) return null
       sets.push(station(info.name, info.group, Number(b), kg))

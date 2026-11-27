@@ -7,6 +7,7 @@ import type { Session } from '../lib/model'
 import { useWidth } from '../lib/useWidth'
 import { dayKey } from '../lib/week'
 import { Count } from './Dials'
+import { unitLabel } from '../lib/units'
 
 // The depth behind Home: the week as seven stations, a page for each line, and a page for each lift. Every
 // number is counted in code (lib/depth.ts); the accent on each page is its line's colour and nothing else.
@@ -278,7 +279,7 @@ export function LinePage({ line, sessions, now, onBack, onLift }: { line: Line; 
                   <button onClick={() => onLift(l.name)}>
                     <span className="dname2">{l.name}</span>
                     <span className="lmeta">
-                      {l.top.kg !== null && l.top.kg > 0 ? `Top ${fmtKg(l.top.kg)} kg × ${l.top.reps ?? `${l.top.seconds}s`}` : `Top ${fmtWork(l.top)}`} · {l.times} {l.times === 1 ? 'time' : 'times'}
+                      {l.top.kg !== null && l.top.kg > 0 ? `Top ${fmtKg(l.top.kg)} ${unitLabel()} × ${l.top.reps ?? `${l.top.seconds}s`}` : `Top ${fmtWork(l.top)}`} · {l.times} {l.times === 1 ? 'time' : 'times'}
                     </span>
                     <ChevronIcon />
                   </button>
@@ -340,7 +341,7 @@ export function LiftPage({ name, sessions, onBack }: { name: string; sessions: S
           {top && weighted ? (
             <b>
               {fmtKg(top.kg ?? 0)}
-              <span>kg</span> × {top.reps ?? `${top.seconds}s`}
+              <span>{unitLabel()}</span> × {top.reps ?? `${top.seconds}s`}
             </b>
           ) : top ? (
             <b>
@@ -356,7 +357,7 @@ export function LiftPage({ name, sessions, onBack }: { name: string; sessions: S
             <small>Est. 1RM</small>
             <b>
               {fmtKg(e1rm)}
-              <span>kg</span>
+              <span>{unitLabel()}</span>
             </b>
           </div>
         )}
@@ -382,7 +383,7 @@ export function LiftPage({ name, sessions, onBack }: { name: string; sessions: S
           <ol className="bests">
             {best.map((b, i) => (
               <li key={b.at + i}>
-                <span className="dname2">{weighted ? `${fmtKg(b.station.kg ?? 0)} kg × ${b.station.reps ?? `${b.station.seconds}s`}` : fmtWork(b.station)}</span>
+                <span className="dname2">{weighted ? `${fmtKg(b.station.kg ?? 0)} ${unitLabel()} × ${b.station.reps ?? `${b.station.seconds}s`}` : fmtWork(b.station)}</span>
                 <span className="lmeta">{shortDate(new Date(b.at))}</span>
               </li>
             ))}
@@ -397,7 +398,7 @@ export function LiftPage({ name, sessions, onBack }: { name: string; sessions: S
               <span className="lmeta">{shortDate(new Date(h.at))}</span>
               <span className="dname2">
                 {fmtWork(h.station)}
-                {h.station.kg !== null && h.station.kg > 0 ? ` · ${fmtKg(h.station.kg)} kg` : ''}
+                {h.station.kg !== null && h.station.kg > 0 ? ` · ${fmtKg(h.station.kg)} ${unitLabel()}` : ''}
               </span>
               {h.change && <span className={`chg ${h.change === 'SAME' ? 'same' : h.change.startsWith('+') ? 'up' : 'down'}`}>{h.change}</span>}
             </li>
@@ -426,7 +427,7 @@ function LiftChart({ history }: { history: LiftEntry[] }) {
   const last = pts.length - 1
   return (
     <div className="chart" ref={ref}>
-      <svg width={w} height={h} role="img" aria-label={`Top set over the last ${pts.length} sessions: ${kgs.map((k) => `${fmtKg(k)} kg`).join(', ')}`}>
+      <svg width={w} height={h} role="img" aria-label={`Top set over the last ${pts.length} sessions: ${kgs.map((k) => `${fmtKg(k)} ${unitLabel()}`).join(', ')}`}>
         <path className="estline" d={path(est)} pathLength={1} />
         <path className="kgline" d={path(kgs)} pathLength={1} />
         {pts.map((p, i) => (
@@ -447,7 +448,7 @@ function LiftChart({ history }: { history: LiftEntry[] }) {
         )}
       </svg>
       <p className="chartkey">
-        <i className="k1" /> Top set, kg <i className="k2" /> Estimated one-rep max <i className="k3" /> Sets
+        <i className="k1" /> Top set, {unitLabel()} <i className="k2" /> Estimated one-rep max <i className="k3" /> Sets
       </p>
     </div>
   )

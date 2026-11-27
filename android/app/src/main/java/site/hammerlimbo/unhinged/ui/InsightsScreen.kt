@@ -211,7 +211,7 @@ fun InsightsBody(sessions: List<Session>, today: LocalDate, zone: ZoneId, thisWe
 
 private fun bestValue(b: Best) = buildAnnotatedString {
     when (b.by) {
-        BestBy.KG -> { append(fmtKg(b.kg!!)); withStyle(unit) { append(" KG") }; if (b.reps != null) withStyle(unit.copy(fontSize = Type.small.fontSize, letterSpacing = Type.kg.letterSpacing)) { append("  × ${b.reps}") } }
+        BestBy.KG -> { append(fmtKg(b.kg!!)); withStyle(unit) { append(" " + unitLabel().uppercase()) }; if (b.reps != null) withStyle(unit.copy(fontSize = Type.small.fontSize, letterSpacing = Type.kg.letterSpacing)) { append("  × ${b.reps}") } }
         BestBy.SECONDS -> { append("${b.seconds}"); withStyle(unit) { append(" SEC") } }
         BestBy.REPS -> { append("${b.reps ?: 0}"); withStyle(unit) { append(" REPS") } }
     }

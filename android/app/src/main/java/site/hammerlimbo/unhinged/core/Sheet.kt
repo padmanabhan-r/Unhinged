@@ -113,5 +113,6 @@ object Bounds {
     val reps = Limits(1.0, 200.0, 1.0)
     val seconds = Limits(5.0, 3600.0, 5.0)
     val kg = Limits(0.0, 500.0, 2.5)
+    val lb = Limits(0.0, 1100.0, 5.0)
     val minutes = Limits(5.0, 600.0, 5.0)
 }

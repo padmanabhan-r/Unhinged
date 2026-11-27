@@ -11,6 +11,7 @@ import { dayKey, dayLabel } from '../lib/week'
 import { Dials } from './Dials'
 import { ArrowIcon, LockIcon, Rail } from './Log'
 import { useShowWhere } from '../lib/showWhere'
+import { unitLabel } from '../lib/units'
 
 const fmtWhen = (d: Date) =>
   `${d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
@@ -206,7 +207,7 @@ export function PlanScreen({
                 ) : (
                   <span className="kg">
                     {fmtKg(l.kg)}
-                    <span>kg</span>
+                    <span>{unitLabel()}</span>
                   </span>
                 )}
               </div>

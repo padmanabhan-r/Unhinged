@@ -27,6 +27,7 @@ import { Settings } from './screens/Settings'
 import { Tour } from './screens/Tour'
 import { LinePage, LiftPage } from './screens/Detail'
 import type { Line } from './lib/lifts'
+import { useWeightUnit } from './lib/units'
 
 type Tab = 'home' | 'log' | 'plan' | 'history'
 
@@ -193,6 +194,7 @@ export default function App() {
   )
   const hasSample = sessions.some(isSampleSession) || suggestions.some(isSampleSuggestion)
   const account = useAccount()
+  const unit = useWeightUnit()
 
   /** Leaves the tour (or the empty Home) for a tab, with the sample data first if asked for. */
   const enter = (withSample: boolean, to: Tab = 'home') => {
@@ -273,7 +275,8 @@ export default function App() {
           </button>
         </div>
       )}
-      <div className="stage">
+      {/* Every weight on every screen is shown in the unit in use; changing it in Settings redraws them. */}
+      <div className="stage" key={unit}>
         {aiOpen && (
           <Settings
             onClose={() => setAiOpen(false)}

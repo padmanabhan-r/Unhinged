@@ -5,6 +5,7 @@ import type { BodyNote, Session } from '../lib/model'
 import { linesOf } from '../lib/parse'
 import { byDay, dayLabel } from '../lib/week'
 import { LockIcon } from './Log'
+import { fmtWeightWithUnit, unitLabel } from '../lib/units'
 
 const fmtTime = (d: Date) => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 
@@ -127,7 +128,7 @@ export function History({
                         {bests.get(s.id)?.has(st.name.toLowerCase()) && <em className="bestplate small">New best</em>}
                       </span>
                       <span>{fmtWork(st)}</span>
-                      <span>{st.kg === null ? 'bodyweight' : `${fmtKg(st.kg)} kg`}</span>
+                      <span>{st.kg === null ? 'bodyweight' : `${fmtKg(st.kg)} ${unitLabel()}`}</span>
                     </li>
                   ))}
                   {s.classes.map((c, i) => (
@@ -179,7 +180,7 @@ export function History({
 
 /** A note about the body as it was typed, with what was picked out of it. Shown only here, on this device. */
 function NoteLine({ note, now, dated, onDelete }: { note: BodyNote; now: Date; dated?: boolean; onDelete?: (n: BodyNote) => void }) {
-  const picked = [note.weightKg !== null ? `${note.weightKg} kg` : '', ...note.niggles.map((g) => (g.side ? `${g.side} ${g.area}` : g.area))].filter(Boolean)
+  const picked = [note.weightKg !== null ? fmtWeightWithUnit(note.weightKg) : '', ...note.niggles.map((g) => (g.side ? `${g.side} ${g.area}` : g.area))].filter(Boolean)
   return (
     <div className="hnote">
       <small>

@@ -104,6 +104,8 @@ class AppState(
     val private: PrivateStorage = privateStorage(MemoryTextStore()),
     /** The cloud copy of sessions and suggested sessions, off until the person turns it on. Null in tests. */
     val backup: site.hammerlimbo.unhinged.sync.Backup? = null,
+    /** The phone's region ("US"), for the weight unit before one is chosen. Null in tests: kilograms. */
+    region: String? = null,
 ) {
     /** Keeps a flag on something a model wrote, and sends it to us so it can be looked at. */
     fun report(r: site.hammerlimbo.unhinged.core.Report) {
@@ -264,6 +266,19 @@ class AppState(
     /** Whether answers say where they were made. Off unless switched on under Developer details. */
     var showWhere by mutableStateOf(notes.read("showWhere.v1") == "yes")
         private set
+
+    /** Kilograms or pounds: kept from before, else from the phone's region. Every weight is stored in kilograms. */
+    var weightUnit by mutableStateOf(
+        (notes.read("unit.v1")?.let { k -> site.hammerlimbo.unhinged.core.WeightUnit.entries.firstOrNull { it.label == k } }
+            ?: site.hammerlimbo.unhinged.core.unitForRegion(region)).also { site.hammerlimbo.unhinged.core.Units.current = it },
+    )
+        private set
+
+    fun chooseWeightUnit(unit: site.hammerlimbo.unhinged.core.WeightUnit) {
+        notes.write("unit.v1", unit.label)
+        site.hammerlimbo.unhinged.core.Units.current = unit
+        weightUnit = unit
+    }
 
     fun setShowWhereOn(on: Boolean) {
         notes.write("showWhere.v1", if (on) "yes" else "")
@@ -498,8 +513,10 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
         if (shouldPlan(suggestions, sessions, java.time.LocalDateTime.now(zone))) state.writeTomorrow(today, zone, auto = true)
     }
 
-    // Whether answers say where they were made, for every screen below.
+    // Whether answers say where they were made, for every screen below. Every weight is shown in the unit in use, so
+    // choosing another in Settings draws the screens again.
     androidx.compose.runtime.CompositionLocalProvider(LocalShowWhere provides state.showWhere) {
+    androidx.compose.runtime.key(state.weightUnit) {
     // On a tablet the phone layout is kept at a readable width and centred, rather than stretched edge to edge.
     Box(
         Modifier.fillMaxSize()
@@ -564,6 +581,8 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
                 onSignOut = { state.backup?.signOut() },
                 onDelete = { state.backup?.deleteAccount(activity) },
                 sessions = sessions,
+                pounds = state.weightUnit == site.hammerlimbo.unhinged.core.WeightUnit.LB,
+                onPounds = { state.chooseWeightUnit(if (it) site.hammerlimbo.unhinged.core.WeightUnit.LB else site.hammerlimbo.unhinged.core.WeightUnit.KG) },
             )
             Bottom(state.tab, state::go)
             return@Column
@@ -649,6 +668,7 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
         }
 
         Bottom(state.tab, state::go)
+    }
     }
     }
     }

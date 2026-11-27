@@ -389,7 +389,7 @@ fun LinePage(
                             lifts.forEachIndexed { i, l ->
                                 if (i > 0) Rule()
                                 val top = l.top
-                                val best = if (top.kg != null && top.kg > 0) "Top ${fmtKg(top.kg)} kg × ${top.reps ?: "${top.seconds}s"}" else "Top ${fmtWork(top.sets, top.reps, top.seconds)}"
+                                val best = if (top.kg != null && top.kg > 0) "Top ${fmtKg(top.kg)} ${unitLabel()} × ${top.reps ?: "${top.seconds}s"}" else "Top ${fmtWork(top.sets, top.reps, top.seconds)}"
                                 Row(
                                     Modifier.fillMaxWidth().press(sink = 0.99f) { onLift(l.name) }.semantics { role = Role.Button }.padding(vertical = 11.dp),
                                     verticalAlignment = Alignment.CenterVertically,
@@ -543,7 +543,7 @@ fun LiftPage(name: String, sessions: List<Session>, zone: ZoneId, onBack: () -> 
                                 top == null -> append("–")
                                 weighted -> {
                                     append(fmtKg(top.kg ?: 0.0))
-                                    withStyle(unit) { append(" KG ") }
+                                    withStyle(unit) { append(" " + unitLabel().uppercase() + " ") }
                                     append("× ${top.reps ?: "${top.seconds}s"}")
                                 }
                                 else -> {
@@ -561,7 +561,7 @@ fun LiftPage(name: String, sessions: List<Session>, zone: ZoneId, onBack: () -> 
                         BasicText(caps("Est. 1RM"), style = cond(12.sp))
                         BasicText(buildAnnotatedString {
                             append(fmtKg(e1rm))
-                            withStyle(SpanStyle(fontSize = 16.sp, letterSpacing = 0.1.em)) { append(" KG") }
+                            withStyle(SpanStyle(fontSize = 16.sp, letterSpacing = 0.1.em)) { append(" " + unitLabel().uppercase()) }
                         }, style = Type.kg.copy(fontSize = 30.sp, lineHeight = 48.sp, color = Ink.porcelain2))
                     }
                 }
@@ -595,7 +595,7 @@ fun LiftPage(name: String, sessions: List<Session>, zone: ZoneId, onBack: () -> 
                             if (i > 0) Rule()
                             Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 val st = b.station
-                                BasicText(if (weighted) "${fmtKg(st.kg ?: 0.0)} kg × ${st.reps ?: "${st.seconds}s"}" else fmtWork(st.sets, st.reps, st.seconds), Modifier.weight(1f), style = Name)
+                                BasicText(if (weighted) "${fmtKg(st.kg ?: 0.0)} ${unitLabel()} × ${st.reps ?: "${st.seconds}s"}" else fmtWork(st.sets, st.reps, st.seconds), Modifier.weight(1f), style = Name)
                                 BasicText(caps(short(date(b.at))), style = Meta)
                             }
                         }
@@ -610,7 +610,7 @@ fun LiftPage(name: String, sessions: List<Session>, zone: ZoneId, onBack: () -> 
                         Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                             BasicText(caps(short(date(h.at))), Modifier.width(64.dp), style = Meta)
                             val st = h.station
-                            BasicText(fmtWork(st.sets, st.reps, st.seconds) + if (st.kg != null && st.kg > 0) " · ${fmtKg(st.kg)} kg" else "", Modifier.weight(1f), style = Name.copy(fontSize = 16.sp))
+                            BasicText(fmtWork(st.sets, st.reps, st.seconds) + if (st.kg != null && st.kg > 0) " · ${fmtKg(st.kg)} ${unitLabel()}" else "", Modifier.weight(1f), style = Name.copy(fontSize = 16.sp))
                             h.change?.let { c ->
                                 BasicText(c, style = cond(12.sp, if (c == "SAME") Ink.porcelain3 else if (c.startsWith("+")) Ink.porcelain else Ink.porcelain2))
                             }
@@ -634,7 +634,7 @@ private fun LiftChart(history: List<LiftEntry>) {
     Column(Modifier.padding(top = 10.dp)) {
         Canvas(
             Modifier.fillMaxWidth().height(190.dp).semantics {
-                contentDescription = "Top set over the last ${pts.size} sessions: " + kgs.joinToString(", ") { "${fmtKg(it.toDouble())} kg" }
+                contentDescription = "Top set over the last ${pts.size} sessions: " + kgs.joinToString(", ") { "${fmtKg(it.toDouble())} ${unitLabel()}" }
             },
         ) {
             val w = size.width
@@ -687,7 +687,7 @@ private fun LiftChart(history: List<LiftEntry>) {
             val k = cond(11.sp, Ink.porcelain3)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Key { drawRect(Ink.strength, size = Size(16.dp.toPx(), 3.dp.toPx())) }
-                BasicText(caps("Top set, kg"), style = k)
+                BasicText(caps("Top set, ${unitLabel()}"), style = k)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Key { drawLine(Ink.porcelain2, Offset(0f, 1.5.dp.toPx()), Offset(16.dp.toPx(), 1.5.dp.toPx()), 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))) }

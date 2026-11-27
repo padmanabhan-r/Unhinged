@@ -278,7 +278,7 @@ private fun SessionCard(s: Session, zone: ZoneId, notes: List<BodyNote>, onDelet
         for (n in notes) NoteLine(n, null, onDeleteNote, Modifier.padding(top = 8.dp, end = 8.dp))
         VSpace(8.dp)
         for (st in s.stations) {
-            ListRow(st.name, fmtWork(st.sets, st.reps, st.seconds), if (st.kg == null) "bodyweight" else "${fmtKg(st.kg)} kg", numberMiddle = true, best = st.name.lowercase() in bests)
+            ListRow(st.name, fmtWork(st.sets, st.reps, st.seconds), if (st.kg == null) "bodyweight" else "${fmtKg(st.kg)} ${unitLabel()}", numberMiddle = true, best = st.name.lowercase() in bests)
         }
         for (c in s.classes) ListRow(c.name, c.line.label, fmtClassTime(c.minutes), numberMiddle = false)
         OffRailsRow(s, labelled = true, Modifier.padding(end = 8.dp))
@@ -316,7 +316,7 @@ private fun ListRow(name: String, middle: String, right: String, numberMiddle: B
 /** A note about the body as it was typed, with what was picked out of it. Shown only here, on this phone. */
 @Composable
 private fun NoteLine(note: BodyNote, day: String?, onDelete: ((BodyNote) -> Unit)?, modifier: Modifier = Modifier) {
-    val picked = listOfNotNull(note.weightKg?.let { "${fmtKg(it)} kg" }) + note.niggles.map { niggleName(it.area, it.side) }
+    val picked = listOfNotNull(note.weightKg?.let { "${fmtKg(it)} ${unitLabel()}" }) + note.niggles.map { niggleName(it.area, it.side) }
     Column(modifier.fillMaxWidth().dashedBorder(Ink.ruleLift, 12.dp, 1.dp).padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = if (onDelete != null) 0.dp else 10.dp)) {
         LockLabel("Note, kept on this phone" + (day?.let { " · $it" } ?: "") + if (note.easedAt != null) " · gone now" else "")
         BasicText(note.words, Modifier.padding(top = 2.dp, end = 8.dp), style = Type.words.copy(fontSize = Type.small.fontSize * 1.07f, lineHeight = Type.small.lineHeight))
@@ -479,7 +479,7 @@ fun TodayScreen(
                                         if (l.kg == null) Label(if (isBodyweight(l.name)) "Bodyweight" else "Your call")
                                         else BasicText(buildAnnotatedString {
                                             append(fmtKg(l.kg))
-                                            withStyle(SpanStyle(fontSize = Type.label.fontSize, letterSpacing = Type.label.letterSpacing, fontWeight = Type.label.fontWeight, color = Ink.porcelain2)) { append(" KG") }
+                                            withStyle(SpanStyle(fontSize = Type.label.fontSize, letterSpacing = Type.label.letterSpacing, fontWeight = Type.label.fontWeight, color = Ink.porcelain2)) { append(" " + unitLabel().uppercase()) }
                                         }, style = Type.kg)
                                     }
                                     Row(Modifier.height(30.dp), verticalAlignment = Alignment.CenterVertically) {

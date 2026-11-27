@@ -273,7 +273,7 @@ private fun NextSession(view: TodayView, onPlan: () -> Unit, modifier: Modifier 
                 val s = view.suggestion
                 Label(if (view.tomorrow) "Tomorrow" else "Today", bright = true)
                 BasicText(s.why, Modifier.padding(top = 4.dp, end = 8.dp), style = Type.body, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                val rows = s.lifts.map { it.name to fmtWork(it.sets, it.reps, it.seconds) + (it.kg?.let { kg -> " · ${fmtKg(kg)} kg" } ?: "") } +
+                val rows = s.lifts.map { it.name to fmtWork(it.sets, it.reps, it.seconds) + (it.kg?.let { kg -> " · ${fmtKg(kg)} ${unitLabel()}" } ?: "") } +
                     s.activities.map { it.name to fmtMinutes(it.minutes) }
                 Column(Modifier.padding(top = 8.dp, end = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     for ((name, work) in rows.take(NEXT_SHOWN)) {

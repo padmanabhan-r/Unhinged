@@ -1,4 +1,5 @@
 import type { Group, Line } from './lifts'
+import { fmtWeight } from './units'
 
 export const LINE_NAME: Record<Line, string> = { strength: 'Strength', cardio: 'Cardio', sport: 'Sport', mobility: 'Mobility' }
 export const LINES: Line[] = ['strength', 'cardio', 'sport', 'mobility']
@@ -9,7 +10,11 @@ export const GROUPS: Group[] = ['push', 'pull', 'legs', 'core']
 export const fmtDate = (d: Date) =>
   d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
 
-export const fmtKg = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1))
+/** A number as typed: "4", "62.5". */
+export const fmtNumber = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1))
+
+/** A weight stored in kilograms, shown in the unit in use (kilograms or pounds), without the unit. */
+export const fmtKg = (kg: number) => fmtWeight(kg)
 
 /** "4 × 8" for reps, "3 × 45s" for a timed hold. */
 /** "4 × 8", "3 × 45s"; "3 sets" when only the sets were said; "Amount not known" when nothing was (sets 0). */
