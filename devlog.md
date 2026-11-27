@@ -3,7 +3,7 @@
 - **Project:** Unhinged - The Workout Tracker ("No plan. Still counts.")
 - **Event:** #BuildHybridAI 2026 (Google / Firebase, on Devpost)
 - **Team:** padmanabhan-r and Sharmila
-- **What it does:** A workout tracker for people who train however the day allows: type or say what you did in your own words and get it back as structured sets on four lines, with tomorrow's session written each evening. Notes about your body stay on the device.
+- **What it does:** A workout tracker for people who train however the day allows: type or say what you did in your own words and get it back as structured sets on four lines, with a session for tomorrow written from your log. Notes about your body stay on the device.
 - **Problem:** People with no structured workout routine do not fit trackers that assume a programme and a form.
 - **Status:** working on the web (hosted) and live on Google Play (0.3.0 in production; 0.3.8 on internal testing)
 - **Live app:** https://unhinged-log.web.app (web)
@@ -670,7 +670,7 @@ The first real test on two phones: Home first, a plan you can change, and a quie
   week, never anything about the body: without the day, on a Monday morning it called zero so far "a big drop".
   Checked on the web against the cloud model: after a push-only session it named the lopsided week, as Home did.
 - **Plan:** Edit this session, Type your own, Import a plan (photo or PDF) and Write it for me. Editing and typing
-  use the Log screen's own sheet and reader, and save as that day's session, marked "Set by you"; the evening's
+  use the Log screen's own sheet and reader, and save as that day's session, marked "Set by you"; the daily
   automatic writing skips a day that already has one.
 - **Settings:** Your data, About and a folded "Developer details" holding the models, modes, Remote Config and
   the Try-it check. Every row puts its label above its value; checked at 1.3 times the font size on Android.

@@ -190,7 +190,7 @@ export function Home({
                 </li>
                 <li style={{ ['--line' as string]: 'var(--cardio)' }}>
                   <i aria-hidden="true" />
-                  <span>Your next session, written each evening or set by you</span>
+                  <span>Your next session, written for you or set by you</span>
                 </li>
               </ul>
             </section>

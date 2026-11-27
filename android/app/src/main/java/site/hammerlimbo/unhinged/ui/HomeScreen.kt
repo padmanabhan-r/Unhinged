@@ -154,7 +154,7 @@ private val EXAMPLES = listOf("bench 4x8 @60, squats 5x5 @80", "5k run in 28 min
 private val COMING = listOf(
     Line.STRENGTH to "How this week compares with the last, in a line",
     Line.SPORT to "What needs attention: a lopsided week, a week far over your usual, no rest day",
-    Line.CARDIO to "Your next session, written each evening or set by you",
+    Line.CARDIO to "Your next session, written for you or set by you",
 )
 
 /** Home with nothing logged: what to do first, two ways in, and lines to try. */

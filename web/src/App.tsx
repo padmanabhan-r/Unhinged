@@ -82,7 +82,7 @@ export default function App() {
   const ownPlan = currentPlan(useCollection(storage.plans))
   const wide = useMedia(WIDE)
   // A day of the imported plan set by the person as the session for a day: one session per day, so it takes the
-  // place of any other for that day, and the evening writer leaves it alone.
+  // place of any other for that day, and the daily writer leaves it alone.
   const setPlanDay = (day: number, forDay: string) => {
     if (!ownPlan) return
     const s = fromPlanDay(ownPlan, day, storage.sessions.current(), forDay, new Date(), crypto.randomUUID())
@@ -163,7 +163,7 @@ export default function App() {
             ? 'The free cloud allowance is used up for now. It resets daily.'
             : problem === 'app-check'
               ? 'The cloud turned this request down just now. Try again later.'
-              : 'Could not reach the cloud. It will try again this evening while you are online.',
+              : 'Could not reach the cloud. It will try again later, while you are online.',
         )
       })
       .finally(() => setPlanning(false))
@@ -181,7 +181,7 @@ export default function App() {
     }
   }, [])
 
-  // In the evening, once a day, with something logged: write tomorrow's session without being asked.
+  // Once a day, from 5 pm, with something logged: write tomorrow's session without being asked.
   useEffect(() => {
     if (shouldPlan(suggestions, sessions, new Date())) writeTomorrow(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps

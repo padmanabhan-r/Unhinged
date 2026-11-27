@@ -172,7 +172,7 @@ export function Coach({
                       ))}
                     </ul>
                     {t.applied ? (
-                      <p className="applied">Applied. Each evening’s session follows it.</p>
+                      <p className="applied">Applied. Tomorrow’s session follows it.</p>
                     ) : (
                       <button className="btn yes" onClick={() => apply(i)}>
                         Apply to my plan

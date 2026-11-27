@@ -132,7 +132,7 @@ private fun photoToJpeg(resolver: ContentResolver, uri: Uri): ByteArray? {
 
 /**
  * A training plan from a photo or a PDF. The picture or file goes to the cloud to be read; what comes back is
- * shown here to be checked, and is only stored when the person saves it. A saved plan is what each evening's
+ * shown here to be checked, and is only stored when the person saves it. A saved plan is what tomorrow's
  * session then follows.
  */
 @Composable
@@ -233,10 +233,10 @@ fun PlanBox(
                 BasicText("Your plan: ${plan.title}", Modifier.semantics { heading() }, style = Type.heading)
                 val open = remember(plan, next) { next?.let { nextPlanDay(plan, it) } ?: -1 }
                 Days(plan, open = open, pick = dayPick)
-                BasicText(if (dayPick != null) "Each evening’s session follows it, or pick a day yourself." else "Each evening’s session follows it.", style = Type.small.copy(color = Ink.porcelain2))
+                BasicText(if (dayPick != null) "Tomorrow’s session follows it, or pick a day yourself." else "Tomorrow’s session follows it.", style = Type.small.copy(color = Ink.porcelain2))
             }
         } else if (!inline) {
-            BasicText("Have a plan on paper or as a PDF? Import it, and each evening’s session follows it.", style = Type.body)
+            BasicText("Have a plan on paper or as a PDF? Import it, and tomorrow’s session follows it.", style = Type.body)
         }
         if (s is Import.Reading) {
             ReadingCard(s.pdf, s.name)

@@ -73,7 +73,7 @@ fun sampleSessions(today: LocalDate, zone: ZoneId, time: LocalTime = LocalTime.n
     }
 }
 
-/** A session for tomorrow, as the evening suggestion would have written it. */
+/** A session for tomorrow, as the daily suggestion would have written it. */
 fun sampleSuggestion(today: LocalDate, zone: ZoneId, time: LocalTime = LocalTime.now(zone)) = Suggestion(
     id = "sample-suggestion",
     forDay = dayKey(today.plusDays(1)),

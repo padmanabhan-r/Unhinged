@@ -529,7 +529,7 @@ fun TodayScreen(
                 }
                 is TodayView.Done -> {
                     Dials(sessions, null, today, zone, drop = false)
-                    Quiet("Logged today", "Tomorrow’s session is written in the evening, while you are online, and kept here for the gym.") {
+                    Quiet("Logged today", "Tomorrow’s session is written later today, while you are online, and kept here for the gym.") {
                         for (s in view.sessions) {
                             Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.width(18.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(s.line.ink))
@@ -546,8 +546,8 @@ fun TodayScreen(
                     Dials(sessions, null, today, zone, drop = false)
                     Quiet(
                         if (view.hasHistory) "Nothing written for today" else "No session yet",
-                        if (view.hasHistory) "A session for the next day is written each evening from what you have logged, while you are online. It is kept here, so it reads in the gym with no signal."
-                        else "Log what you do for a few days. Each evening a session for the next day is written from it and kept here, so it reads in the gym with no signal.",
+                        if (view.hasHistory) "A session for the next day is written once a day from what you have logged, while you are online. It is kept here, so it reads in the gym with no signal."
+                        else "Log what you do for a few days. A session for the next day is then written from it and kept here, so it reads in the gym with no signal.",
                     ) {}
                     change(null, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp))
                     Remembered(niggles, today, zone, onEased, Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp))

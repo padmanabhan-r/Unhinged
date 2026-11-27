@@ -215,7 +215,7 @@ class AppState(
 
     /**
      * A day of the imported plan set by the person as the session for [forDay]: one session per day, so it takes the
-     * place of any other for that day, and the evening writer leaves it alone.
+     * place of any other for that day, and the daily writer leaves it alone.
      */
     fun setPlanDay(day: Int, forDay: String) {
         val plan = site.hammerlimbo.unhinged.core.currentPlan(storage.plans.items.value) ?: return
@@ -310,7 +310,7 @@ class AppState(
             else if (!auto) planError = when (site.hammerlimbo.unhinged.core.cloudProblemOf(e)) {
                 site.hammerlimbo.unhinged.core.CloudProblem.QUOTA -> "The free cloud allowance is used up for now. It resets daily."
                 site.hammerlimbo.unhinged.core.CloudProblem.APP_CHECK -> "The cloud turned this request down just now. Try again later."
-                else -> "Could not reach the cloud. It will try again this evening while you are online."
+                else -> "Could not reach the cloud. It will try again later, while you are online."
             }
         } finally {
             planning = false
@@ -493,7 +493,7 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
     // One log per day, for days saved twice before that was the rule (or brought in from another device).
     LaunchedEffect(sessions) { state.foldDays(zone) }
 
-    // In the evening, once a day, with something logged: write tomorrow's session without being asked.
+    // Once a day, from 5 pm, with something logged: write tomorrow's session without being asked.
     LaunchedEffect(sessions.size) {
         if (shouldPlan(suggestions, sessions, java.time.LocalDateTime.now(zone))) state.writeTomorrow(today, zone, auto = true)
     }

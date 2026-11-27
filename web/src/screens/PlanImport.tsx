@@ -19,7 +19,7 @@ type State = { kind: 'idle' } | { kind: 'reading'; from: 'pdf' | 'photo'; name: 
 
 /**
  * A training plan from a photo or a PDF. The picture or file goes to the cloud to be read; what comes back is
- * shown here to be checked, and is only stored when the person saves it. A saved plan is what each evening's
+ * shown here to be checked, and is only stored when the person saves it. A saved plan is what tomorrow's
  * session then follows.
  */
 export function PlanImport({
@@ -120,7 +120,7 @@ export function PlanImport({
         <>
           <h3>Your plan: {plan.title}</h3>
           <Days plan={plan} open={next ? nextPlanDay(plan, next) : -1} pick={pick} />
-          <p className="plansmall">Each evening&rsquo;s session follows it, or pick a day yourself.</p>
+          <p className="plansmall">Tomorrow&rsquo;s session follows it, or pick a day yourself.</p>
         </>
       )}
       {state.kind === 'reading' ? (

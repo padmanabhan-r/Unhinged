@@ -72,7 +72,7 @@ export function sampleSessions(now: Date): Session[] {
   })
 }
 
-/** A session for tomorrow, as the evening suggestion would have written it. */
+/** A session for tomorrow, as the daily suggestion would have written it. */
 export function sampleSuggestion(now: Date): Suggestion {
   const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
   return {

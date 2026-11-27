@@ -253,7 +253,7 @@ private fun ProposalCard(p: Proposal, applied: Boolean, newPlan: Boolean, onAppl
         }
         if (applied) {
             BasicText(
-                "Applied. Each evening’s session follows it.",
+                "Applied. Tomorrow’s session follows it.",
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 style = Type.body.copy(color = Ink.mobility, fontWeight = FontWeight.W700),
             )

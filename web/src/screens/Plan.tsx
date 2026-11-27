@@ -24,7 +24,7 @@ const SERVED: Record<Suggestion['servedBy'], string> = {
 
 /**
  * The next session: today's until something is logged today, then tomorrow's. Stored, so it reads with no
- * signal. Written each evening by a model, or edited, typed or imported by the person.
+ * signal. Written once a day by a model, or edited, typed or imported by the person.
  */
 export function PlanScreen({
   suggestions,
@@ -119,7 +119,7 @@ export function PlanScreen({
                   </li>
                 ))}
               </ul>
-              <p>Tomorrow&rsquo;s session is written this evening. Or set it yourself.</p>
+              <p>Tomorrow&rsquo;s session is written later today, while you are online. Or set it yourself.</p>
               <Remembered niggles={niggles} now={now} onEased={onEased} />
               {change()}
             </div>
@@ -128,8 +128,8 @@ export function PlanScreen({
               <h2>Nothing planned yet</h2>
               <p>
                 {view.hasHistory
-                  ? 'Each evening a session for the next day is written from what you have logged. Or set one yourself.'
-                  : 'Log a few workouts and a session for the next day is written each evening. Or set one yourself.'}
+                  ? 'Once a day, a session for the next day is written from what you have logged. Or set one yourself.'
+                  : 'Log a few workouts and a session for the next day is written from them. Or set one yourself.'}
               </p>
               <Remembered niggles={niggles} now={now} onEased={onEased} />
               {change()}

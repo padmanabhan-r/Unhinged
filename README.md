@@ -171,12 +171,12 @@ it is counted in code; nothing here is asked of a model.
     four weeks (no words as typed, no dates, nothing about the body), picks lifts, sets and reps or an activity, and
     each weight is filled in code from your own history. It is stored, so it reads in the gym with no signal. "Edit
     this session" and "Type your own" open the same sheet as the Log screen, read the same way, and save it as that
-    day's session, marked "Set by you"; the evening's writing never overwrites it.
+    day's session, marked "Set by you"; the daily writing never overwrites it.
 11. **A sore knee is remembered, not judged.** After the session arrives from the cloud, the device marks the lifts
     a note from the last week touches and offers a swap from your own history, or to leave the lift out. It says
     what you noted and when. It does not diagnose and does not advise, and "Gone now" stops it.
 12. **Bring your own plan, and talk it through.** Import a training plan from a photo or a PDF. It is read in the
-    cloud, shown a day at a time for you to check, and saved only when you say so; each evening's session then picks
+    cloud, shown a day at a time for you to check, and saved only when you say so; tomorrow's session then picks
     the day of it that suits, and that day opens first. Or pick a day yourself: "Do this tomorrow" on any day of the
     plan sets it as the next session as written, with your own last weights and no model, so it works offline; with
     nothing planned, Home offers the day after the one you last did. "Talk it through with the coach" opens a conversation about
@@ -212,7 +212,7 @@ it is counted in code; nothing here is asked of a model.
 
 | Your plan, a day at a time | Every session, by day |
 |---|---|
-| <img src="assets/screens/web-plan.jpg" alt="Your plan on the Plan screen, read from a PDF: Weekly PPL + Quad plan, a day to a row: Tuesday Push, 8 lifts, closed; Thursday Pull open, the day tomorrow follows, with each lift and its sets and reps; Saturday Legs, closed; and Each evening’s session follows it" /> | <img src="assets/screens/web-history.jpg" alt="The History screen with sample data: sessions grouped under Today and Yesterday, each with the line it is on in that line's colour, the words as typed, its lifts and activities with New best plates on Bench press and Overhead press, and Change and Delete." /> |
+| <img src="assets/screens/web-plan.jpg" alt="Your plan on the Plan screen, read from a PDF: Weekly PPL + Quad plan, a day to a row: Tuesday Push, 8 lifts, closed; Thursday Pull open, with each lift and its sets and reps and Do this tomorrow under them; Saturday Legs, closed; and Tomorrow’s session follows it, or pick a day yourself" /> | <img src="assets/screens/web-history.jpg" alt="The History screen with sample data: sessions grouped under Today and Yesterday, each with the line it is on in that line's colour, the words as typed, its lifts and activities with New best plates on Bench press and Overhead press, and Change and Delete." /> |
 
 | Talking the plan through with the coach | The coach on Android |
 |---|---|
@@ -290,7 +290,7 @@ Four of Firebase AI Logic's inference modes are in use, one chosen per feature:
 | Reading a line | `PREFER_ON_DEVICE` | It happens between sets, often with no signal, many times a session: on the device it is free and needs no network. A phone or browser with no model reads it in the cloud, so nobody is locked out |
 | Notes about the body | `ONLY_ON_DEVICE` | Private by design: no cloud path exists, the answer is kept only if `inferenceSource` says on-device, and the note is removed from the line before any cloud prompt is built |
 | How you are doing (Home's sentence) | `PREFER_ON_DEVICE` | Phrases facts already counted in code; short, and fine on the device |
-| Tomorrow's session | `PREFER_IN_CLOUD` | Weighs four weeks of counts, so it runs in the cloud in the evening while online and is stored for the gym; on the device when offline; written in code from your own log when neither can answer |
+| Tomorrow's session | `PREFER_IN_CLOUD` | Weighs four weeks of counts, so it runs in the cloud once a day while online and is stored for the gym; on the device when offline; written in code from your own log when neither can answer |
 | Voice | `ONLY_IN_CLOUD` | The on-device models take no audio through Firebase AI Logic. The app asks once first, because speaking sends everything said |
 | Plan import | `ONLY_IN_CLOUD` | A photo or a PDF of a page of small type; the on-device models take neither |
 | The coach | `ONLY_IN_CLOUD` | A conversation over the plan and four weeks of counts; Firebase AI Logic holds a conversation only in the cloud. Notes about the body never go: only limits the person shares, made in code from the part of the body and the side |

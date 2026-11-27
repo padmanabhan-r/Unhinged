@@ -16,7 +16,7 @@ with Google), Firestore and Remote Config. No cross-platform framework. The web 
 
 Adults who train without a structured workout routine: they lift, take classes, do whatever the day allows, and
 do not follow a programme. They log one-handed on a gym floor between sets or straight after a class, with a
-sweaty thumb, bright overhead light and sometimes no signal. In the evening, on the sofa, they look at what
+sweaty thumb, bright overhead light and sometimes no signal. Later, on the sofa, they look at what
 tomorrow could be. The first two users are the builder and his wife.
 
 ## Product Purpose
@@ -28,7 +28,7 @@ your own words; it turns that into structured sets while you are still typing; y
 save with one tap.
 
 Success: logging is faster than any form-based tracker, correcting a misread is faster than retyping, and the
-evening suggestion is something you actually follow.
+suggestion for tomorrow is something you actually follow.
 
 ## Positioning
 
@@ -46,7 +46,7 @@ Tagline: "No plan. Still counts."
 - Guesses are flagged, never hidden. Nothing is saved without a glance.
 - Where each answer was made is plumbing a person logging a workout does not need, so it is hidden; one switch
   under Settings, Developer details, labels every answer with it, for a demo or a judge.
-- Tomorrow's session is prepared while online in the evening and kept on the phone, so the gym session works
+- Tomorrow's session is prepared once a day while online and kept on the phone, so the gym session works
   offline.
 - Numbers (sets per muscle, days since a muscle was trained, best lifts) are computed in code, not by the model.
 - The first open is a short tour, ending with the offer to sign in. An empty Home offers two ways in, lines to tap,

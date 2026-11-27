@@ -77,7 +77,7 @@ private val BODIES = listOf(
     "Lifting, a run, a game of badminton, a class: say what you did, the way you would text it. Unhinged counts it for you.",
     "Strength counts sets. Cardio, Sport and Mobility count minutes. Whatever the day allowed lands on one of them, and anything can be fixed with a tap.",
     "Home sums up your week and points out what needs attention, like a side you keep skipping or a week with no rest day.",
-    "Each evening a session for the next day is suggested from what you have done. Change it, type your own, or bring a plan from a photo.",
+    "A session for the next day is suggested from what you have done. Change it, type your own, or bring a plan from a photo.",
     "Sign in with Google and what you log on your phone shows up on the web, and back again. Notes about your body stay on the device you wrote them on.",
 )
 

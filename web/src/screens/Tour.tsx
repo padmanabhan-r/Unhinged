@@ -27,7 +27,7 @@ const PAGES: Array<{ line: Line; title: string; body: string }> = [
   {
     line: 'mobility',
     title: 'Tomorrow, sorted',
-    body: 'Each evening a session for the next day is suggested from what you have done. Change it, type your own, or bring a plan from a photo.',
+    body: 'A session for the next day is suggested from what you have done. Change it, type your own, or bring a plan from a photo.',
   },
 ]
 
