@@ -15,7 +15,7 @@ enum class ReaderState(val text: String) {
     OFFLINE_RULES("Offline: clean shorthand only; the rest waits for a signal"),
     QUOTA_DEVICE("Cloud allowance used up for today: read on this phone"),
     QUOTA_RULES("Cloud allowance used up for today: clean shorthand only"),
-    BLOCKED("The cloud did not accept this app; clean shorthand only"),
+    BLOCKED("Reading in the cloud is paused for now; clean shorthand still reads"),
     RULES("Read on this phone"),
     ;
 

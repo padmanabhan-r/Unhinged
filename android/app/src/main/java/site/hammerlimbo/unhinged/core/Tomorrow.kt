@@ -93,7 +93,9 @@ fun planPrompt(d: Digest, instructions: String = DEFAULT_SETTINGS.planInstructio
     "Active ${d.activeDays} of the last 28 days; last session ${d.daysSinceAny?.let { "$it days ago" } ?: "never"}.",
     // Only the lines the person uses: a line with nothing logged is not "rested", and was read as if it were.
     "Lines: " + Line.entries.filter { d.lines.getValue(it).since != null }.joinToString("; ") { "${it.key}: ${d.lines.getValue(it).days} days in 4 weeks, last ${ago(d.lines.getValue(it).since)}" }.ifEmpty { "none yet" },
-    "Strength by part of the body: " + Group.entries.joinToString("; ") { val g = d.groups.getValue(it); "${it.key}: ${g.sets7} sets this week, ${g.sets28} in 4 weeks, last ${ago(g.since)}" },
+    // Only the parts trained: "core: last never" read as "rested longest", and a plank came back for someone who had
+    // never done one.
+    "Strength by part of the body: " + Group.entries.filter { d.groups.getValue(it).since != null }.joinToString("; ") { val g = d.groups.getValue(it); "${it.key}: ${g.sets7} sets this week, ${g.sets28} in 4 weeks, last ${ago(g.since)}" }.ifEmpty { "none yet" },
     "Lifts done: " + (d.lifts.take(20).joinToString("; ") { "${it.name} (${it.group?.key ?: "other"}) ${it.lastReps ?: ""} reps, ${it.since} days ago" }.ifEmpty { "none" }),
     "Activities done: " + (d.activities.joinToString("; ") { "${it.name} (${it.line.key}) ${it.times} times, ${it.minutes} min" }.ifEmpty { "none" }),
     "Suggest only lifts and activities from the lists above. A line or an activity with nothing logged is not rested: leave it out.",
@@ -110,9 +112,12 @@ private fun JsonObject.str(key: String): String? = (this[key] as? JsonElement)?.
  * Turns the planner's answer into a stored suggestion, or null when it does not fit. Names are matched to the
  * app's own lifts; each weight is the person's last weight for that lift, counted in code.
  */
-fun toSuggestion(json: JsonElement?, sessions: List<Session>, forDay: LocalDate, servedBy: ServedBy, now: Instant): Suggestion? {
+fun toSuggestion(json: JsonElement?, sessions: List<Session>, forDay: LocalDate, servedBy: ServedBy, now: Instant, plan: Plan? = null): Suggestion? {
     val p = json as? JsonObject ?: return null
     val last = lastWeightFrom(sessions)
+    // A lift counts only if the person has logged it or their plan has it, as with activities below.
+    val known = (sessions.flatMap { s -> s.stations.map { it.name } } + plan?.days.orEmpty().flatMap { d -> d.lifts.map { it.name } })
+        .map { findLift(it).info.name }.toSet()
     val lifts = mutableListOf<PlannedLift>()
     for (raw in (p["lifts"] as? JsonArray).orEmpty()) {
         val l = raw as? JsonObject ?: continue
@@ -123,7 +128,7 @@ fun toSuggestion(json: JsonElement?, sessions: List<Session>, forDay: LocalDate,
         val reps = if (seconds == null) l.int("reps", 1, 50) else null
         if (reps == null && seconds == null) continue
         val info = findLift(name).info
-        if (lifts.any { it.name == info.name }) continue
+        if (info.name !in known || lifts.any { it.name == info.name }) continue
         lifts += PlannedLift(info.name, info.group, sets, reps, seconds, last(info.name))
     }
     // An activity counts only if the person has logged it: the model once offered football to someone who never plays.

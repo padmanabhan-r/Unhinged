@@ -451,7 +451,7 @@ export async function planTomorrow(sessions: Session[], now = new Date(), plan: 
   const served = result.response.inferenceSource === InferenceSource.ON_DEVICE ? 'on-device' : 'cloud'
   recordModelCall('model_plan', served, started, Date.now() - started)
   if (served === 'cloud' && kv) spendCloudCall(kv, now)
-  return toSuggestion(parseModelText(result.response.text()), sessions, tomorrowOf(now), served, new Date())
+  return toSuggestion(parseModelText(result.response.text()), sessions, tomorrowOf(now), served, new Date(), plan)
 }
 
 /**

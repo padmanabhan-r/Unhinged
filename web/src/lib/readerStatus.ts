@@ -83,7 +83,7 @@ export const STATE_TEXT: Record<ReaderState, string> = {
   'offline-rules': 'Offline: clean shorthand only; the rest waits for a signal',
   'quota-device': 'Cloud allowance used up for today: read on this device',
   'quota-rules': 'Cloud allowance used up for today: clean shorthand only',
-  blocked: 'The cloud did not accept this app; clean shorthand only',
+  blocked: 'Reading in the cloud is paused for now; clean shorthand still reads',
   rules: 'Read on this device',
 }
 

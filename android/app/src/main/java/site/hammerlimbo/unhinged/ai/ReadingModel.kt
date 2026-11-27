@@ -505,7 +505,7 @@ class ReadingModel(
         val served = if (r.inferenceSource == InferenceSource.ON_DEVICE) site.hammerlimbo.unhinged.core.ServedBy.ON_DEVICE else site.hammerlimbo.unhinged.core.ServedBy.CLOUD
         stopTrace(trace, if (served == site.hammerlimbo.unhinged.core.ServedBy.ON_DEVICE) "on-device" else "cloud")
         if (served == site.hammerlimbo.unhinged.core.ServedBy.CLOUD) budget.spend(today)
-        return site.hammerlimbo.unhinged.core.toSuggestion(site.hammerlimbo.unhinged.core.parseModelText(r.text.orEmpty()), sessions, today.plusDays(1), served, java.time.Instant.now())
+        return site.hammerlimbo.unhinged.core.toSuggestion(site.hammerlimbo.unhinged.core.parseModelText(r.text.orEmpty()), sessions, today.plusDays(1), served, java.time.Instant.now(), plan)
     }
 
     /** Whether Firebase is set up in this build, so the model can be asked at all. */

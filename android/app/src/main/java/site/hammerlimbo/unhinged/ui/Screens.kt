@@ -534,7 +534,9 @@ fun TodayScreen(
                             Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.width(18.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(s.line.ink))
                                 HSpace(8.dp)
-                                BasicText("${s.line.label} line", Modifier.weight(1f), style = Type.row)
+                                // The lines the session is on, from what is in it: lifts and a run are on Strength and Cardio.
+                                val on = site.hammerlimbo.unhinged.core.linesOf(s.stations, s.classes).ifEmpty { listOf(s.line) }.map { it.label }
+                                BasicText(if (on.size == 1) "${on[0]} line" else on.dropLast(1).joinToString(", ") + " and " + on.last(), Modifier.weight(1f), style = Type.row)
                                 BasicText(savedSummary(s), style = Type.body)
                             }
                         }

@@ -113,7 +113,9 @@ export function planPrompt(d: Digest, instructions: string = DEFAULTS.planInstru
     `Active ${d.activeDays} of the last 28 days; last session ${d.daysSinceAny === null ? 'never' : d.daysSinceAny + ' days ago'}.`,
     // Only the lines the person uses: a line with nothing logged is not "rested", and was read as if it were.
     'Lines: ' + (LINES.filter((l) => d.lines[l].since !== null).map(line).join('; ') || 'none yet'),
-    'Strength by part of the body: ' + GROUPS.map(group).join('; '),
+    // Only the parts trained: "core: last never" read as "rested longest", and a plank came back for someone who
+    // had never done one.
+    'Strength by part of the body: ' + (GROUPS.filter((g) => d.groups[g].since !== null).map(group).join('; ') || 'none yet'),
     'Lifts done: ' + (lifts.join('; ') || 'none'),
     'Activities done: ' + (acts.join('; ') || 'none'),
     'Suggest only lifts and activities from the lists above. A line or an activity with nothing logged is not rested: leave it out.',
@@ -137,10 +139,23 @@ const int = (x: unknown, lo: number, hi: number) => (typeof x === 'number' && Nu
  * Turns the planner's answer into a stored suggestion, or null when it does not fit. Names are matched to the
  * app's own lifts; each weight is the person's last weight for that lift, counted in code.
  */
-export function toSuggestion(json: unknown, sessions: Session[], forDay: Date, servedBy: Suggestion['servedBy'], now: Date): Suggestion | null {
+export function toSuggestion(
+  json: unknown,
+  sessions: Session[],
+  forDay: Date,
+  servedBy: Suggestion['servedBy'],
+  now: Date,
+  plan: Plan | null = null,
+): Suggestion | null {
   const p = json as RawPlan
   if (!p || typeof p !== 'object') return null
   const last = lastWeightFrom(sessions)
+  // A lift counts only if the person has logged it or their plan has it, as with activities below.
+  const known = new Set(
+    [...sessions.flatMap((s) => s.stations.map((st) => st.name)), ...(plan?.days.flatMap((d) => d.lifts.map((l) => l.name)) ?? [])].map(
+      (n) => findLift(n).info.name,
+    ),
+  )
   const lifts: PlannedLift[] = []
   for (const l of p.lifts ?? []) {
     if (typeof l?.name !== 'string' || !l.name.trim()) continue
@@ -149,7 +164,7 @@ export function toSuggestion(json: unknown, sessions: Session[], forDay: Date, s
     const reps = seconds === null ? int(l.reps, 1, 50) : null
     if (sets === null || (reps === null && seconds === null)) continue
     const { info } = findLift(l.name)
-    if (lifts.some((x) => x.name === info.name)) continue
+    if (!known.has(info.name) || lifts.some((x) => x.name === info.name)) continue
     lifts.push({ name: info.name, group: info.group, sets, reps, seconds, kg: last(info.name) })
   }
   // An activity counts only if the person has logged it: the model once offered football to someone who never plays.

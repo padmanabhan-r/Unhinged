@@ -115,7 +115,7 @@ export function PlanScreen({
                 {view.sessions.map((s) => (
                   <li key={s.id} style={{ ['--line' as string]: `var(--${s.line})` }}>
                     <i />
-                    <span>{LINE_NAME[s.line]} line</span>
+                    <span>{doneLines(s)}</span>
                     <span>{doneSummary(s)}</span>
                   </li>
                 ))}
@@ -337,11 +337,22 @@ function Remembered({ niggles, now, onEased }: { niggles: ActiveNiggle[]; now: D
   )
 }
 
+/** The lines a session is on, from what is in it: a session with lifts and a run is on Strength and Cardio. */
+function doneLines(s: Session): string {
+  const lines = linesOf(s.stations, s.classes)
+  const names = (lines.length ? lines : [s.line]).map((l) => LINE_NAME[l])
+  return names.length === 1 ? `${names[0]} line` : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+}
+
 function doneSummary(s: Session): string {
   const parts: string[] = []
   if (s.stations.length) parts.push(`${s.stations.length} ${s.stations.length === 1 ? 'lift' : 'lifts'}`)
   const minutes = s.classes.reduce((n, c) => n + c.minutes, 0)
-  if (s.classes.length) parts.push(`${s.classes.map((c) => c.name).join(', ')}, ${fmtMinutes(minutes)}`)
+  // The same activity twice in a day is said once with a count: "Run ×2", not "Run, Run".
+  const counts = new Map<string, number>()
+  for (const c of s.classes) counts.set(c.name, (counts.get(c.name) ?? 0) + 1)
+  const named = [...counts].map(([name, n]) => (n > 1 ? `${name} ×${n}` : name))
+  if (s.classes.length) parts.push(`${named.join(', ')}, ${fmtMinutes(minutes)}`)
   return parts.join(' · ')
 }
 

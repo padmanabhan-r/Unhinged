@@ -207,7 +207,7 @@ export function Log({
       ? null
       : answer?.state === 'failed'
         ? answer.why === 'app-check'
-          ? 'The cloud did not accept this app, so this could not be read. Add it by hand below.'
+          ? 'Reading in the cloud is paused for now, so this could not be read. Add it by hand below, or reload the page and try again.'
           : answer.why === 'network'
             ? 'Could not reach the cloud. Add it by hand below, or try again with a signal.'
             : answer.why === 'quota'

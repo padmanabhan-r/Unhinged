@@ -42,6 +42,8 @@ describe('digest', () => {
     const p = planPrompt(withNote)
     expect(p).not.toMatch(/twingy|heavy|felt|2026/)
     expect(p).toContain('pull: 8 sets this week')
+    // No core work logged: core is left out, not offered as "rested longest".
+    expect(p).not.toMatch(/core:/)
   })
 })
 
@@ -63,6 +65,13 @@ describe('toSuggestion', () => {
     expect(s.activities).toEqual([{ name: 'Badminton', minutes: 60, line: 'sport' }])
     expect(toSuggestion({ lifts: [], activities: [] }, history, tomorrowOf(NOW), 'cloud', NOW)).toBeNull()
     expect(toSuggestion('nonsense', history, tomorrowOf(NOW), 'cloud', NOW)).toBeNull()
+  })
+  it('drops a lift the person has never logged, unless their plan has it', () => {
+    const answer = { line: 'strength', why: 'x', lifts: [{ name: 'plank', sets: 3, reps: null, seconds: 45 }, { name: 'rows', sets: 4, reps: 10, seconds: null }], activities: [] }
+    expect(toSuggestion(answer, history, tomorrowOf(NOW), 'cloud', NOW)!.lifts.map((l) => l.name)).toEqual(['Barbell row'])
+    const plan = { id: 'p', at: NOW.toISOString(), title: 'Mine', from: 'typed' as const, days: [{ name: 'Day 1', lifts: [{ name: 'Plank', group: 'core' as const, sets: 3, reps: null, seconds: 45, kg: null }] }] }
+    expect(toSuggestion(answer, history, tomorrowOf(NOW), 'cloud', NOW, plan)!.lifts.map((l) => l.name)).toEqual(['Plank', 'Barbell row'])
+    expect(toSuggestion({ ...answer, lifts: [answer.lifts[0]] }, history, tomorrowOf(NOW), 'cloud', NOW)).toBeNull()
   })
 })
 

@@ -176,7 +176,7 @@ fun LogScreen(
     val emptyWhy: String? = when {
         !hasWorkout || read.isNotEmpty() || readingNow -> null
         answer is ModelState.Failed -> when (answer.why) {
-            CloudProblem.APP_CHECK -> "The cloud did not accept this app, so this could not be read. Add it by hand below."
+            CloudProblem.APP_CHECK -> "Reading in the cloud is paused for now, so this could not be read. Add it by hand below, or try again later."
             CloudProblem.NETWORK -> "Could not reach the cloud. Add it by hand below, or try again with a signal."
             CloudProblem.QUOTA -> "Cloud allowance used up for today. Add it by hand below."
             null -> "Could not read this. Add it by hand below."

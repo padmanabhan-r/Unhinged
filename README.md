@@ -46,7 +46,7 @@
 
 <a href="https://play.google.com/store/apps/details?id=site.hammerlimbo.unhinged"><img src="assets/store/play-qr.png" width="200" alt="QR code that opens Unhinged - The Workout Tracker on Google Play" /></a>
 <a href="https://play.google.com/store/apps/details?id=site.hammerlimbo.unhinged"><img src="assets/store/google-play-badge.png" height="80" alt="Get it on Google Play" /></a><br />
-<sub>Scan to install on Android, from Google Play</sub>
+<sub>Scan to install on Android. Google Play and the Google Play logo are trademarks of Google LLC.</sub>
 
 ![React](assets/badges/react.svg)
 ![TypeScript](assets/badges/typescript.svg)
@@ -61,6 +61,7 @@ Unhinged is a workout tracker for people who train however the day allows. Some 
 a run, a game of badminton or a Pilates class, and no week looks like the last. You say what you did in your own
 words; it comes back sorted onto four lines and counted, for you to check before anything is saved. Every number
 behind your week then opens into detail: your usual, push against pull, a lift's best and its estimated one-rep max.
+Most trackers want a plan first and a number in every box; this one takes the day as it came.
 
 Built for [#BuildHybridAI 2026](https://firebasehybridaihackathon.devpost.com/). Every line is read through Firebase
 AI Logic, on the device where it can (Gemini Nano in Chrome and on Android) and in the cloud where it cannot, and
@@ -81,8 +82,8 @@ has no place at all for the game of football that replaced the gym. So unstructu
 a notes app that cannot add anything up.
 
 It is not only us. A 2024 review in the Journal of Medical Internet Research found that in most of the studies it
-covered, more than half of the people using a health app had stopped within 100 days, and it lists burdensome data
-entry among the reasons ([Kidman and colleagues, JMIR 2024](https://www.jmir.org/2024/1/e56897/)).
+covered, more than half of the people using a health app had stopped within 100 days (a median of about 70%), and
+burdensome data entry is among the reasons it discusses ([Kidman and colleagues, JMIR 2024](https://www.jmir.org/2024/1/e56897/)).
 
 ## How it works
 
@@ -218,7 +219,7 @@ it is counted in code; nothing here is asked of a model.
 
 | Tomorrow, written in the cloud for the week you had | Yours to change |
 |---|---|
-| <img src="assets/screens/web-plan-next.jpg" alt="The Plan screen: Tomorrow on the Strength line, Pull exercises have rested longest this week, written in the cloud on Mon 23 Nov at 14:08 with a Report control, then Barbell row 3 x 8 at 47.5 kg, Lat pulldown 3 x 10 and Face pull marked Your call, and a Do it now instead button." /> | <img src="assets/screens/web-change.jpg" alt="Further down the Plan screen: 3 lifts, 9 sets, then Change the plan with four buttons, Edit this session, Type your own, Import a plan (photo or PDF) with a line saying the file is sent to the cloud to be read and not kept, and Write it for me." /> |
+| <img src="assets/screens/web-plan-next.jpg" alt="The Plan screen: Tomorrow on the Strength line, Pull exercises have rested longest this week, written in the cloud on Mon 23 Nov at 14:08 with a Report control, then Barbell row 3 x 8 at 47.5 kg, Lat pulldown 3 x 10 and Face pull marked Your call, and a Do it now instead button." /> | <img src="assets/screens/web-change.jpg" alt="Further down the Plan screen: Face pull 3 x 15 at 20 kg, 4 lifts and 13 sets, then Change the plan: Talk it through with the coach, Edit this session, Type your own, and Import a plan (photo or PDF), with a note that the photo or PDF is sent to the cloud to be read and is not kept." /> |
 
 | Your plan, a day at a time | Every session, by day |
 |---|---|
@@ -230,7 +231,7 @@ it is counted in code; nothing here is asked of a model.
 
 | Settings: the account, your data and the terms | Developer details, opened |
 |---|---|
-| <img src="assets/screens/web-settings.jpg" alt="Settings: Account, with Sign in to keep your log on your phone and on the web and a Continue with Google button; Your data, with Your log on this device and Notes about your body on this device only, never sent; About with the adults-only and no-medical-advice line, a Privacy policy link and Version 0.3.0; Show the tour again." /> | <img src="assets/screens/web-dev.jpg" alt="Developer details at the bottom of Settings: Ready on this device, gemini-3.5-flash-lite in the cloud, words read on this device first, tomorrow written in the cloud first, settings from Firebase Remote Config fetched at 2:05 PM, and the Try it check answered Read on this device in 1120 ms." /> |
+| <img src="assets/screens/web-settings.jpg" alt="Settings: Account, with Sign in to keep your log on your phone and on the web and a Continue with Google button; Your data, with Your log on this device and Notes about your body on this device only, never sent; Units, with a Weights in pounds switch: a number typed with no unit is read as kilograms, type lb to log pounds." /> | <img src="assets/screens/web-dev.jpg" alt="Developer details at the bottom of Settings: Ready on this device, gemini-3.5-flash-lite in the cloud, words read on this device first, tomorrow written in the cloud first, settings from Firebase Remote Config fetched at 2:05 PM, and the Try it check answered Read on this device in 1120 ms." /> |
 
 The web address opens on a front page; the app is one tap away at `/app`, and opens with a short tour.
 
@@ -265,16 +266,17 @@ written by code.
 
 ## Real runs
 
-Measured between 20 and 27 November 2026. The first two line-reading rows use the 53 test lines we had then
-(`shared/shorthand-cases.json`, now 54), measured with the earlier reader, which sent the model only the parts the
-rules could not read. Today's reader sends the whole line; the two reader check rows measure it.
+Measured between 20 and 27 November 2026. The first two rows are today's reader, which sends the model the whole
+line, run on our 54 shared test lines (`shared/shorthand-cases.json`) with the reader check in Settings, Developer
+details. The two "earlier reader" rows used 53 of those lines and sent the model only the parts the rules could not
+read.
 
 | What | Result | How it was measured |
 |---|---|---|
-| Lines read correctly, rules then the model | **52 of 53** with the model on the device (Chrome), **51 of 53** with the model in the cloud; the rules alone read **39** | `shared/shorthand-cases.json`; device path in Chrome, cloud path with `npm run eval:cloud` |
-| Time for the model to read a line the rules could not | Median **about 2.4 s** on both paths (14 of the 53 lines need it) | Same runs |
-| Today's reader, whole line to the model in the cloud | **49 of 54** read exactly as expected; 3 read differently, 2 not answered (network errors); median **2.9 s** | The reader check in Settings, Developer details, on unhinged-log.web.app with the 54 shared lines, cloud only, 25 November |
-| Today's reader, whole line to the model **on the device** (Chrome on a Mac) | **51 of 54** read exactly as expected, all 54 answered on the device; median **4.0 to 6.8 s**. Before its answer was checked against the rules: **37 of 54** | The same reader check, on this device only, 27 November. The model's answer is checked against what the rules read in the same words: their numbers win where the line states them ("1 hr" is 60 minutes, a weight after "@"), and items the small model made up are dropped (`checkWithRules`, web and Android) |
+| Lines read, whole line to the model **on the device** (Chrome on a Mac) | **51 of 54** read exactly as expected, all 54 answered on the device; median **4.0 to 6.8 s**. Before its answer was checked against the rules: **37 of 54** | The same reader check, on this device only, 27 November. The model's answer is checked against what the rules read in the same words: their numbers win where the line states them ("1 hr" is 60 minutes, a weight after "@"), and items the small model made up are dropped (`checkWithRules`, web and Android) |
+| Lines read, whole line to the model in the cloud | **49 of 54** read exactly as expected; 3 read differently, 2 not answered (network errors); median **2.9 s** | The reader check in Settings, Developer details, on unhinged-log.web.app with the 54 shared lines, cloud only, 25 November |
+| Earlier reader (21 Nov), rules then the model on the parts they could not read | **52 of 53** with the model on the device (Chrome), **51 of 53** with the model in the cloud; the rules alone read **39** | `shared/shorthand-cases.json`; device path in Chrome, cloud path with `npm run eval:cloud` |
+| Earlier reader: time for the model to read a line the rules could not | Median **about 2.4 s** on both paths (14 of the 53 lines need it) | Same runs |
 | Same reading on both platforms | Web and Android rules read exactly the same 39 lines | `shared/rules-passing.json`, checked by both test suites |
 | A note about the body never leaves the device | With every request body recorded, **none** carried a word of the note, on the device path or the cloud path; the cloud prompt ended at the workout | Chrome on a Mac, `fetch`, XHR and beacon bodies recorded while a line with a note was read and saved |
 | A spoken line | Written down in the cloud in **3.2 s**, then read on the device as Bench press 4 × 8 at 60 and Squat 5 × 5 at 80 | A 5.3 s clip played into the recorder in place of the microphone |
@@ -283,7 +285,7 @@ rules could not read. Today's reader sends the whole line; the two reader check 
 | A setting changed in the Firebase console | Reached the open app in about **4 s** and changed the planner's answer, with no build and no reload | A prompt published with `firebase deploy --only remoteconfig` while the app was open |
 | A session saved with the cloud copy cut off | Waited in the queue on the device and reached Firestore **0.4 s** after reconnecting | Firestore's network switched off, a session saved, switched back on |
 | Accessibility of the web app | **0 failures** from axe-core 4.10 (WCAG 2.2 AA and best practice) on eight screens at desktop and phone width; no touch target under 24 px; text follows the browser's font size; nothing moves with reduced motion on | The front page, tour, Home, Log, Plan, History and Settings, at 1280 and 390 px in Chrome |
-| Tests | 316 pass on the web, 429 on Android (plus 22 screen renders run on request), 11 on the Firestore rules in the emulator | `npm test`; `./gradlew :app:testDebugUnitTest`; `npm run test:rules` |
+| Tests | 355 pass on the web, 438 on Android (plus 22 screen renders run on request), 11 on the Firestore rules in the emulator | `npm test`; `./gradlew :app:testDebugUnitTest`; `npm run test:rules` |
 | Cold start on a phone | 499 ms | OnePlus 11R, Android 16, release-speed build, `adb shell am start -W` |
 | Frame time on a phone at 120 Hz | 50th percentile 8 ms, 90th 16 ms, 99th 26 ms; 3.1% of 581 frames slow | Same phone and build, every screen with scrolling and typing, `adb shell dumpsys gfxinfo` |
 | One prompt through Firebase AI Logic | Chrome on a Mac, on the device: **587 ms**. Same prompt in the cloud (`gemini-3.5-flash-lite`): 2,285 ms on the Mac, 3,395 ms on a phone with no on-device model | The app's one-tap check (Settings, Developer details), on unhinged-log.web.app and the Android debug build |
@@ -405,11 +407,13 @@ run, and is registered under App Check > Apps > Manage debug tokens. The release
 
 ## Status and limits
 
-Working on both platforms: typed logging read by rules and then by a model, notes about the body kept on the device,
+Working on both platforms: typed logging read by rules and then by a model, with the model's reading checked
+against the rules before it is shown, notes about the body kept on the device, earlier days and rest days said in
+words ("rested Monday, Saturday bench 4x8"), one log per day, the "Off the rails" line, kilograms or pounds,
 voice, the confirm sheet with editing by hand, timed activities, the four lines and their dials, History with
 change, delete and undo, Home with how you are doing and what needs attention, the week map, tomorrow's session
-written in the cloud and marked from your notes, editing or typing your own, plan import,
-the reader's state on the Log screen, reporting a model's answer, settings from Remote Config, optional sign-in with
+written in the cloud and marked from your notes, editing or typing your own, plan import, the coach to talk a plan through, "Do this tomorrow" from any plan day,
+the reader check under Developer details, the reader's state on the Log screen, reporting a model's answer, settings from Remote Config, optional sign-in with
 Google and two-way sync, a page for every line and every lift with your usual, new bests, the first-run tour, and
 eight weeks of sample data that is labelled and removed in one tap. The privacy policy is at
 [unhinged-log.web.app/privacy](https://unhinged-log.web.app/privacy).

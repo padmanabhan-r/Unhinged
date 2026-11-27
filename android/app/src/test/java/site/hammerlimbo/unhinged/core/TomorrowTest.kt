@@ -43,6 +43,17 @@ class TomorrowTest {
         val p = planPrompt(digest(history + on(0, "bench 4x8 @60 felt heavy, shoulder twingy"), today, zone))
         assertFalse(Regex("twingy|heavy|felt|2026").containsMatchIn(p))
         assertTrue(p.contains("pull: 8 sets this week"))
+        // No core work logged: core is left out, not offered as "rested longest".
+        assertFalse(p.contains("core:"))
+    }
+
+    @Test
+    fun dropsALiftNeverLoggedUnlessThePlanHasIt() {
+        val answer = parseModelText("""{"line":"strength","why":"x","lifts":[{"name":"plank","sets":3,"seconds":45},{"name":"rows","sets":4,"reps":10}],"activities":[]}""")
+        assertEquals(listOf("Barbell row"), toSuggestion(answer, history, today.plusDays(1), ServedBy.CLOUD, Instant.now())!!.lifts.map { it.name })
+        val plan = Plan("p", "2026-11-20T10:00:00Z", "Mine", "typed", listOf(PlanDay("Day 1", listOf(PlannedLift("Plank", Group.CORE, 3, null, 45, null)))))
+        assertEquals(listOf("Plank", "Barbell row"), toSuggestion(answer, history, today.plusDays(1), ServedBy.CLOUD, Instant.now(), plan)!!.lifts.map { it.name })
+        assertNull(toSuggestion(parseModelText("""{"line":"strength","why":"x","lifts":[{"name":"plank","sets":3,"seconds":45}],"activities":[]}"""), history, today.plusDays(1), ServedBy.CLOUD, Instant.now()))
     }
 
     @Test

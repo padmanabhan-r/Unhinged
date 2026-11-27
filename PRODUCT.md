@@ -57,7 +57,7 @@ Tagline: "No plan. Still counts."
 
 ## Capabilities and Constraints
 
-Shipped (0.3.0; live on Google Play since 23 Nov 2026, and on the web):
+Shipped (0.4.8; on Google Play since 23 Nov 2026, and on the web):
 
 - Typed logging with live parsing; the confirm sheet; save.
 - Voice input: tap the mic, say it, tap again (or hold and let go); the words land in the box for checking.
@@ -75,10 +75,16 @@ Shipped (0.3.0; live on Google Play since 23 Nov 2026, and on the web):
 - Anything timed (a run, a game of badminton, a Pilates class) logged as a block of time with no sets.
 - Four lines hold everything that is logged: Strength (sets), Cardio, Sport and Mobility (minutes). Push, pull,
   legs and core, and each muscle, are detail inside Strength.
+- The coach: talk a plan through in the cloud and apply its changes as a card.
+- "Off the rails": anything that is not a workout (a beer, a cake) kept on its own grey line, with a word back.
+- Earlier days and rest days said in words ("rested Monday, Saturday bench 4x8"); one log per day.
+- A model's reading is checked against the rules before it is shown; the reader check under Developer details runs
+  the shared test lines on this device or in the cloud.
+- Kilograms or pounds, chosen from the region and changeable in Settings.
 
 Constraints:
 
-- Weights in kg.
+- Weights stored in kg; shown and typed in kg or lb.
 - English only. The on-device model handles short, single-turn, structured tasks.
 - Adults only (18+).
 - It logs and remembers injuries and plans around them. It never diagnoses, treats or gives medical advice.
