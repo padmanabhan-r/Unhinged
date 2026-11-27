@@ -6,8 +6,7 @@
 
 ### Messy workouts in. Clean logs out.
 
-<a href="https://play.google.com/store/apps/details?id=site.hammerlimbo.unhinged"><img src="assets/store/google-play-badge.png" height="96" alt="Get it on Google Play" /></a>
-<a href="https://play.google.com/store/apps/details?id=site.hammerlimbo.unhinged"><img src="assets/store/play-qr.png" width="200" alt="QR code that opens Unhinged - The Workout Tracker on Google Play" /></a><br />
+<a href="https://play.google.com/store/apps/details?id=site.hammerlimbo.unhinged"><img src="assets/store/install.png" width="500" alt="QR code that opens Unhinged - The Workout Tracker on Google Play, beside the Get it on Google Play badge" /></a><br />
 <sub>Scan to install on Android. Google Play and the Google Play logo are trademarks of Google LLC.</sub>
 
 [![Open the web app](assets/badges/open-the-web-app.svg)](https://unhinged-log.web.app)
@@ -44,10 +43,6 @@
     </td>
   </tr>
 </table>
-
-<a href="https://play.google.com/store/apps/details?id=site.hammerlimbo.unhinged"><img src="assets/store/play-qr.png" width="200" alt="QR code that opens Unhinged - The Workout Tracker on Google Play" /></a>
-<a href="https://play.google.com/store/apps/details?id=site.hammerlimbo.unhinged"><img src="assets/store/google-play-badge.png" height="80" alt="Get it on Google Play" /></a><br />
-<sub>Scan to install on Android. Google Play and the Google Play logo are trademarks of Google LLC.</sub>
 
 ![React](assets/badges/react.svg)
 ![TypeScript](assets/badges/typescript.svg)
