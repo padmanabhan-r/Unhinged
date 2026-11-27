@@ -4,7 +4,6 @@ open-the-web-app.svg https://img.shields.io/badge/Open_the_web_app-unhinged--log
 setup-guide.svg https://img.shields.io/badge/Setup_guide-run_it_yourself-1f9d55?style=for-the-badge&labelColor=0b0e14
 devlog.svg https://img.shields.io/badge/Devlog-build_history-f4f1e8?style=for-the-badge&labelColor=0b0e14
 product-brief.svg https://img.shields.io/badge/Product_brief-what_it_is-e23b2e?style=for-the-badge&labelColor=0b0e14
-build-plan.svg https://img.shields.io/badge/Build_plan-step_by_step-2f6bff?style=for-the-badge&labelColor=0b0e14
 privacy.svg https://img.shields.io/badge/Privacy-what_leaves_the_device-1f9d55?style=for-the-badge&labelColor=0b0e14
 android-apk.svg https://img.shields.io/badge/Android_APK-v0.3.0-f2a900?style=for-the-badge&labelColor=0b0e14
 event.svg https://img.shields.io/badge/%23BuildHybridAI-2026-f2a900?style=flat-square&labelColor=0b0e14

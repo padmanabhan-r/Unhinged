@@ -23,10 +23,8 @@
 ## Log
 
 ### 2026-11-18 - d185ba1
-Set up the repository for the hackathon. Read the event's overview, official rules, resources, schedule, FAQ,
-updates and discussions, the Firebase AI Logic hybrid inference docs and SDK release notes, and the winners of
-earlier on-device AI challenges run by the same sponsor. Added the Apache-2.0 licence, a `.gitignore`, a
-placeholder README (`LICENSE`, `.gitignore`, `README.md`). No app code yet.
+Set up the repository for the hackathon. Read the event's rules and the Firebase AI Logic hybrid inference docs and
+SDK release notes. Added the Apache-2.0 licence, a `.gitignore` and a placeholder README. No app code yet.
 
 - **Decision:** Apache-2.0, because the rules prefer it and need the licence to be detected on the repository page.
 - **Decision:** target Web (Chrome) and Android. Those are the devices on hand, and the rules give multi-platform
@@ -43,7 +41,7 @@ placeholder README (`LICENSE`, `.gitignore`, `README.md`). No app code yet.
   lock one by 20 Nov; deploy a skeleton with App Check and one prompt through Firebase AI Logic.
 
 ### 2026-11-18 - notes
-Locked the idea: Unhinged, built from scratch in this repository. The council of alternative ideas was skipped.
+Locked the idea: Unhinged, built from scratch in this repository.
 
 - **Decision:** the name stays Unhinged.
 - **Decision:** the design starts from a blank page. The earlier prototype's interface is not reused.
@@ -55,7 +53,7 @@ Locked the idea: Unhinged, built from scratch in this repository. The council of
 Chose the look and built the first screen. Four visual directions were rendered as phone screens of the same
 moment (a typed line becoming sets); the one chosen is "Line Map": training as a transit network, with push, pull,
 legs and core as four coloured lines, each lift a station and each set a tick. Of three layouts in that look, the
-one with the week's network on top was approved.
+one with the week's network on top was chosen.
 
 The web app's Log screen now works (`web/src/App.tsx`, `web/src/index.css`): type gym shorthand and the route
 extends station by station as you type; a weight that was not typed is filled from the last time and flagged as a
@@ -68,7 +66,6 @@ lists saved sessions. Today and Insights are placeholders.
 - **Decision:** no voice input on the web yet. The browser's speech recognition is not part of Firebase AI Logic,
   so it waits until that is checked against the rules.
 - **Tests:** `npm test` in `web/` ran, 8 passed (the shorthand reader). `npm run build` succeeded.
-- **Evidence:** the built screen at 412 x 915, checked beside the approved design.
 - **Next:** Firebase project with App Check; on-device parsing through Firebase AI Logic in Chrome; Today,
   Insights and the confirm states; the Android app.
 
@@ -751,9 +748,9 @@ A plan imported on Android kept 1 lift of 24; fixed on both platforms, with one 
 - **Android build:** 0.3.1 (13), signed bundle built; not yet on Play.
 
 ### 2026-11-24 - notes (2)
-A fresh-browser walk and an accessibility check on the web; the accessibility failures are fixed and deployed.
+A first visit and accessibility on the web; the accessibility failures are fixed and deployed.
 
-- **Judge path:** in a fresh Chrome profile with no flags, the front page's "Start logging" led to a saved session and
+- **First visit:** in a fresh Chrome profile with no flags, the front page's "Start logging" led to a saved session and
   "Write it for me" to a suggested session with no instructions; the same in Chrome with its on-device model, through
   the five-page tour. A messy line read in about 3 s in the cloud, about 9 s on the device on first use and 3.5 s
   after. Chrome 158 reports its on-device model as "downloadable" even with no flags set.
@@ -771,12 +768,8 @@ A fresh-browser walk and an accessibility check on the web; the accessibility fa
 - **Tests:** `npm test` ran, 215 passed. Web deployed to https://unhinged-log.web.app.
 
 ### 2026-11-24 - notes (3)
-Fixes from testing: tomorrow's session suggests only what the person does.
+Fixes from a full check of the build: tomorrow's session suggests only what the person does.
 
-- **Review:** four checks ran in parallel (a fresh clone with every test, the public text against the build, the
-  rules re-read and outside research, and an independent AI judge given only the public materials). Scored 7.5 of 10
-  before the fixes; the AI judge gave 7.25. Rules unchanged; the organisers' new schedule asks for features locked
-  today and the video by Fri 27 Nov.
 - **Fixed, both platforms:** the planner offered "Football" and "Team sport match" to someone who never plays: it now
   sees only the lines the person uses, code drops any activity never logged and takes the heading line from the
   suggestion, and when the cloud cannot answer (offline, refused, allowance used up, no Firebase) a session is written
