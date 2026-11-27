@@ -99,7 +99,7 @@ fun summarise(rows: List<CheckRow>, onDevice: Boolean): CheckSummary {
 private fun kgText(kg: Double) = if (kg % 1.0 == 0.0) kg.toLong().toString() else kg.toString()
 
 private fun show(r: Reading) = (
-    r.lifts.map { "${it.lift} ${it.sets}x${it.reps ?: "${it.seconds}s"}${it.kg?.let { k -> " @${kgText(k)}" } ?: ""}" } +
+    r.lifts.map { "${it.lift} ${it.sets}x${it.reps ?: it.seconds?.let { s -> "${s}s" } ?: "?"}${it.kg?.let { k -> " @${kgText(k)}" } ?: ""}" } +
         r.classes.map { "${it.name} ${it.minutes} min" }
     ).joinToString("; ").ifEmpty { "nothing" }
 

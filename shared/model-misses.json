@@ -1,0 +1,866 @@
+{
+  "about": "What the on-device model in Chrome answered for lines it got wrong in the reader check of 27 Nov 2026 (54 shared lines, 37 exact), and what the app must make of each answer once it is checked against the rules. Used by web and Android tests. Items that leave a key out stand for a small model's answer that left it out.",
+  "cases": [
+    {
+      "id": "miss-01",
+      "text": "rdl 3x10 @70 then lunges 3x12 @16",
+      "intent": "log",
+      "items": [
+        {
+          "kind": "lift",
+          "name": "Deadlift",
+          "sets": 3,
+          "reps": 10,
+          "weight": 70,
+          "unit": "kg"
+        },
+        {
+          "kind": "lift",
+          "name": "Lunges",
+          "sets": 3,
+          "reps": 12,
+          "weight": 16,
+          "unit": "kg"
+        }
+      ],
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Romanian deadlift",
+            "sets": 3,
+            "reps": 10,
+            "kg": 70
+          },
+          {
+            "lift": "Lunges",
+            "sets": 3,
+            "reps": 12,
+            "kg": 16
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "miss-02",
+      "text": "lat pulldown 4 x 12 @ 45",
+      "intent": "log",
+      "items": [
+        {
+          "kind": "lift",
+          "name": "Lat pulldown",
+          "sets": 4,
+          "reps": 12,
+          "weight": null,
+          "unit": null
+        }
+      ],
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Lat pulldown",
+            "sets": 4,
+            "reps": 12,
+            "kg": 45
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "miss-03",
+      "text": "3 sets of 10 curls with 12s",
+      "intent": "log",
+      "items": [
+        {
+          "kind": "lift",
+          "name": "Biceps curl",
+          "sets": 3,
+          "reps": 10,
+          "weight": null,
+          "unit": null
+        }
+      ],
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Biceps curl",
+            "sets": 3,
+            "reps": 10,
+            "kg": 12
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "miss-04",
+      "text": "did 5 by 5 squats at 80",
+      "intent": "log",
+      "items": [
+        {
+          "kind": "lift",
+          "name": "Squat",
+          "sets": 1,
+          "reps": 5,
+          "weight": 80,
+          "unit": "kg"
+        }
+      ],
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Squat",
+            "sets": 5,
+            "reps": 5,
+            "kg": 80
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "miss-05",
+      "text": "bench 4x8 @60 ohp 3x10 @30",
+      "intent": "log",
+      "items": [
+        {
+          "kind": "lift",
+          "name": "Bench press",
+          "sets": 4,
+          "reps": 8,
+          "weight": 60,
+          "unit": "kg"
+        },
+        {
+          "kind": "lift",
+          "name": "Overhead press",
+          "sets": 3,
+          "reps": 10,
+          "weight": null,
+          "unit": null
+        }
+      ],
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Bench press",
+            "sets": 4,
+            "reps": 8,
+            "kg": 60
+          },
+          {
+            "lift": "Overhead press",
+            "sets": 3,
+            "reps": 10,
+            "kg": 30
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "miss-06",
+      "text": "squat 100 for 5, 5, 4",
+      "intent": "log",
+      "items": [
+        {
+          "kind": "lift",
+          "name": "Squat",
+          "sets": 3,
+          "reps": 100,
+          "weight": null,
+          "unit": null
+        },
+        {
+          "kind": "lift",
+          "name": "Squat",
+          "sets": 1,
+          "reps": 5,
+          "weight": null,
+          "unit": null
+        },
+        {
+          "kind": "lift",
+          "name": "Squat",
+          "sets": 1,
+          "reps": 4,
+          "weight": null,
+          "unit": null
+        }
+      ],
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Squat",
+            "sets": 2,
+            "reps": 5,
+            "kg": 100
+          },
+          {
+            "lift": "Squat",
+            "sets": 1,
+            "reps": 4,
+            "kg": 100
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "miss-07",
+      "text": "ohp 3x8 @40, last set only 6",
+      "intent": "log",
+      "items": [
+        {
+          "kind": "lift",
+          "name": "Overhead press",
+          "sets": 3,
+          "reps": 8,
+          "weight": 40,
+          "unit": "kg"
+        },
+        {
+          "kind": "lift",
+          "name": "Overhead press",
+          "sets": 1,
+          "reps": 6,
+          "weight": null,
+          "unit": null
+        }
+      ],
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Overhead press",
+            "sets": 2,
+            "reps": 8,
+            "kg": 40
+          },
+          {
+            "lift": "Overhead press",
+            "sets": 1,
+            "reps": 6,
+            "kg": 40
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "miss-08",
+      "text": "yoga 1 hr",
+      "intent": "log",
+      "items": [
+        {
+          "kind": "activity",
+          "name": "Yoga",
+          "minutes": 1
+        }
+      ],
+      "expect": {
+        "lifts": [],
+        "classes": [
+          {
+            "name": "Yoga",
+            "minutes": 60
+          }
+        ]
+      }
+    },
+    {
+      "id": "miss-09",
+      "text": "ran 5k in 28 min",
+      "intent": "log",
+      "items": [
+        {
+          "kind": "activity",
+          "name": "5k",
+          "minutes": 0
+        }
+      ],
+      "expect": {
+        "lifts": [],
+        "classes": [
+          {
+            "name": "Run",
+            "minutes": 28
+          }
+        ]
+      }
+    },
+    {
+      "id": "miss-10",
+      "text": "felt great today",
+      "intent": "note",
+      "items": [
+        {
+          "kind": "lift",
+          "name": "Lift",
+          "sets": 3
+        }
+      ],
+      "expect": null
+    },
+    {
+      "id": "miss-11",
+      "text": "left knee a bit sore",
+      "intent": "note",
+      "items": [
+        {
+          "kind": "lift",
+          "name": "Kind lift",
+          "sets": 1,
+          "reps": 8,
+          "weight": null,
+          "unit": null
+        }
+      ],
+      "expect": null
+    },
+    {
+      "id": "miss-10b",
+      "text": "felt great today",
+      "intent": "log",
+      "items": [
+        {
+          "kind": "lift",
+          "name": "Lift",
+          "sets": 1
+        }
+      ],
+      "expect": null
+    },
+    {
+      "id": "miss-11b",
+      "text": "left knee a bit sore",
+      "intent": "log",
+      "items": [
+        {
+          "kind": "lift",
+          "name": "Lift"
+        }
+      ],
+      "expect": null
+    },
+    {
+      "id": "knee-run",
+      "text": "left knee a bit sore",
+      "intent": "log",
+      "items": [
+        {
+          "kind": "activity",
+          "name": "Run",
+          "minutes": 60
+        },
+        {
+          "kind": "other",
+          "name": "Beer",
+          "count": 1
+        },
+        {
+          "kind": "other",
+          "name": "Another",
+          "count": 2
+        },
+        {
+          "kind": "other",
+          "name": "Another one",
+          "count": 3
+        }
+      ],
+      "expect": null
+    },
+    {
+      "id": "knee-fly",
+      "text": "left knee a bit sore",
+      "intent": "log",
+      "items": [
+        {
+          "kind": "lift",
+          "name": "Chest fly"
+        }
+      ],
+      "expect": null
+    },
+    {
+      "id": "knee-food",
+      "text": "left knee a bit sore",
+      "intent": "log",
+      "items": [
+        {
+          "kind": "activity",
+          "name": "Run",
+          "minutes": 0
+        },
+        {
+          "kind": "other",
+          "name": "Drink",
+          "count": 1
+        },
+        {
+          "kind": "other",
+          "name": "Food"
+        }
+      ],
+      "expect": null
+    },
+    {
+      "id": "miss-12",
+      "text": "badminton 1 hr",
+      "intent": "log",
+      "items": [
+        {
+          "kind": "activity",
+          "name": "Badminton",
+          "minutes": 1
+        }
+      ],
+      "expect": {
+        "lifts": [],
+        "classes": [
+          {
+            "name": "Badminton",
+            "minutes": 60
+          }
+        ]
+      }
+    },
+    {
+      "id": "miss-13",
+      "text": "gym 1 hr",
+      "intent": "log",
+      "items": [
+        {
+          "kind": "activity",
+          "name": "Weights",
+          "minutes": 1
+        }
+      ],
+      "expect": {
+        "lifts": [],
+        "classes": [
+          {
+            "name": "Weights",
+            "minutes": 60
+          }
+        ]
+      }
+    },
+    {
+      "id": "miss-14",
+      "text": "Cardio for 5 minutes 37 seconds",
+      "intent": "log",
+      "items": [
+        {
+          "kind": "activity",
+          "name": "Cardio",
+          "minutes": 5
+        }
+      ],
+      "expect": {
+        "lifts": [],
+        "classes": [
+          {
+            "name": "Cardio",
+            "minutes": 6
+          }
+        ]
+      }
+    },
+    {
+      "id": "miss-15",
+      "text": "bench 4x8, up 2.5 from last time",
+      "intent": "log",
+      "items": [
+        {
+          "kind": "lift",
+          "name": "Bench press",
+          "sets": 4,
+          "reps": 8,
+          "weight": 60,
+          "unit": "kg"
+        },
+        {
+          "kind": "lift",
+          "name": "Up",
+          "sets": 2,
+          "reps": 5,
+          "weight": null,
+          "unit": null
+        }
+      ],
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Bench press",
+            "sets": 4,
+            "reps": 8,
+            "kg": 60
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "real-cricket",
+      "text": "Yesterday I did legs and triceps. For legs, I did: 1. A goblet squat, 16 kg, 3 sets of 8 reps each. Was followed by Romanian deadlifts, 20 kg, 3 sets, 10 reps., Also, on Thursday, I did play a bit of cricket for 1 hour.",
+      "intent": "log",
+      "items": [
+        {
+          "kind": "lift",
+          "name": "Goblet squat",
+          "sets": 3,
+          "reps": 8,
+          "weight": 16,
+          "unit": "kg"
+        },
+        {
+          "kind": "lift",
+          "name": "Romanian deadlift",
+          "sets": 3,
+          "reps": 10,
+          "weight": 20,
+          "unit": "kg"
+        },
+        {
+          "kind": "activity",
+          "name": "Cricket",
+          "minutes": 1,
+          "line": "sport"
+        }
+      ],
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Goblet squat",
+            "sets": 3,
+            "reps": 8,
+            "kg": 16
+          },
+          {
+            "lift": "Romanian deadlift",
+            "sets": 3,
+            "reps": 10,
+            "kg": 20
+          }
+        ],
+        "classes": [
+          {
+            "name": "Cricket",
+            "minutes": 60
+          }
+        ]
+      }
+    },
+    {
+      "id": "keep-glute",
+      "text": "20x1 pullups, then glute bridges, bird dog and a 5k run",
+      "intent": "log",
+      "items": [
+        {
+          "kind": "lift",
+          "name": "Pull-ups",
+          "sets": 20,
+          "reps": 1,
+          "weight": null,
+          "unit": "none"
+        },
+        {
+          "kind": "lift",
+          "name": "Glute bridge",
+          "sets": null,
+          "reps": null,
+          "weight": null,
+          "unit": null
+        },
+        {
+          "kind": "lift",
+          "name": "Bird dog",
+          "sets": null,
+          "reps": null,
+          "weight": null,
+          "unit": null
+        },
+        {
+          "kind": "activity",
+          "name": "Run",
+          "minutes": null
+        }
+      ],
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Pull-ups",
+            "sets": 20,
+            "reps": 1,
+            "kg": null
+          },
+          {
+            "lift": "Glute bridge",
+            "sets": 0,
+            "kg": null
+          },
+          {
+            "lift": "Bird dog",
+            "sets": 0,
+            "kg": null
+          }
+        ],
+        "classes": [
+          {
+            "name": "Run",
+            "minutes": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "keep-beer",
+      "text": "drank 4 beers and did 10 push-ups",
+      "intent": "log",
+      "items": [
+        {
+          "kind": "other",
+          "name": "Beer",
+          "count": 4
+        },
+        {
+          "kind": "lift",
+          "name": "Push-ups",
+          "sets": 1,
+          "reps": 10,
+          "weight": null,
+          "unit": "none"
+        }
+      ],
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Push-ups",
+            "sets": 1,
+            "reps": 10,
+            "kg": null
+          }
+        ],
+        "classes": [],
+        "other": [
+          "Beer 4"
+        ]
+      }
+    },
+    {
+      "id": "keep-unknown",
+      "text": "kettlebell windmills 3x5 then turkish get ups",
+      "intent": "log",
+      "items": [
+        {
+          "kind": "lift",
+          "name": "Kettlebell windmill",
+          "sets": 3,
+          "reps": 5,
+          "weight": null,
+          "unit": null
+        },
+        {
+          "kind": "lift",
+          "name": "Turkish get up"
+        }
+      ],
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Kettlebell windmill",
+            "sets": 3,
+            "reps": 5,
+            "kg": null
+          },
+          {
+            "lift": "Turkish get up",
+            "sets": 0,
+            "kg": null
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "keep-no-numbers",
+      "text": "glute bridges and bird dog, then went for a run",
+      "intent": "log",
+      "items": [
+        {
+          "kind": "lift",
+          "name": "Glute bridge"
+        },
+        {
+          "kind": "lift",
+          "name": "Bird dog"
+        },
+        {
+          "kind": "activity",
+          "name": "Run"
+        }
+      ],
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Glute bridge",
+            "sets": 0,
+            "kg": null
+          },
+          {
+            "lift": "Bird dog",
+            "sets": 0,
+            "kg": null
+          }
+        ],
+        "classes": [
+          {
+            "name": "Run",
+            "minutes": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "keep-pizza",
+      "text": "4 beers and a whole pizza",
+      "intent": "log",
+      "items": [
+        {
+          "kind": "other",
+          "name": "Beers",
+          "count": 4
+        },
+        {
+          "kind": "other",
+          "name": "Pizza",
+          "count": 1
+        }
+      ],
+      "expect": {
+        "lifts": [],
+        "classes": [],
+        "other": [
+          "Beers 4",
+          "Pizza 1"
+        ]
+      }
+    },
+    {
+      "id": "keep-superset",
+      "text": "superset bench 3x10 @50 with rows 3x10 @45",
+      "intent": "log",
+      "items": [
+        {
+          "kind": "lift",
+          "name": "Bench press",
+          "sets": 3,
+          "reps": 10,
+          "weight": 50,
+          "unit": "kg"
+        },
+        {
+          "kind": "lift",
+          "name": "Barbell row",
+          "sets": 3,
+          "reps": 10,
+          "weight": null,
+          "unit": null
+        }
+      ],
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Bench press",
+            "sets": 3,
+            "reps": 10,
+            "kg": 50
+          },
+          {
+            "lift": "Barbell row",
+            "sets": 3,
+            "reps": 10,
+            "kg": 45
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "keep-superset-both-missing",
+      "text": "superset bench 3x10 @50 with rows 3x10 @45",
+      "intent": "log",
+      "items": [
+        {
+          "kind": "lift",
+          "name": "Bench press",
+          "sets": 3,
+          "reps": 10
+        },
+        {
+          "kind": "lift",
+          "name": "Barbell row",
+          "sets": 3,
+          "reps": 10
+        }
+      ],
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Bench press",
+            "sets": 3,
+            "reps": 10,
+            "kg": 50
+          },
+          {
+            "lift": "Barbell row",
+            "sets": 3,
+            "reps": 10,
+            "kg": 45
+          }
+        ],
+        "classes": []
+      }
+    },
+    {
+      "id": "pounds-after-sets",
+      "text": "bench 3x10 @135 lb then landmine press 3x8 @45 lbs",
+      "intent": "log",
+      "items": [
+        {
+          "kind": "lift",
+          "name": "Bench press",
+          "sets": 3,
+          "reps": 10
+        },
+        {
+          "kind": "lift",
+          "name": "Landmine press",
+          "sets": 3,
+          "reps": 8,
+          "weight": 45,
+          "unit": "lb"
+        }
+      ],
+      "expect": {
+        "lifts": [
+          {
+            "lift": "Bench press",
+            "sets": 3,
+            "reps": 10,
+            "kg": 61
+          },
+          {
+            "lift": "Landmine press",
+            "sets": 3,
+            "reps": 8,
+            "kg": 20.5
+          }
+        ],
+        "classes": []
+      }
+    }
+  ]
+}

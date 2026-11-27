@@ -196,6 +196,133 @@ fun fromModel(json: JsonElement?, source: String, learned: Learned = emptyMap(),
     return kept.ifEmpty { null }
 }
 
+/**
+ * The model's answer for a line as the app uses it: shaped by [fromModel], then checked against the rules in the same
+ * words ([checkWithRules]). [line] is the whole line as typed or said. Null when nothing is left to log.
+ */
+fun readModelAnswer(json: JsonElement?, line: String, learned: Learned = emptyMap(), lastWeight: LastWeight = { null }): List<Read>? {
+    val read = fromModel(json, line, learned, lastWeight) ?: return null
+    return checkWithRules(read, line, intentOf(json), learned, lastWeight).ifEmpty { null }
+}
+
+private val WORD_NUMBERS = mapOf(
+    "one" to 1, "two" to 2, "three" to 3, "four" to 4, "five" to 5, "six" to 6, "seven" to 7, "eight" to 8, "nine" to 9,
+    "ten" to 10, "eleven" to 11, "twelve" to 12, "fifteen" to 15, "twenty" to 20, "thirty" to 30, "forty" to 40,
+    "fifty" to 50, "sixty" to 60, "seventy" to 70, "eighty" to 80, "ninety" to 90, "hundred" to 100,
+)
+private val DIGITS = Regex("\\d+(?:\\.\\d+)?")
+private val WORDS = Regex("[a-z]+")
+private val LONG_WORDS = Regex("[a-z]{3,}")
+private val SETS_THEN_WEIGHT = Regex("(\\d{1,2})\\s*(?:x|×|\\*|by)\\s*(\\d{1,3})\\s*(?:@|at)\\s*(\\d{1,3}(?:\\.\\d+)?)\\s*(kg|kgs|kilos|lb|lbs|pounds)?\\b", RegexOption.IGNORE_CASE)
+private fun roundKg(kg: Double) = Math.round(kg * 2) / 2.0
+
+/** Every number written in the line, in digits or as a word. */
+private fun numbersIn(text: String): Set<Double> =
+    DIGITS.findAll(text).map { it.value.toDouble() }.toSet() +
+        WORDS.findAll(text.lowercase()).mapNotNull { WORD_NUMBERS[it.value]?.toDouble() }.toSet()
+
+private fun Station.knownWeight() = kg != null && Guess.KG !in guess
+
+/**
+ * Checks the model's reading against what the rules read in the same words, because a small model slips on exactly
+ * what the rules are sure of: "1 hr" as 1 minute, a weight after "@" left out, "5 by 5" as one set, a lift made up
+ * from "felt great today". Kept in step with checkWithRules in web/src/lib/modelReader.ts.
+ * - What a small model made up is dropped (see madeUp below).
+ * - A line the model calls a note or a question, where the rules find nothing either, logs nothing (things off the
+ *   rails stay).
+ * - When the rules read every part of the line, each with a lift or activity they know, their reading is used.
+ * - Otherwise, when both found as many lifts (or activities), they are paired in order and the rules' sets, reps,
+ *   weight and minutes are used where the rules have them; a weight written after the sets ("3x10 @30") fills one
+ *   the model left out; "N hr" read as N minutes is put right.
+ */
+fun checkWithRules(read: List<Read>, text: String, intent: Intent?, learned: Learned = emptyMap(), lastWeight: LastWeight = { null }): List<Read> {
+    val numbers = numbersIn(text)
+    val typed = LONG_WORDS.findAll(text.lowercase()).map { it.value }.toList()
+    // A name shares a word with the line: the same word, or the same first four letters ("Beer" and "beers").
+    fun shares(name: String) = LONG_WORDS.findAll(name.lowercase()).map { it.value }.any { w ->
+        typed.any { t -> t == w || (w.length >= 4 && t.length >= 4 && t.take(4) == w.take(4)) }
+    }
+    // A small model fills a line with no workout in it from its own instructions ("Beer, Another, Another one", "Run
+    // 60 min" from "left knee a bit sore"). Made up, and dropped: something not training whose name is not in the line;
+    // a lift the app does not know with no word of the line in its name or a number that is not in it; and on a line
+    // with no number at all, a lift or activity with a number, or with no word of the line in its name.
+    val noNumbers = numbers.isEmpty()
+    // A weight is in the line when its number is, or when it is a number of pounds in the line turned into kilograms.
+    fun weightIn(kg: Double) = kg in numbers || numbers.any { roundKg(it * LB) == kg }
+    fun madeUp(r: Read): Boolean = when (r) {
+        is Read.Other -> !shares(r.item.name)
+        is Read.Class -> noNumbers && (r.block.minutes > 0 || !shares(r.block.name))
+        is Read.Lift -> {
+            val s = r.station
+            if (noNumbers && (s.sets > 0 || s.reps != null || s.knownWeight() || !shares(s.name))) true
+            else !findLift(s.name).known && (!shares(s.name) ||
+                (listOf(s.sets.takeIf { it > 1 }?.toDouble(), s.reps?.toDouble()).any { it != null && it !in numbers } || (s.knownWeight() && !weightIn(s.kg!!))))
+        }
+        else -> false
+    }
+    val own = read.filterNot(::madeUp)
+    val others = own.filterIsInstance<Read.Other>()
+    val parts = readParts(text, lastWeight, learned)
+    val rules = parts.flatMap { it.read }
+    val loggable = intent != Intent.NOTE && intent != Intent.QUESTION
+    if (!loggable && rules.isEmpty()) return others
+    fun sure(r: Read) = when (r) {
+        is Read.Lift -> r.station.group != null
+        is Read.Class -> !r.block.unsure && r.block.minutes > 0
+        else -> false
+    }
+    val clean = loggable && rules.isNotEmpty() && parts.all { p -> p.workout.isBlank() || (p.read.isNotEmpty() && !p.unread && p.read.all(::sure)) }
+    if (clean) return rules + others
+
+    val ruleLifts = rules.filterIsInstance<Read.Lift>().map { it.station }
+    val ruleClasses = rules.filterIsInstance<Read.Class>().map { it.block }
+    val lifts = own.count { it is Read.Lift }
+    val classes = own.count { it is Read.Class }
+    // Each weight written after its sets is used once, in order; one the model already gave is taken first.
+    val written = SETS_THEN_WEIGHT.findAll(text).map {
+        val n = it.groupValues[3].toDouble()
+        val lb = it.groupValues[4].lowercase() in setOf("lb", "lbs", "pounds")
+        Triple(it.groupValues[1].toInt(), it.groupValues[2].toInt(), if (lb) roundKg(n * LB) else n)
+    }.toMutableList()
+    for (r in own) {
+        if (r !is Read.Lift || !r.station.knownWeight()) continue
+        val i = written.indexOfFirst { it.first == r.station.sets && it.second == r.station.reps && it.third == r.station.kg }
+        if (i >= 0) written.removeAt(i)
+    }
+    var li = 0
+    var ci = 0
+    return own.map { r ->
+        when (r) {
+            is Read.Lift -> {
+                var s = r.station
+                val rule = if (lifts == ruleLifts.size) ruleLifts[li] else null
+                li++
+                if (rule != null) {
+                    s = s.copy(sets = if (rule.sets > 0) rule.sets else s.sets, reps = rule.reps ?: s.reps, seconds = rule.seconds ?: s.seconds)
+                    if (rule.knownWeight()) s = s.copy(kg = rule.kg, guess = s.guess - Guess.KG)
+                }
+                if (!s.knownWeight()) {
+                    val i = written.indexOfFirst { it.first == s.sets && it.second == s.reps }
+                    if (i >= 0) s = s.copy(kg = written.removeAt(i).third, guess = s.guess - Guess.KG)
+                }
+                Read.Lift(s)
+            }
+            is Read.Class -> {
+                var b = r.block
+                val rule = if (classes == ruleClasses.size) ruleClasses[ci] else null
+                ci++
+                if (rule != null && rule.minutes > 0) {
+                    b = if (b.unsure && !rule.unsure) rule.copy(source = b.source) else b.copy(minutes = rule.minutes)
+                } else if (b.minutes in 1..9 && Regex("\\b${b.minutes}\\s*(?:hours?|hrs?|h)\\b", RegexOption.IGNORE_CASE).containsMatchIn(text)) {
+                    b = b.copy(minutes = b.minutes * 60)
+                }
+                Read.Class(b)
+            }
+            else -> r
+        }
+    }
+}
+
 /** A thing and its plural are the same thing: "Beer" and "Beers" share a key ("glass" keeps its double s). */
 private fun railKey(name: String): String {
     val k = name.lowercase()

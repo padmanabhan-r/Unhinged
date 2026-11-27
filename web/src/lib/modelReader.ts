@@ -2,7 +2,7 @@ import { findClass, type Learned } from './classes'
 import { findLift, isLiftName, LIFT_NAMES } from './lifts'
 import type { ClassBlock, OffRail, Station } from './model'
 import { scrubForCloud } from './notes'
-import type { LastWeight, Read } from './parse'
+import { readParts, type LastWeight, type Read } from './parse'
 import { DEFAULTS, READING_RULES } from './settings'
 import type { Line } from './lifts'
 
@@ -138,8 +138,10 @@ export function fromModel(json: unknown, source: string, learned: Learned = {}, 
   const out: Read[] = []
   // Each thing off the rails, by name, with every count said for it.
   const counts = new Map<string, Array<number | null>>()
-  for (const said of items as ModelItem[]) {
-    if (!said || typeof said.name !== 'string' || !said.name.trim()) continue
+  for (const given of items as ModelItem[]) {
+    if (!given || typeof given.name !== 'string' || !given.name.trim()) continue
+    // A small model leaves keys out: a number it did not give is not said (null), never undefined.
+    const said: ModelItem = { ...given, sets: num(given.sets), reps: num(given.reps), seconds: num(given.seconds), weight: num(given.weight), minutes: num(given.minutes), unit: given.unit ?? null }
     let raw = said
     // Exercise is never off the rails, whatever a small model says: a lift it filed as something else goes on as a
     // lift to check (its count as the reps), and a known activity as an activity.
@@ -188,6 +190,127 @@ export function fromModel(json: unknown, source: string, learned: Learned = {}, 
     return true
   })
   return kept.length ? kept : null
+}
+
+/**
+ * The model's answer for a line as the app uses it: shaped by fromModel, then checked against the rules in the same
+ * words (checkWithRules). `line` is the whole line as typed or said. Null when nothing is left to log.
+ */
+export function readModelAnswer(json: unknown, line: string, learned: Learned = {}, lastWeight: LastWeight = () => null): Read[] | null {
+  const read = fromModel(json, line, learned, lastWeight)
+  if (read === null) return null
+  const checked = checkWithRules(read, line, intentOf(json), learned, lastWeight)
+  return checked.length ? checked : null
+}
+
+const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+
+const WORD_NUMBERS: Record<string, number> = {
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
+  fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100,
+}
+
+/** Every number written in the line, in digits or as a word. */
+function numbersIn(text: string): Set<number> {
+  const out = new Set<number>()
+  for (const m of text.matchAll(/\d+(?:\.\d+)?/g)) out.add(Number(m[0]))
+  for (const w of text.toLowerCase().match(/[a-z]+/g) ?? []) if (w in WORD_NUMBERS) out.add(WORD_NUMBERS[w])
+  return out
+}
+
+/** "3x10 @30", "4 x 12 at 45": sets, reps and the weight written right after them. */
+function weightsAfterSets(text: string): Array<{ sets: number; reps: number; kg: number }> {
+  return [...text.matchAll(/(\d{1,2})\s*(?:x|×|\*|by)\s*(\d{1,3})\s*(?:@|at)\s*(\d{1,3}(?:\.\d+)?)\s*(kg|kgs|kilos|lb|lbs|pounds)?\b/gi)].map((m) => {
+    const lb = /^(?:lb|lbs|pounds)$/i.test(m[4] ?? '')
+    return { sets: Number(m[1]), reps: Number(m[2]), kg: lb ? roundKg(Number(m[3]) * LB) : Number(m[3]) }
+  })
+}
+
+const knownWeight = (s: Station) => s.kg !== null && !s.guess.includes('kg')
+
+/**
+ * Checks the model's reading against what the rules read in the same words, because a small model slips on exactly
+ * what the rules are sure of: "1 hr" as 1 minute, a weight after "@" left out, "5 by 5" as one set, a lift made up
+ * from "felt great today". Kept in step with checkWithRules in android/.../core/ModelReader.kt.
+ * - What a small model made up is dropped (see madeUp below).
+ * - A line the model calls a note or a question, where the rules find nothing either, logs nothing (things off the
+ *   rails stay).
+ * - When the rules read every part of the line, each with a lift or activity they know, their reading is used.
+ * - Otherwise, when both found as many lifts (or activities), they are paired in order and the rules' sets, reps,
+ *   weight and minutes are used where the rules have them; a weight written after the sets ("3x10 @30") fills one
+ *   the model left out; "N hr" read as N minutes is put right.
+ */
+export function checkWithRules(read: Read[], text: string, intent: Intent | null, learned: Learned = {}, lastWeight: LastWeight = () => null): Read[] {
+  const numbers = numbersIn(text)
+  const typed = text.toLowerCase().match(/[a-z]{3,}/g) ?? []
+  // A name shares a word with the line: the same word, or the same first four letters ("Beer" and "beers").
+  const shares = (name: string) =>
+    (name.toLowerCase().match(/[a-z]{3,}/g) ?? []).some((w) => typed.some((t) => t === w || (w.length >= 4 && t.length >= 4 && t.slice(0, 4) === w.slice(0, 4))))
+  // A small model fills a line with no workout in it from its own instructions ("Beer, Another, Another one", "Run
+  // 60 min" from "left knee a bit sore"). Made up, and dropped: something not training whose name is not in the line;
+  // a lift the app does not know with no word of the line in its name or a number that is not in it; and on a line
+  // with no number at all, a lift or activity with a number, or with no word of the line in its name.
+  const noNumbers = numbers.size === 0
+  // A weight is in the line when its number is, or when it is a number of pounds in the line turned into kilograms.
+  const weightIn = (kg: number) => numbers.has(kg) || [...numbers].some((n) => roundKg(n * LB) === kg)
+  const madeUp = (r: Read) => {
+    if (r.kind === 'other') return !shares(r.item.name)
+    if (r.kind === 'class') return noNumbers && (r.block.minutes > 0 || !shares(r.block.name))
+    const s = r.station
+    if (noNumbers && (s.sets > 0 || s.reps !== null || knownWeight(s) || !shares(s.name))) return true
+    return !findLift(s.name).known && (!shares(s.name) || ([s.sets > 1 ? s.sets : null, s.reps].some((n) => n !== null && !numbers.has(n)) || (knownWeight(s) && !weightIn(s.kg!))))
+  }
+  const own = read.filter((r) => !madeUp(r))
+  const others = own.filter((r) => r.kind === 'other')
+  const parts = readParts(text, lastWeight, learned)
+  const rules = parts.flatMap((p) => p.read)
+  const loggable = intent !== 'note' && intent !== 'question'
+  if (!loggable && rules.length === 0) return others
+  const sure = (r: Read) => (r.kind === 'lift' ? r.station.group !== null : r.kind === 'class' ? !r.block.unsure && r.block.minutes > 0 : false)
+  const clean = loggable && rules.length > 0 && parts.every((p) => !p.workout.trim() || (p.read.length > 0 && !p.unread && p.read.every(sure)))
+  if (clean) return [...rules, ...others]
+
+  const ruleLifts = rules.flatMap((r) => (r.kind === 'lift' ? [r.station] : []))
+  const ruleClasses = rules.flatMap((r) => (r.kind === 'class' ? [r.block] : []))
+  const lifts = own.filter((r) => r.kind === 'lift').length
+  const classes = own.filter((r) => r.kind === 'class').length
+  // Each weight written after its sets is used once, in order; one the model already gave is taken first.
+  const written = weightsAfterSets(text)
+  for (const r of own) {
+    if (r.kind !== 'lift' || !knownWeight(r.station)) continue
+    const i = written.findIndex((x) => x.sets === r.station.sets && x.reps === r.station.reps && x.kg === r.station.kg)
+    if (i >= 0) written.splice(i, 1)
+  }
+  let li = 0
+  let ci = 0
+  return own.map((r): Read => {
+    if (r.kind === 'lift') {
+      let s = r.station
+      const rule = lifts === ruleLifts.length ? ruleLifts[li] : undefined
+      li++
+      if (rule) {
+        s = { ...s, sets: rule.sets > 0 ? rule.sets : s.sets, reps: rule.reps ?? s.reps, seconds: rule.seconds ?? s.seconds }
+        if (knownWeight(rule)) s = { ...s, kg: rule.kg, guess: s.guess.filter((g) => g !== 'kg') }
+      }
+      if (!knownWeight(s)) {
+        const i = written.findIndex((x) => x.sets === s.sets && x.reps === s.reps)
+        if (i >= 0) {
+          s = { ...s, kg: written[i].kg, guess: s.guess.filter((g) => g !== 'kg') }
+          written.splice(i, 1)
+        }
+      }
+      return { kind: 'lift', station: s }
+    }
+    if (r.kind === 'class') {
+      let b = r.block
+      const rule = classes === ruleClasses.length ? ruleClasses[ci] : undefined
+      ci++
+      if (rule && rule.minutes > 0) b = b.unsure && !rule.unsure ? { ...rule, source: b.source } : { ...b, minutes: rule.minutes }
+      else if (b.minutes > 0 && b.minutes < 10 && new RegExp(`\\b${b.minutes}\\s*(?:hours?|hrs?|h)\\b`, 'i').test(text)) b = { ...b, minutes: b.minutes * 60 }
+      return { kind: 'class', block: b }
+    }
+    return r
+  })
 }
 
 /** Parses the model's text, which may arrive wrapped in a code fence. */

@@ -238,7 +238,7 @@ class ReadingModel(
         val cacheAs = "${readingTag(now)} $input"
         if (only == null) budget.cached(cacheAs)?.let { c ->
             traced("model_read", "cache") {}
-            return ModelReading(site.hammerlimbo.unhinged.core.fromModel(c.json, source, learned, lastWeight), if (c.onDevice) Served.ON_DEVICE else Served.CLOUD, 0, site.hammerlimbo.unhinged.core.intentOf(c.json))
+            return ModelReading(site.hammerlimbo.unhinged.core.readModelAnswer(c.json, source, learned, lastWeight), if (c.onDevice) Served.ON_DEVICE else Served.CLOUD, 0, site.hammerlimbo.unhinged.core.intentOf(c.json))
         }
         // A cloud call needs a share of today's allowance. With the share spent, a phone that has the model
         // reads on the phone only; one that does not cannot read this line today.
@@ -286,7 +286,7 @@ class ReadingModel(
             }
         }
         val ms = SystemClock.elapsedRealtime() - t0
-        val read = site.hammerlimbo.unhinged.core.fromModel(json, source, learned, lastWeight)
+        val read = site.hammerlimbo.unhinged.core.readModelAnswer(json, source, learned, lastWeight)
         val intent = site.hammerlimbo.unhinged.core.intentOf(json)
         if (only == null && json != null && (!read.isNullOrEmpty() || intent != null)) budget.remember(cacheAs, json, served == Served.ON_DEVICE)
         return ModelReading(read, served, ms, intent)

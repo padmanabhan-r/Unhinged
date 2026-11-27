@@ -99,7 +99,7 @@ export function summarise(rows: CheckRow[], path: CheckPath): CheckSummary {
 
 const show = (r: Reading) =>
   [
-    ...r.lifts.map((l) => `${l.lift} ${l.sets}x${l.reps ?? `${l.seconds}s`}${l.kg === null ? '' : ` @${l.kg}`}`),
+    ...r.lifts.map((l) => `${l.lift} ${l.sets}x${l.reps ?? (l.seconds != null ? `${l.seconds}s` : '?')}${l.kg === null ? '' : ` @${l.kg}`}`),
     ...r.classes.map((c) => `${c.name} ${c.minutes} min`),
   ].join('; ') || 'nothing'
 

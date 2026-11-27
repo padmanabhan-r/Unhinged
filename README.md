@@ -255,15 +255,16 @@ written by code.
 
 ## Real runs
 
-Measured between 20 and 25 November 2026. The first two line-reading rows use the 53 test lines we had then
+Measured between 20 and 27 November 2026. The first two line-reading rows use the 53 test lines we had then
 (`shared/shorthand-cases.json`, now 54), measured with the earlier reader, which sent the model only the parts the
-rules could not read. Today's reader sends the whole line; the reader check row measures it.
+rules could not read. Today's reader sends the whole line; the two reader check rows measure it.
 
 | What | Result | How it was measured |
 |---|---|---|
 | Lines read correctly, rules then the model | **52 of 53** with the model on the device (Chrome), **51 of 53** with the model in the cloud; the rules alone read **39** | `shared/shorthand-cases.json`; device path in Chrome, cloud path with `npm run eval:cloud` |
 | Time for the model to read a line the rules could not | Median **about 2.4 s** on both paths (14 of the 53 lines need it) | Same runs |
 | Today's reader, whole line to the model in the cloud | **49 of 54** read exactly as expected; 3 read differently, 2 not answered (network errors); median **2.9 s** | The reader check in Settings, Developer details, on unhinged-log.web.app with the 54 shared lines, cloud only, 25 November |
+| Today's reader, whole line to the model **on the device** (Chrome on a Mac) | **51 of 54** read exactly as expected, all 54 answered on the device; median **4.0 to 6.8 s**. Before its answer was checked against the rules: **37 of 54** | The same reader check, on this device only, 27 November. The model's answer is checked against what the rules read in the same words: their numbers win where the line states them ("1 hr" is 60 minutes, a weight after "@"), and items the small model made up are dropped (`checkWithRules`, web and Android) |
 | Same reading on both platforms | Web and Android rules read exactly the same 39 lines | `shared/rules-passing.json`, checked by both test suites |
 | A note about the body never leaves the device | With every request body recorded, **none** carried a word of the note, on the device path or the cloud path; the cloud prompt ended at the workout | Chrome on a Mac, `fetch`, XHR and beacon bodies recorded while a line with a note was read and saved |
 | A spoken line | Written down in the cloud in **3.2 s**, then read on the device as Bench press 4 × 8 at 60 and Squat 5 × 5 at 80 | A 5.3 s clip played into the recorder in place of the microphone |
@@ -323,7 +324,7 @@ Four of Firebase AI Logic's inference modes are in use, one chosen per feature:
 | Web app | React 19, TypeScript 7, Vite 8, Vitest | Phone and desktop layouts in `web/src/screens/` |
 | Android app | Kotlin 2.4, Jetpack Compose (BOM 2026.11.01), Android Gradle plugin 9.5.1, minimum API 26 | Screens in `android/app/src/main/java/site/hammerlimbo/unhinged/ui/`, drawn on a Canvas with no Material components |
 | Screen renders | Roborazzi on Robolectric | Renders every Android screen to an image during the unit tests, with no phone attached; with `STORE_SHOTS=1`, the Google Play images at phone and tablet sizes |
-| Shared test set | `shared/shorthand-cases.json`, `shared/rules-passing.json`, `shared/plan-import-ranges.json` | 53 lines with what each should be read as, the list both readers must pass, and a real plan answer with reps written as ranges that both apps must read in full |
+| Shared test set | `shared/shorthand-cases.json`, `shared/rules-passing.json`, `shared/plan-import-ranges.json`, `shared/model-misses.json` | 54 lines with what each should be read as, the list both readers must pass, a real plan answer with reps written as ranges that both apps must read in full, and answers the on-device model really gave that both apps must put right or drop |
 | Hosting | Firebase Hosting, `firebase.json` | Serves the web app at unhinged-log.web.app |
 | Continuous integration | GitHub Actions, `.github/workflows/ci.yml` | Lint, tests and build for the web; unit tests and a debug build for Android |
 | App Check | Firebase App Check: reCAPTCHA Enterprise on the web, Play Integrity on Android, debug tokens for development; `web/src/lib/firebase.ts`, `android/.../UnhingedApp.kt` | Proves requests come from these apps, so the Gemini API behind Firebase AI Logic cannot be called with our config by anyone else. Enforced |

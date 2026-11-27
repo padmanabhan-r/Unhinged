@@ -11,7 +11,7 @@ import { firebaseApp, startAppCheck } from './firebase'
 import { noteCloudResult } from './readerStatus'
 import { recordModelCall } from './perf'
 import { DailyShareUsed, cacheReading, cachedReading, cloudCallsLeft, spendCloudCall } from './budget'
-import { fromModel, intentOf, modelInput, parseModelText, READING_SCHEMA, readingPrompt, type Intent } from './modelReader'
+import { intentOf, readModelAnswer, modelInput, parseModelText, READING_SCHEMA, readingPrompt, type Intent } from './modelReader'
 import { NOTE_SCHEMA, notePrompt } from './bodyNotes'
 import type { Plan, Session, Suggestion } from './model'
 import { IMPORT_SCHEMA, toPlan } from './planImport'
@@ -185,7 +185,7 @@ export async function readWithModel(
   const cached = kv ? cachedReading(kv, cacheAs) : null
   if (cached) {
     recordModelCall('model_read', 'cache', Date.now(), 1)
-    return { read: fromModel(cached.json, source, learned, lastWeight), served: cached.served, ms: 0, intent: intentOf(cached.json) }
+    return { read: readModelAnswer(cached.json, source, learned, lastWeight), served: cached.served, ms: 0, intent: intentOf(cached.json) }
   }
   // A cloud call needs a share of today's allowance. With the share spent, a device that has the model reads
   // on the device only; one that does not cannot read this line today.
@@ -222,7 +222,7 @@ export async function readWithModel(
     if (kv) spendCloudCall(kv)
   }
   const json = parseModelText(result.response.text())
-  const read = fromModel(json, source, learned, lastWeight)
+  const read = readModelAnswer(json, source, learned, lastWeight)
   const intent = intentOf(json)
   if (kv && (read?.length || intent)) cacheReading(kv, cacheAs, { json, served })
   return { read, served, ms, intent }
