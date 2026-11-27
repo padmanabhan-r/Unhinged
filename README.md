@@ -1,10 +1,10 @@
 <div align="center">
 
-<img src="assets/banner.jpg" width="100%" alt="Unhinged, The Workout Tracker. No plan. Still counts. A large QR code that opens the app on Google Play beside the Get it on Google Play badge and Scan to install on Android, and two phone screens: Home with four dials and the week drawn as seven stations, and the Log screen where bench 5x5 at 65 kg is read as Bench press marked New best on the red Strength line." />
+<img src="assets/banner.jpg" width="100%" alt="Unhinged, The Workout Tracker. Messy workouts in. Clean logs out. A large QR code that opens the app on Google Play beside the Get it on Google Play badge and Scan to install on Android, and two phone screens: Home with four dials and the week drawn as seven stations, and the Log screen where bench 5x5 at 65 kg is read as Bench press marked New best on the red Strength line." />
 
 # Unhinged - The Workout Tracker
 
-### No plan. Still counts.
+### Messy workouts in. Clean logs out.
 
 <a href="https://play.google.com/store/apps/details?id=site.hammerlimbo.unhinged"><img src="assets/store/google-play-badge.png" height="96" alt="Get it on Google Play" /></a>
 <a href="https://play.google.com/store/apps/details?id=site.hammerlimbo.unhinged"><img src="assets/store/play-qr.png" width="200" alt="QR code that opens Unhinged - The Workout Tracker on Google Play" /></a><br />
@@ -235,9 +235,9 @@ it is counted in code; nothing here is asked of a model.
 
 The web address opens on a front page; the app is one tap away at `/app`, and opens with a short tour.
 
-<img src="assets/screens/web-landing.jpg" width="100%" alt="The front page at unhinged-log.web.app: No plan. Still counts. in large type, a line on what the app does, Start logging and Try it with sample data buttons, and beside them a card where bench 4x8 @60, badminton 1 hr, 5k run in 28 min becomes three stations: Bench press 60 kg on red, Badminton 60 min on amber and Run 28 min on blue." />
+<img src="assets/screens/web-landing.jpg" width="100%" alt="The front page at unhinged-log.web.app: Messy workouts in. Clean logs out. in large type, a line on what the app does, Start logging and Try it with sample data buttons, and beside them a card where bench 4x8 @60, badminton 1 hr, 5k run in 28 min becomes three stations: Bench press 60 kg on red, Badminton 60 min on amber and Run 28 min on blue." />
 
-<img src="assets/screens/web-tour.jpg" width="100%" alt="The first page of the tour on a wide screen: Unhinged, The Workout Tracker, No plan. Still counts. on the left with Next and four page dots, and on the right a panel where a typed line becomes Bench press and Badminton stations." />
+<img src="assets/screens/web-tour.jpg" width="100%" alt="The first page of the tour on a wide screen: Unhinged, The Workout Tracker, Messy workouts in. Clean logs out. on the left with Next and four page dots, and on the right a panel where a typed line becomes Bench press and Badminton stations." />
 
 On a wide screen the app fills the window: navigation and Settings on the left, the screen in use in the middle, and
 on the right every session by day while Home is open, or the week's map. Most web screenshots here are from Chrome on

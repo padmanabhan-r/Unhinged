@@ -66,14 +66,14 @@ class FirstRunTest {
     @Test
     fun theTourShowsOnFirstOpenAndNotOnceWelcomed() {
         open(AppState(empty(), welcomed = false))
-        compose.onNodeWithText("No plan. Still counts.").assertExists()
+        compose.onNodeWithText("Messy workouts in.\nClean logs out.").assertExists()
         compose.onNodeWithText("SKIP").assertExists()
     }
 
     @Test
     fun theTourIsNotShownToSomeoneWelcomed() {
         open(AppState(empty(), welcomed = true))
-        compose.onNodeWithText("No plan. Still counts.").assertDoesNotExist()
+        compose.onNodeWithText("Messy workouts in.\nClean logs out.").assertDoesNotExist()
         compose.onNodeWithText("No plan? Start with what you did").assertExists()
     }
 
@@ -97,7 +97,7 @@ class FirstRunTest {
         tap("NEXT")
         compose.onNodeWithText("Four lines. All of it counts.").assertExists()
         tap("BACK")
-        compose.onNodeWithText("No plan. Still counts.").assertExists()
+        compose.onNodeWithText("Messy workouts in.\nClean logs out.").assertExists()
         compose.onRoot().performTouchInput { swipeLeft() }
         compose.mainClock.advanceTimeBy(1000)
         compose.onNodeWithText("Four lines. All of it counts.").assertExists()
@@ -185,14 +185,14 @@ class FirstRunTest {
         compose.onNodeWithText("SHOW THE TOUR AGAIN").performScrollTo()
         tap("SHOW THE TOUR AGAIN")
         assertTrue(state.tourOpen)
-        compose.onNodeWithText("No plan. Still counts.").assertExists()
+        compose.onNodeWithText("Messy workouts in.\nClean logs out.").assertExists()
         tap("SKIP")
         assertFalse(state.tourOpen)
         assertTrue(state.welcomed)
         assertEquals(Tab.HISTORY, state.tab)
         assertTrue(state.aiOpen)
         assertEquals(before, state.storage.sessions.items.value)
-        compose.onNodeWithText("No plan. Still counts.").assertDoesNotExist()
+        compose.onNodeWithText("Messy workouts in.\nClean logs out.").assertDoesNotExist()
     }
 
     @Test

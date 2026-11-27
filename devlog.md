@@ -1,6 +1,6 @@
 # Devlog
 
-- **Project:** Unhinged - The Workout Tracker ("No plan. Still counts.")
+- **Project:** Unhinged - The Workout Tracker ("Messy workouts in. Clean logs out.")
 - **Event:** #BuildHybridAI 2026 (Google / Firebase, on Devpost)
 - **Team:** padmanabhan-r and Sharmila
 - **What it does:** A workout tracker for people who train however the day allows: type or say what you did in your own words and get it back as structured sets on four lines, with a session for tomorrow written from your log. Notes about your body stay on the device.

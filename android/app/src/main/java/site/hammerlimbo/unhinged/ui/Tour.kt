@@ -72,7 +72,7 @@ const val SMALL_PRINT = "For adults (18+). Unhinged keeps a log of what you tell
  * on signing in, is there only while signing in can be offered and nobody is signed in.
  */
 private val LINES = listOf(Line.STRENGTH, Line.SPORT, Line.CARDIO, Line.MOBILITY, Line.STRENGTH)
-private val TITLES = listOf("No plan. Still counts.", "Four lines. All of it counts.", "See how your week is going", "Tomorrow, sorted", "Your log on every device")
+private val TITLES = listOf("Messy workouts in.\nClean logs out.", "Four lines. All of it counts.", "See how your week is going", "Tomorrow, sorted", "Your log on every device")
 private val BODIES = listOf(
     "Lifting, a run, a game of badminton, a class: say what you did, the way you would text it. Unhinged counts it for you.",
     "Strength counts sets. Cardio, Sport and Mobility count minutes. Whatever the day allowed lands on one of them, and anything can be fixed with a tap.",
@@ -221,7 +221,7 @@ private fun Dots(pager: PagerState, count: Int, onPick: (Int) -> Unit) {
             val edge by animateColorAsState(if (on) line.ink else Ink.porcelain3, tween(250), label = "dot-edge")
             val width by animateDpAsState(if (on) 22.dp else 10.dp, tween(250, easing = Out), label = "dot-width")
             Box(
-                Modifier.press(label = "Page ${i + 1} of $count: ${TITLES[i]}", sink = 0.9f) { onPick(i) }.size(width = 30.dp, height = 44.dp),
+                Modifier.press(label = "Page ${i + 1} of $count: ${TITLES[i].replace('\n', ' ')}", sink = 0.9f) { onPick(i) }.size(width = 30.dp, height = 44.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Box(Modifier.size(width = width, height = 10.dp).clip(RoundedCornerShape(5.dp)).background(fill).border(2.dp, edge, RoundedCornerShape(5.dp)))

@@ -4118,6 +4118,8 @@ button {
 .tourpage .pitch h2 {
   font-size: 2.25rem;
   line-height: 40px;
+  text-wrap: balance;
+  white-space: pre-line;
 }
 
 .tourpage .pitch p {

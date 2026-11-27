@@ -12,7 +12,7 @@ import { unitLabel } from '../lib/units'
 const PAGES: Array<{ line: Line; title: string; body: string }> = [
   {
     line: 'strength',
-    title: 'No plan. Still counts.',
+    title: 'Messy workouts in.\nClean logs out.',
     body: 'Lifting, a run, a game of badminton, a class: say what you did, the way you would text it. Unhinged counts it for you.',
   },
   {
@@ -332,7 +332,7 @@ export function Tour({
                   key={i}
                   role="tab"
                   aria-selected={i === page}
-                  aria-label={`Page ${i + 1}: ${x.title}`}
+                  aria-label={`Page ${i + 1}: ${x.title.replace('\n', ' ')}`}
                   className={i === page ? 'cur' : undefined}
                   style={ink(x.line)}
                   onClick={() => go(i)}

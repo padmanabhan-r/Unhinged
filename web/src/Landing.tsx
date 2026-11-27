@@ -95,13 +95,14 @@ export function Landing() {
         <section className="lp-hero">
           <div className="lp-pitch">
             <h1>
-              No plan.
+              Messy workouts in.
               <br />
-              Still counts.
+              Clean logs out.
             </h1>
             <p className="lp-lede">
-              Lifting, a run, a game of badminton, a class a friend dragged you to. Type or say what you did, the way you
-              would text it, and it comes back counted: every set, every minute, on one of four lines.
+              For people who train however the day allows: lifting, a run, a game of badminton, a class a friend dragged
+              you to. Type or say what you did, the way you would text it, and it comes back counted: every set, every
+              minute, on one of four lines.
             </p>
             <div className="lp-ctas">
               <a className="lp-primary" href="/app?start=log">

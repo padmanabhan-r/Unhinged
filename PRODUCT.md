@@ -21,7 +21,7 @@ tomorrow could be. The first two users are the builder and his wife.
 
 ## Product Purpose
 
-**Unhinged - The Workout Tracker. No plan. Still counts.**
+**Unhinged - The Workout Tracker. Messy workouts in. Clean logs out.**
 
 Unhinged is a workout tracker for people who train however the day allows. You type or say what you did in
 your own words; it turns that into structured sets while you are still typing; you glance at a confirm sheet and
@@ -38,7 +38,7 @@ private, and working with no signal; the cloud reads them where it cannot. The l
 cloud. Every number behind the week (your usual, the push and pull balance, a lift's best and its estimated one-rep
 max) is counted in code and opens into detail.
 
-Tagline: "No plan. Still counts."
+Tagline: "Messy workouts in. Clean logs out." (from 27 Nov 2026; before that "No plan. Still counts.", now a brand line only)
 
 ## Operating Context
 
