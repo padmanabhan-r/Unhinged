@@ -11,6 +11,7 @@
 <sub>Scan to install on Android. Google Play and the Google Play logo are trademarks of Google LLC.</sub>
 
 [![Open the web app](assets/badges/open-the-web-app.svg)](https://unhinged-log.web.app)
+[![Setup guide](assets/badges/setup-guide.svg)](SETUP.md)
 [![Devlog](assets/badges/devlog.svg)](devlog.md)
 [![Product brief](assets/badges/product-brief.svg)](PRODUCT.md)
 [![Privacy](assets/badges/privacy.svg)](https://unhinged-log.web.app/privacy)
@@ -348,6 +349,8 @@ import and the coach. On-device calls wait their turn, since the on-device model
 
 ## Run it yourself
 
+**The full guide is [SETUP.md](SETUP.md):** prerequisites with versions, running from a clone with or without Firebase, setting up your own Firebase project (AI Logic, App Check, Firestore, Remote Config) step by step, turning on the on-device model in Chrome, checking it works, and what to do when something goes wrong. The short version:
+
 **Web.** Needs Node 24.12 or newer (the Firebase SDK's own requirement).
 
 ```bash
@@ -449,6 +452,7 @@ eight weeks of sample data that is labelled and removed in one tap. The privacy 
 | `web/` | The web app: React, TypeScript, Vite |
 | `android/` | The Android app: Kotlin, Jetpack Compose |
 | `shared/` | The test lines both platforms read, the list each must pass, and a model's answer to a plan both must read in full |
+| `SETUP.md` | Step-by-step guide to run the project from a fresh clone, with or without your own Firebase project |
 | `assets/` | Banner, screenshots and logos used in this README; `assets/src/banner.html` is the banner's source; `assets/store/` holds the Play icon and feature graphic and their HTML; `assets/gallery/` holds the cover and the captioned 3:2 images for the project page, drawn by `assets/src/render-gallery.sh` |
 | `PRODUCT.md` | Who it is for, what it does, and the principles it is built on |
 | `devlog.md` | What was built each day, with decisions and measurements |
