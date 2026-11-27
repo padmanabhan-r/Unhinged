@@ -27,6 +27,13 @@
            transform:rotate(4deg); border:3px solid #2b313d; box-shadow:26px 30px 0 rgba(0,0,0,.55); background:var(--ground); }
   .phone img { display:block; width:100%; }
   .phone2 { right:560px; top:230px; width:400px; height:890px; transform:rotate(-5deg); opacity:.96; }
+  /* Where to get it: the Play listing's QR code, big enough to scan from a screen, with Google's own badge. */
+  .install { margin-top:40px; display:flex; align-items:center; gap:34px; }
+  .install .code { width:250px; height:250px; flex:none; border-radius:22px; background:var(--ink); padding:13px; display:block; }
+  .install .play { display:flex; flex-direction:column; gap:8px; }
+  .install .play img { width:360px; height:auto; display:block; margin-left:-18px; }
+  .install .play span { font-family:'Sofia Sans Condensed'; font-weight:800; font-size:27px; letter-spacing:.14em; text-transform:uppercase; }
+  .install .play small { font-size:16px; line-height:1.35; color:var(--ink2); }
 </style>
 </head>
 <body>
@@ -40,13 +47,7 @@
     <div class="wm">Unhinged</div>
     <div class="sub">The Workout Tracker</div>
     <h1>No plan.<br>Still counts.</h1>
-    <p>Lifting, a run, a game of badminton, a class: say what you did in your own words. It comes back sorted onto four lines and counted.</p>
-    <div class="pills">
-      <span class="pill"><i style="background:var(--strength)"></i>Strength</span>
-      <span class="pill"><i style="background:var(--cardio)"></i>Cardio</span>
-      <span class="pill"><i style="background:var(--sport)"></i>Sport</span>
-      <span class="pill"><i style="background:var(--mobility)"></i>Mobility</span>
-    </div>
+    <div class="install"><img class="code" src="../store/play-qr.png" alt=""><div class="play"><img src="../store/google-play-badge.png" alt="Get it on Google Play"><span>Scan to install on Android</span><small>Google Play and the Google Play logo are trademarks of Google LLC.</small></div></div>
   </div>
   <div class="phone phone2"><img src="../screens/android-home.jpg" alt=""></div>
   <div class="phone"><img src="../screens/android-log.jpg" alt=""></div>

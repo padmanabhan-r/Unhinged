@@ -505,12 +505,33 @@ html.lp-page #root {
   margin-top: 30px;
 }
 
-.lp-play img {
-  width: 112px;
-  height: 112px;
-  padding: 8px;
-  border-radius: 14px;
+.lp-play .lp-qr {
+  display: block;
+  width: 180px;
+  height: 180px;
+  padding: 10px;
+  border-radius: 18px;
   background: var(--porcelain);
+}
+
+.lp-get {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 260px;
+}
+
+.lp-get .lp-badge {
+  display: block;
+  width: 240px;
+  height: auto;
+  margin-left: -10px;
+}
+
+.lp-get small {
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--porcelain-2);
 }
 
 .lp-phones {

@@ -181,10 +181,15 @@ export function Landing() {
             <h2 id="android">On your phone too</h2>
             <p>The same app, built natively for Android. On a phone with its own AI model it reads in the gym with no signal.</p>
             <div className="lp-play">
-              <a className="lp-secondary" href={PLAY} rel="noopener">
-                Android app on Google Play
+              <a href={PLAY} rel="noopener">
+                <img className="lp-qr" src="/home/play-qr.png" alt="QR code that opens Unhinged on Google Play" width="180" height="180" loading="lazy" />
               </a>
-              <img src="/home/play-qr.png" alt="QR code that opens Unhinged on Google Play" width="112" height="112" loading="lazy" />
+              <div className="lp-get">
+                <a href={PLAY} rel="noopener">
+                  <img className="lp-badge" src="/home/google-play-badge.png" alt="Get it on Google Play" width="646" height="250" loading="lazy" />
+                </a>
+                <small>Scan to install on Android. Google Play and the Google Play logo are trademarks of Google LLC.</small>
+              </div>
             </div>
           </div>
           <div className="lp-phones" aria-hidden="true">

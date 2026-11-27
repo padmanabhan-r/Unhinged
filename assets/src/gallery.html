@@ -28,7 +28,14 @@
   .badge.plain i { background:var(--ink2); }
   h2 { margin-top:26px; font-size:56px; font-weight:800; letter-spacing:-.022em; line-height:1.04; text-wrap:balance; }
   p { margin-top:26px; font-size:26px; line-height:1.42; color:var(--ink2); text-wrap:pretty; }
-  .mode { margin-top:auto; padding-top:18px; border-top:2px solid var(--rule); font-family:'Sofia Sans Condensed'; font-weight:700;
+  /* Where to get it: the Play listing's QR code, big enough to scan from a screen, with Google's own badge. */
+  .install { margin-top:auto; padding-top:24px; display:flex; align-items:center; gap:24px; }
+  .install .code { width:176px; height:176px; flex:none; border-radius:16px; background:var(--ink); padding:10px; display:block; }
+  .install .play { display:flex; flex-direction:column; gap:4px; }
+  .install .play img { width:250px; height:auto; display:block; margin-left:-12px; }
+  .install .play span { font-family:'Sofia Sans Condensed'; font-weight:800; font-size:19px; letter-spacing:.13em; text-transform:uppercase; }
+  .install .play small { font-size:12.5px; line-height:1.35; color:var(--ink2); }
+  .mode { margin-top:22px; padding-top:18px; border-top:2px solid var(--rule); font-family:'Sofia Sans Condensed'; font-weight:700;
           font-size:18px; letter-spacing:.13em; text-transform:uppercase; color:var(--ink2); line-height:1.5; }
   .shot { flex:none; height:832px; display:flex; gap:36px; align-items:flex-start; }
   .shot img { display:block; height:832px; width:auto; border-radius:28px; border:2px solid #2b313d; box-shadow:18px 22px 0 rgba(0,0,0,.5); background:var(--ground); }
@@ -39,11 +46,15 @@
   .frame.wide .shot { height:auto; }
   /* A fixed height, so the words always fit under it: a taller screenshot is cropped (from the top unless a slide says otherwise). */
   .frame.wide .shot img { height:638px; width:1340px; object-fit:cover; object-position:top; border-radius:22px; box-shadow:14px 16px 0 rgba(0,0,0,.5); }
-  .frame.wide .txt { height:auto; flex:none; display:grid; grid-template-columns:600px 1fr; column-gap:60px; align-items:start; }
+  .frame.wide .txt { height:auto; flex:none; display:grid; grid-template-columns:500px 1fr 440px; column-gap:44px; align-items:start; }
+  .frame.wide .install { grid-column:3; grid-row:1 / span 2; margin-top:0; padding-top:0; gap:20px; }
+  .frame.wide .install .code { width:164px; height:164px; }
+  .frame.wide .install .play img { width:240px; }
+  .frame.wide .install .play span { font-size:16px; letter-spacing:.1em; }
   .frame.wide .brand, .frame.wide .mode { display:none; }
   .frame.wide .badges { margin-top:0; grid-column:1; }
-  .frame.wide h2 { grid-column:1; margin-top:18px; font-size:50px; }
-  .frame.wide p { grid-column:2; grid-row:1 / span 2; margin-top:2px; font-size:25px; }
+  .frame.wide h2 { grid-column:1; margin-top:18px; font-size:44px; }
+  .frame.wide p { grid-column:2; grid-row:1 / span 2; margin-top:2px; font-size:22px; }
 </style>
 </head>
 <body>
@@ -126,11 +137,24 @@ document.body.insertAdjacentHTML('beforeend', `
       <div class="badges">${f.badges.map(([c, t]) => `<span class="badge ${c}"><i></i>${esc(t)}</span>`).join('')}</div>
       <h2>${esc(f.title)}</h2>
       <p>${esc(f.text)}</p>
+      <div class="install"><img class="code" src="../store/play-qr.png" alt=""><div class="play"><img src="../store/google-play-badge.png" alt="Get it on Google Play"><span>Scan to install on Android</span><small>Google Play and the Google Play logo<br>are trademarks of Google LLC.</small></div></div>
       ${f.mode ? `<div class="mode">${esc(f.mode)}</div>` : ''}
     </div>
     ${f.kind === 'wide' ? '' : `<div class="shot">${f.img.map((s) => `<img src="../screens/${s}" alt="">`).join('')}</div>`}
   </div>
   <div class="stripes"><i style="background:var(--strength)"></i><i style="background:var(--cardio)"></i><i style="background:var(--sport)"></i><i style="background:var(--mobility)"></i></div>`)
+// With the QR code and the badge in the column, a long paragraph can push the last line past the bottom: it is set a
+// little smaller until everything fits.
+document.fonts.ready.then(() => {
+  const txt = document.querySelector('.frame:not(.wide) .txt')
+  const para = txt?.querySelector('p')
+  const last = txt?.lastElementChild
+  const over = () => txt.getBoundingClientRect().bottom < last.getBoundingClientRect().bottom - 1 || txt.scrollHeight > txt.clientHeight
+  for (let size = 26; txt && para && last && over() && size > 19; size -= 1) {
+    para.style.fontSize = `${size - 1}px`
+    para.style.marginTop = '20px'
+  }
+})
 </script>
 </body>
 </html>

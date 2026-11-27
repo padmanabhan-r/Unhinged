@@ -1,12 +1,15 @@
 <div align="center">
 
-<img src="assets/banner.jpg" width="100%" alt="Unhinged, The Workout Tracker. No plan. Still counts. Two phone screens: Home with four dials, your usual under each and the week drawn as seven stations, and the Log screen where bench 5x5 at 65 kg is read as Bench press marked New best on the red Strength line." />
+<img src="assets/banner.jpg" width="100%" alt="Unhinged, The Workout Tracker. No plan. Still counts. A large QR code that opens the app on Google Play beside the Get it on Google Play badge and Scan to install on Android, and two phone screens: Home with four dials and the week drawn as seven stations, and the Log screen where bench 5x5 at 65 kg is read as Bench press marked New best on the red Strength line." />
 
 # Unhinged - The Workout Tracker
 
 ### No plan. Still counts.
 
-[![Get it on Google Play](assets/badges/get-it-on-google-play.svg)](https://play.google.com/store/apps/details?id=site.hammerlimbo.unhinged)
+<a href="https://play.google.com/store/apps/details?id=site.hammerlimbo.unhinged"><img src="assets/store/google-play-badge.png" height="96" alt="Get it on Google Play" /></a>
+<a href="https://play.google.com/store/apps/details?id=site.hammerlimbo.unhinged"><img src="assets/store/play-qr.png" width="200" alt="QR code that opens Unhinged - The Workout Tracker on Google Play" /></a><br />
+<sub>Scan to install on Android. Google Play and the Google Play logo are trademarks of Google LLC.</sub>
+
 [![Open the web app](assets/badges/open-the-web-app.svg)](https://unhinged-log.web.app)
 [![Devlog](assets/badges/devlog.svg)](devlog.md)
 [![Product brief](assets/badges/product-brief.svg)](PRODUCT.md)
@@ -41,7 +44,8 @@
   </tr>
 </table>
 
-<a href="https://play.google.com/store/apps/details?id=site.hammerlimbo.unhinged"><img src="assets/store/play-qr.png" width="132" alt="QR code that opens Unhinged - The Workout Tracker on Google Play" /></a><br />
+<a href="https://play.google.com/store/apps/details?id=site.hammerlimbo.unhinged"><img src="assets/store/play-qr.png" width="200" alt="QR code that opens Unhinged - The Workout Tracker on Google Play" /></a>
+<a href="https://play.google.com/store/apps/details?id=site.hammerlimbo.unhinged"><img src="assets/store/google-play-badge.png" height="80" alt="Get it on Google Play" /></a><br />
 <sub>Scan to install on Android, from Google Play</sub>
 
 ![React](assets/badges/react.svg)
