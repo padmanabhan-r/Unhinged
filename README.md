@@ -39,7 +39,7 @@
     <td align="center" valign="top" width="230">
       <img src="assets/logos/firebase.svg" width="56" height="56" alt="Firebase" /><br />
       <b>Firebase AI Logic</b><br />
-      <sub>The model layer. Reads messy lines on the device first, with the cloud as fallback.</sub>
+      <sub>The model layer. Every line read on the device first; the heavy, once-a-day jobs in the cloud.</sub>
     </td>
   </tr>
 </table>
@@ -59,11 +59,14 @@ words; it comes back sorted onto four lines and counted, for you to check before
 behind your week then opens into detail: your usual, push against pull, a lift's best and its estimated one-rep max.
 Most trackers want a plan first and a number in every box; this one takes the day as it came.
 
-Built for [#BuildHybridAI 2026](https://firebasehybridaihackathon.devpost.com/). Every line is read through Firebase
-AI Logic, on the device where it can (Gemini Nano in Chrome and on Android) and in the cloud where it cannot, and
-comes back in one fixed schema. Notes about your body are read on the device only and never leave it. Tomorrow's
-session, a spoken line and a photographed plan are worked out in the cloud. Signing in with Google is optional, and
-keeps one log in step between the phone and the web.
+Built for [#BuildHybridAI 2026](https://firebasehybridaihackathon.devpost.com/), and **hybrid by design**: the job
+you do every time you log runs on your own device, and the jobs you do once a day run in the cloud. Reading a line
+into sets is the most frequent thing a workout tracker does, so it runs on the device first (Gemini Nano in Chrome
+and on Android, through Firebase AI Logic), where it costs nothing, waits for no one and needs no signal.
+Tomorrow's session, a spoken line, a photographed plan and the coach need more than a phone has, so they run in the
+cloud. A device with no model reads in the cloud instead; with no signal, the device carries on. Every line comes
+back in one fixed schema either way. Signing in with Google is optional, and keeps one log in step between the
+phone and the web. [Why it is hybrid](#why-it-is-hybrid) has the reasons and answers the obvious questions.
 
 Built for **Web (Chrome) and Android, both shipping**: the web app is live at
 [unhinged-log.web.app](https://unhinged-log.web.app), and the native Android app (Kotlin and Jetpack Compose) is on
@@ -290,9 +293,45 @@ The rules read clean shorthand instantly with no model. The model then reads the
 (enforced in the cloud, given in the prompt on the device) and its answer is checked in code before it replaces what
 the rules read.
 
-## Why each part runs where it does
+## Why it is hybrid
 
-Four of Firebase AI Logic's inference modes are in use, one chosen per feature:
+The split follows one rule: **the job you do every time you log runs on your own device; the jobs you do once a day
+run in the cloud.**
+
+Reading a line is the job a workout tracker does most: every session, usually several times a session, for every
+person who uses it. It is also a small, fixed job, a few words turned into sets, reps, weight and minutes in one
+schema, which is what a small on-device model does well. So it runs on the device's own model first, through
+Firebase AI Logic, and the cloud is kept for the jobs that need more than a phone has.
+
+**What the device brings**
+
+- **The most frequent call costs nothing.** No bill grows with every set logged and every new person, so the core
+  of the app can stay free for people who are only just starting, which is who it is for.
+- **No quota and no queue.** A phone's model is not shared with anyone. In the cloud we hit both limits while
+  building: the free tier refusing back-to-back requests ("exceeded your current quota"), and the model answering
+  that it was "currently experiencing high demand". Logging a set should never wait for either.
+- **It works wherever you train.** A basement gym, a park, an indoor turf: no signal does not stop a line being read.
+- **What you say about your body stays with you.** Notes like "left knee felt twingy" are read on the device only.
+
+**What the cloud brings**
+
+- **Tomorrow's session** weighs four weeks of your counts. It is written once a day while you are online, then
+  stored on the device for the gym.
+- **Voice, plans from a photo or a PDF, and the coach.** Audio, images, PDFs and conversations are things the
+  on-device models do not take through Firebase AI Logic.
+- **Every device without a model.** A phone with no Gemini Nano (our OnePlus 11R) reads the same line in the cloud,
+  in the same schema, so nobody is locked out.
+
+**When one side is missing**
+
+| Situation | Reading a line | Tomorrow's session |
+|---|---|---|
+| Model on the device, online | On the device | Written in the cloud, stored on the device |
+| No model on the device (like our OnePlus 11R, or Chrome on a phone) | In the cloud | Written in the cloud |
+| Model on the device, no signal | On the device | The stored one; if there is none, written on the device |
+| No model and no signal | The rules read clean shorthand in code | Written in code from your own log |
+
+**One inference mode per feature**, the same on the web and on Android:
 
 | Feature | Mode | Why there |
 |---|---|---|
@@ -303,6 +342,29 @@ Four of Firebase AI Logic's inference modes are in use, one chosen per feature:
 | Voice | `ONLY_IN_CLOUD` | The on-device models take no audio through Firebase AI Logic. The app asks once first, because speaking sends everything said |
 | Plan import | `ONLY_IN_CLOUD` | A photo or a PDF of a page of small type; the on-device models take neither |
 | The coach | `ONLY_IN_CLOUD` | A conversation over the plan and four weeks of counts; Firebase AI Logic holds a conversation only in the cloud. Notes about the body never go: only limits the person shares, made in code from the part of the body and the side |
+
+**Questions you may have**
+
+- **Most people have internet at the gym. Why run anything on the device?** Offline is the smallest reason. Reading
+  lines is the call made most, so on the device it is the call that costs nothing and never meets a quota or a busy
+  cloud model. That is what lets the everyday part of the app stay free and always answer. The cloud does the jobs
+  that are worth a network round trip.
+- **Is a small on-device model accurate enough?** On our 54 shared test lines, Chrome's on-device model reads
+  **51 of 54** exactly as expected, against **49 of 54** for the cloud model (see [Real runs](#real-runs)). Its
+  answer is checked against the rules in code first: where a line states a number the rules are sure of, theirs
+  wins, and anything the model made up is dropped. Before that check it was 37 of 54.
+- **Is it slower?** Yes, a little: a median of about 4 to 7 s on the device against about 3 s in the cloud. The
+  rules show clean shorthand instantly while the model reads, the read happens while you rest between sets, and
+  everything lands on a confirm sheet before it is saved. We do not claim speed; we claim cost, limits and reach.
+- **What happens on a phone without Gemini Nano?** The same line goes to `gemini-3.5-flash-lite` in the cloud and
+  comes back in the same schema. Our second phone, a OnePlus 11R, has no on-device model and uses the app this way.
+- **Why not run everything on the device?** The on-device models take no audio, images or PDFs and hold no
+  conversation through Firebase AI Logic, and planning from four weeks of history is a bigger job than a line.
+- **How do I know where an answer was made?** Settings > Developer details > "Show where each answer was made"
+  labels every answer from the SDK's `inferenceSource`. Performance Monitoring times each call as on-device, cloud
+  or cache.
+- **Can the split change without a new release?** Yes. Remote Config holds each feature's inference mode and
+  prompts; a change reached the open app in about 4 s with no build and no reload.
 
 ## The tech, part by part
 
