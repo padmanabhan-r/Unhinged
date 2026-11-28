@@ -333,6 +333,12 @@ Firebase AI Logic, and the cloud is kept for the jobs that need more than a phon
 | Model on the device, no signal | On the device | The stored one; if there is none, written on the device |
 | No model and no signal | The rules read clean shorthand in code | Written in code from your own log |
 
+**The same build on two real phones** (0.4.10 from Google Play, 28 November):
+
+| Galaxy S25 in airplane mode: read on the phone | OnePlus 11R, no on-device model: read in the cloud |
+|---|---|
+| <img src="assets/screens/android-s25-offline.jpg" alt="Unhinged on a Galaxy S25 with the airplane icon in the status bar: bench 3x8 @25kg, then 20 min on the bike, read as Bench press 3 x 8 at 25 kg and Cycling 20 min, each marked Read on this phone." /> | <img src="assets/screens/android-oneplus-cloud.jpg" alt="Unhinged on a OnePlus 11R: No model on this phone; messy lines are read in the cloud. Bench press 4 x 8 at 60 kg and Overhead press 3 x 10 at 30 kg, each marked New best and Read in the cloud, and Badminton 60 min, Read in the cloud." /> |
+
 **One inference mode per feature**, the same on the web and on Android:
 
 | Feature | Mode | Why there |
