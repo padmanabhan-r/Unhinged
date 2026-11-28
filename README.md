@@ -120,7 +120,8 @@ burdensome data entry is among the reasons it discusses ([Kidman and colleagues,
    you confirm it. Something named with no numbers ("glute bridges, bird dog", "a 5k run") is still logged, as "Amount not
    known" or "Time not known": it counts as training and adds nothing to the totals until you add the numbers. An activity the app has not seen asks once which line it is on, then remembers.
 7. **Kilograms or pounds.** Settings > Units: weights in kilograms or pounds, starting in pounds in the United States
-   and Canada. A number typed with no unit is read in that unit, "kg" or "lb" typed with it always wins, and every
+   and Canada (on Android from the SIM's country, on the web from the language and time zone together, so a phone in
+   India set to English (US) starts in kilograms). A number typed with no unit is read in that unit, "kg" or "lb" typed with it always wins, and every
    weight on every screen is shown in it. Weights are stored in kilograms to the gram, so 135 lb is still 135 lb.
 8. **Fix anything with a tap.** Tap a name, a weight or the sets and the station opens into an editor in place.
    You can add or remove a lift or an activity by hand, so nothing depends on the reader getting it right. One day is one
@@ -177,7 +178,8 @@ it is counted in code; nothing here is asked of a model.
 
 11. **Plan holds the next session, and it is yours to change.** A suggested session is drawn as a planned route with
     the reason it was chosen. One tap lays it on the same sheet to check and save as done. It is written in the cloud
-    from 5 pm, once a day while online, or on request ("Write it for me"): the model sees only counts from the last
+    from 5 pm, once a day while online, again when something is logged after it was written (never over a session
+    you set or changed), or on request ("Write it for me"): the model sees only counts from the last
     four weeks (no words as typed, no dates, nothing about the body), picks lifts, sets and reps or an activity, and
     each weight is filled in code from your own history. It is stored, so it reads in the gym with no signal. "Edit
     this session" and "Type your own" open the same sheet as the Log screen, read the same way, and save it as that
@@ -284,7 +286,7 @@ read.
 | A setting changed in the Firebase console | Reached the open app in about **4 s** and changed the planner's answer, with no build and no reload | A prompt published with `firebase deploy --only remoteconfig` while the app was open |
 | A session saved with the cloud copy cut off | Waited in the queue on the device and reached Firestore **0.4 s** after reconnecting | Firestore's network switched off, a session saved, switched back on |
 | Accessibility of the web app | **0 failures** from axe-core 4.10 (WCAG 2.2 AA and best practice) on eight screens at desktop and phone width; no touch target under 24 px; text follows the browser's font size; nothing moves with reduced motion on | The front page, tour, Home, Log, Plan, History and Settings, at 1280 and 390 px in Chrome |
-| Tests | 355 pass on the web, 438 on Android (plus 22 screen renders run on request), 11 on the Firestore rules in the emulator | `npm test`; `./gradlew :app:testDebugUnitTest`; `npm run test:rules` |
+| Tests | 360 pass on the web, 444 on Android (plus 22 store screenshot renders run on request), 11 on the Firestore rules in the emulator | `npm test`; `./gradlew :app:testDebugUnitTest`; `npm run test:rules` |
 | Cold start on a phone | 499 ms | OnePlus 11R, Android 16, release-speed build, `adb shell am start -W` |
 | Frame time on a phone at 120 Hz | 50th percentile 8 ms, 90th 16 ms, 99th 26 ms; 3.1% of 581 frames slow | Same phone and build, every screen with scrolling and typing, `adb shell dumpsys gfxinfo` |
 | One prompt through Firebase AI Logic | Chrome on a Mac, on the device: **587 ms**. Same prompt in the cloud (`gemini-3.5-flash-lite`): 2,285 ms on the Mac, 3,395 ms on a phone with no on-device model | The app's one-tap check (Settings, Developer details), on unhinged-log.web.app and the Android debug build |
