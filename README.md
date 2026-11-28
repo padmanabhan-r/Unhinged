@@ -14,13 +14,13 @@
 [![Devlog](assets/badges/devlog.svg)](devlog.md)
 [![Product brief](assets/badges/product-brief.svg)](PRODUCT.md)
 [![Privacy](assets/badges/privacy.svg)](https://unhinged-log.web.app/privacy)
-[![Android APK](assets/badges/android-apk.svg)](https://github.com/padmanabhan-r/Unhinged/releases/tag/v0.3.0)
+[![Android APK](assets/badges/android-apk.svg)](https://github.com/padmanabhan-r/Unhinged/releases/tag/v0.4.11)
 
 ![Event](assets/badges/event.svg)
 ![Platforms](assets/badges/platforms.svg)
 ![Status](assets/badges/status.svg)
 ![Tests](assets/badges/tests.svg)
-[![Release](assets/badges/release.svg)](https://github.com/padmanabhan-r/Unhinged/releases/tag/v0.3.0)
+[![Release](assets/badges/release.svg)](https://github.com/padmanabhan-r/Unhinged/releases/tag/v0.4.11)
 [![Live](assets/badges/live.svg)](https://unhinged-log.web.app)
 ![Licence](assets/badges/licence.svg)
 
