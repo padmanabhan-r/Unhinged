@@ -178,8 +178,22 @@ fun fallbackSuggestion(sessions: List<Session>, forDay: LocalDate, now: Instant)
 }
 
 /** Whether it is time to write tomorrow's session: from 5 pm, once a day, with something logged to go on. */
-fun shouldPlan(suggestions: List<Suggestion>, sessions: List<Session>, now: LocalDateTime): Boolean {
+fun shouldPlan(suggestions: List<Suggestion>, sessions: List<Session>, now: LocalDateTime, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): Boolean {
     if (now.hour < 17 || sessions.none { !it.sample }) return false
     val tomorrow = dayKey(now.toLocalDate().plusDays(1))
-    return suggestions.none { it.forDay == tomorrow && it.servedBy != ServedBy.SAMPLE }
+    val mine = suggestions.filter { it.forDay == tomorrow && it.servedBy != ServedBy.SAMPLE }
+    if (mine.isEmpty()) return true
+    // A session the person set is never replaced; one the app wrote is written again when something was logged after it
+    // (a walk logged after the plan would otherwise leave "Cardio has rested longest" standing).
+    if (mine.any { it.servedBy == ServedBy.YOU || it.adjusted.isNotEmpty() }) return false
+    val written = mine.mapNotNull { instantOf(it.at) }.maxOrNull() ?: return false
+    val logged = lastLogged(sessions) ?: return false
+    return logged.isAfter(written)
 }
+
+/** When the log's training last changed: the latest save or change of a real session. */
+fun lastLogged(sessions: List<Session>): java.time.Instant? =
+    sessions.filter { !it.sample }.mapNotNull { instantOf(it.changedAt ?: it.at) }.maxOrNull()
+
+private fun instantOf(iso: String?): java.time.Instant? =
+    iso?.let { runCatching { java.time.Instant.parse(it) }.getOrNull() ?: runCatching { java.time.OffsetDateTime.parse(it).toInstant() }.getOrNull() }

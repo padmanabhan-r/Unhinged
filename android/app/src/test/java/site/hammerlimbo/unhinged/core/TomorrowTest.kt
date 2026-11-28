@@ -153,4 +153,21 @@ class TomorrowTest {
     fun fallbackSaysPlainlyWhenOnlyOneLineIsInUse() {
         assertEquals("From your own log: your last Cardio session again.", fallbackSuggestion(listOf(on(1, "25 min run")), today.plusDays(1), Instant.now())!!.why)
     }
+
+    private fun at(h: Int, m: Int = 0) = java.time.LocalDateTime.of(2026, 11, 28, h, m).atZone(java.time.ZoneId.of("Asia/Kolkata")).toInstant().toString()
+    private fun walk(id: String, at: String, changedAt: String? = null) = Session(id, at, "walk 15 min", Line.CARDIO, changedAt = changedAt)
+    private fun planned(at: String, by: ServedBy) = Suggestion(id = "sg", forDay = "2026-11-29", at = at, servedBy = by, line = Line.CARDIO, lifts = emptyList(), why = "")
+    private val evening = LocalDateTime.of(2026, 11, 28, 19, 30)
+
+    @Test
+    fun `writes again when a session was saved after the plan the app wrote`() {
+        assertTrue(shouldPlan(listOf(planned(at(18, 49), ServedBy.CLOUD)), listOf(walk("a", at(19, 3))), evening))
+        assertFalse(shouldPlan(listOf(planned(at(18, 49), ServedBy.CLOUD)), listOf(walk("a", at(9))), evening))
+        assertTrue(shouldPlan(listOf(planned(at(18, 49), ServedBy.ON_DEVICE)), listOf(walk("a", at(9), changedAt = at(19, 10))), evening))
+    }
+
+    @Test
+    fun `never replaces a session the person set`() {
+        assertFalse(shouldPlan(listOf(planned(at(18, 49), ServedBy.YOU)), listOf(walk("a", at(19, 3))), evening))
+    }
 }

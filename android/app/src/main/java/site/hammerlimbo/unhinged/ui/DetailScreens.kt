@@ -115,6 +115,9 @@ private val ContentStart = 44.dp
 /** One day of the week strip: the lines it was active on, and whether it is gone, today, or still to come. */
 private enum class When { PAST, TODAY, FUTURE }
 
+/** A day of the strip: its lines, when it is, and whether a rest day was logged for it. */
+private data class Day(val date: LocalDate, val lines: List<Line>, val whenIs: When, val rested: Boolean)
+
 /** Monday to Sunday as seven stations: filled in the colours of the lines that day, rest drawn as a station too. */
 @Composable
 fun WeekStrip(sessions: List<Session>, today: LocalDate, zone: ZoneId, onDay: ((LocalDate) -> Unit)?, animate: Boolean, modifier: Modifier = Modifier) {
@@ -126,7 +129,8 @@ fun WeekStrip(sessions: List<Session>, today: LocalDate, zone: ZoneId, onDay: ((
             val lines = Line.entries.filter { l ->
                 those.any { s -> if (l == Line.STRENGTH) s.stations.isNotEmpty() || s.classes.any { it.line == l } else s.classes.any { it.line == l } }
             }
-            Triple(d, lines, if (d == today) When.TODAY else if (d < today) When.PAST else When.FUTURE)
+            // Today counts as rest once a rest day is logged for it, as an earlier day with nothing logged does.
+            Day(d, lines, if (d == today) When.TODAY else if (d < today) When.PAST else When.FUTURE, rested = those.any { it.rest })
         }
     }
     // Drawn in left to right, 40 ms a station, the first time Home is shown each day.
@@ -140,10 +144,10 @@ fun WeekStrip(sessions: List<Session>, today: LocalDate, zone: ZoneId, onDay: ((
             drawRoundRect(Ink.porcelain3.copy(alpha = 0.18f), Offset(cell / 2, 15.5.dp.toPx()), Size(size.width - cell, 3.dp.toPx()), CornerRadius(1.5.dp.toPx()))
         }
         Row(Modifier.fillMaxWidth()) {
-            days.forEachIndexed { i, (d, lines, w) ->
+            days.forEachIndexed { i, (d, lines, w, rested) ->
                 val label = "${DAY_LETTERS[i]}: " + when {
                     lines.isNotEmpty() -> lines.joinToString(" and ") { it.label }
-                    w == When.PAST -> "rest"
+                    w == When.PAST || rested -> "rest"
                     w == When.TODAY -> "nothing yet today"
                     else -> "to come"
                 }
@@ -174,7 +178,7 @@ fun WeekStrip(sessions: List<Session>, today: LocalDate, zone: ZoneId, onDay: ((
                     }
                     VSpace(6.dp)
                     BasicText(DAY_LETTERS[i], Modifier.clearAndSetSemantics { }, style = cond(12.sp, if (w == When.TODAY) Ink.porcelain else Ink.porcelain2, FontWeight.W800))
-                    if (lines.isEmpty() && w == When.PAST) {
+                    if (lines.isEmpty() && (w == When.PAST || rested)) {
                         BasicText(caps("Rest"), Modifier.padding(top = 2.dp).clearAndSetSemantics { }, style = cond(10.sp, Ink.porcelain3, spacing = 0.12f))
                     }
                 }

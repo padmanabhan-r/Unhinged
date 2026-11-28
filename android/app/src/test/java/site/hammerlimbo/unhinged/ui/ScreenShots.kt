@@ -210,6 +210,28 @@ class ScreenShots {
         it.log.line = LineRead(it.log.input, ModelState.Done(listOf(site.hammerlimbo.unhinged.core.Read.Other(beers), site.hammerlimbo.unhinged.core.Read.Lift(pushups)), site.hammerlimbo.unhinged.ai.Served.ON_DEVICE, site.hammerlimbo.unhinged.core.Intent.LOG))
     })
 
+    /* ---------------------------------------------- a narrow phone (Galaxy S25: 384dp at 108% text) */
+
+    /** Read on the phone, with "where it was read" shown: the tag and Report wrap, and Change keeps its width. */
+    @Test
+    @Config(qualifiers = "w384dp-h832dp-xxhdpi", fontScale = 1.08f)
+    fun logNarrowRead() = shoot("log-narrow-read", AppState(seeded(), welcomed = true, tab = Tab.LOG).also {
+        it.setShowWhereOn(true)
+        it.log.words = "squats 3x10 @20kg, 15 min walk"
+        it.log.line = LineRead(
+            it.log.input,
+            ModelState.Done(
+                listOf(site.hammerlimbo.unhinged.core.Read.Lift(site.hammerlimbo.unhinged.core.Station("squats 3x10 @20kg", "Squat", Group.LEGS, sets = 3, reps = 10, kg = 20.0))),
+                site.hammerlimbo.unhinged.ai.Served.ON_DEVICE, site.hammerlimbo.unhinged.core.Intent.LOG,
+            ),
+        )
+    })
+
+    /** Nothing typed yet: both Add buttons show, the second on its own line when the first leaves no room. */
+    @Test
+    @Config(qualifiers = "w384dp-h832dp-xxhdpi", fontScale = 1.08f)
+    fun logNarrowEmpty() = shoot("log-narrow-empty", AppState(seeded(), welcomed = true, tab = Tab.LOG))
+
     /* ---------------------------------------------- named but not counted */
 
     private val amountWords = "a pull up session, 20x1 pullups, then glute bridges"

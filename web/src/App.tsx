@@ -8,7 +8,7 @@ import { currentPlan, fromPlanDay } from './lib/planImport'
 import { lateQuip } from './lib/quip'
 import { foldDays } from './lib/joinDay'
 import { firebaseConfigured } from './lib/firebase'
-import { fallbackSuggestion, shouldPlan, tomorrowOf } from './lib/tomorrow'
+import { fallbackSuggestion, lastLogged, shouldPlan, tomorrowOf } from './lib/tomorrow'
 import { cloudProblemOf } from './lib/readerStatus'
 import type { BodyNote, Report, Session, Suggestion } from './lib/model'
 import { isSampleSession, isSampleSuggestion, sampleSessions, sampleSuggestion } from './lib/sample'
@@ -182,11 +182,13 @@ export default function App() {
     }
   }, [])
 
-  // Once a day, from 5 pm, with something logged: write tomorrow's session without being asked.
+  // From 5 pm, with something logged: write tomorrow's session without being asked, and again when something is
+  // logged after the one the app wrote.
+  const loggedAt = lastLogged(sessions)
   useEffect(() => {
     if (shouldPlan(suggestions, sessions, new Date())) writeTomorrow(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessions.length])
+  }, [sessions.length, loggedAt])
   const [learned, setLearned] = useState(() => loadLearned(localStorage))
   // The tour is shown once, to someone with nothing saved.
   const [welcomed, setWelcomed] = useState(

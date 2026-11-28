@@ -562,7 +562,7 @@ private fun StartPlate(ink: Color, label: String, text: String?, italic: Boolean
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AddButtons(modifier: Modifier, onLift: () -> Unit, onClass: () -> Unit) {
-    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    WrapRow(modifier) {
         for ((text, action) in listOf("Add a lift" to onLift, "Add an activity" to onClass)) {
             Row(
                 Modifier.press(onClick = action).height(48.dp).dashedBorder(Ink.ruleLift, 12.dp).padding(start = 12.dp, end = 14.dp),
@@ -607,17 +607,20 @@ private fun LiftRow(item: SheetItem.Lift, ink: Color, dashed: Boolean, editing: 
                         else Weight(s.kg, guessed = q == Question.KG_GUESS)
                     }
                 }
-                Row(Modifier.height(30.dp), verticalAlignment = Alignment.CenterVertically) {
+                // At least 30dp; on a narrow phone the "where it was read" tag and Report wrap under each other, and
+                // Change keeps its full width at the end (it is measured before the weighted middle).
+                Row(Modifier.heightIn(min = 30.dp), verticalAlignment = Alignment.CenterVertically) {
                     BasicText(fmtWork(s.sets, s.reps, s.seconds), Modifier.press(label = "${fmtWork(s.sets, s.reps, s.seconds)}, change sets and reps") { state.editing = item.key to Field.SETS }, style = Type.work)
                     HSpace(8.dp)
                     if (item.byHand == null && item.served != null) {
-                        ServedTag(item.served)
-                        if (onReport != null) ReportControl({ reason ->
-                            onReport(Report(UUID.randomUUID().toString(), Instant.now().toString(), "reading", reason, modelInput(s.source),
-                                "${s.name} ${fmtWork(s.sets, s.reps, s.seconds)}${s.kg?.let { " ${fmtKg(it)} ${unitLabel()}" } ?: ""}",
-                                if (item.served == Served.ON_DEVICE) "on-device" else "cloud"))
-                        })
-                        Box(Modifier.weight(1f))
+                        WrapRow(Modifier.weight(1f), lineGap = 0.dp) {
+                            ServedTag(item.served)
+                            if (onReport != null) ReportControl({ reason ->
+                                onReport(Report(UUID.randomUUID().toString(), Instant.now().toString(), "reading", reason, modelInput(s.source),
+                                    "${s.name} ${fmtWork(s.sets, s.reps, s.seconds)}${s.kg?.let { " ${fmtKg(it)} ${unitLabel()}" } ?: ""}",
+                                    if (item.served == Served.ON_DEVICE) "on-device" else "cloud"))
+                            })
+                        }
                     } else if (item.byHand == null && (s.sets == 0 || (s.reps == null && s.seconds == null))) {
                         // No sets × reps to label: the amount, or the reps, were not said.
                         Box(Modifier.weight(1f))

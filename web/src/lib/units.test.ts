@@ -18,6 +18,17 @@ describe('kilograms or pounds', () => {
     expect(unitForLocale(undefined)).toBe('kg')
   })
 
+  it('needs a time zone in the region for pounds when the time zone is known', () => {
+    // A phone or browser in India with English (US) as its language: kilograms.
+    expect(unitForLocale('en-US', 'Asia/Kolkata')).toBe('kg')
+    expect(unitForLocale('en-US', 'Europe/London')).toBe('kg')
+    expect(unitForLocale('en-US', 'America/New_York')).toBe('lb')
+    expect(unitForLocale('en-US', 'Pacific/Honolulu')).toBe('lb')
+    expect(unitForLocale('en-CA', 'America/Toronto')).toBe('lb')
+    expect(unitForLocale('en-IN', 'America/New_York')).toBe('kg')
+    expect(unitForLocale('my-MM', 'Asia/Yangon')).toBe('lb')
+  })
+
   it('keeps the unit chosen before, over the region', () => {
     expect(loadWeightUnit({ getItem: () => 'kg' }, 'en-US')).toBe('kg')
     expect(loadWeightUnit({ getItem: () => null }, 'en-US')).toBe('lb')

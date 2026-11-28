@@ -508,8 +508,9 @@ fun App(state: AppState, today: LocalDate = LocalDate.now(), zone: ZoneId = Zone
     // One log per day, for days saved twice before that was the rule (or brought in from another device).
     LaunchedEffect(sessions) { state.foldDays(zone) }
 
-    // Once a day, from 5 pm, with something logged: write tomorrow's session without being asked.
-    LaunchedEffect(sessions.size) {
+    // From 5 pm, with something logged: write tomorrow's session without being asked, and again when something is
+    // logged after the one the app wrote.
+    LaunchedEffect(sessions.size, site.hammerlimbo.unhinged.core.lastLogged(sessions)) {
         if (shouldPlan(suggestions, sessions, java.time.LocalDateTime.now(zone))) state.writeTomorrow(today, zone, auto = true)
     }
 

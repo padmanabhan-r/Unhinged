@@ -16,6 +16,26 @@ private val POUND_REGIONS = setOf("US", "CA", "LR", "MM")
 /** The unit a person in this region most likely uses, from a region code such as "US". */
 fun unitForRegion(region: String?): WeightUnit = if (region?.uppercase() in POUND_REGIONS) WeightUnit.LB else WeightUnit.KG
 
+/** Time zones that agree with each pound region. */
+private val POUND_ZONES = mapOf(
+    "US" to Regex("^(America|US|Pacific/Honolulu).*"),
+    "CA" to Regex("^(America|Canada).*"),
+    "LR" to Regex("^Africa/Monrovia$"),
+    "MM" to Regex("^Asia/(Yangon|Rangoon)$"),
+)
+
+/**
+ * Where the phone is, for the weight unit: the SIM's country, else the network's, else the language's region when the
+ * time zone agrees with it. Many phones in India run English (US), so the language alone is not enough.
+ */
+fun phoneRegion(sim: String?, network: String?, localeRegion: String?, timeZone: String?): String? {
+    sim?.trim()?.takeIf { it.isNotEmpty() }?.let { return it.uppercase() }
+    network?.trim()?.takeIf { it.isNotEmpty() }?.let { return it.uppercase() }
+    val region = localeRegion?.trim()?.uppercase()?.takeIf { it.isNotEmpty() } ?: return null
+    val zones = POUND_ZONES[region] ?: return region
+    return if (timeZone == null || zones.matches(timeZone)) region else null
+}
+
 /** The unit in use now. Set at start from what was kept, else the phone's region, and from Settings. */
 object Units {
     @Volatile var current: WeightUnit = WeightUnit.KG

@@ -61,4 +61,21 @@ class UnitsTest {
         val got = readModelAnswer(json, "bench 60kg 4x8 and curls 25 lbs 3x10")!!.map { (it as Read.Lift).station.kg }
         assertEquals(listOf(60.0, toKg(25.0, WeightUnit.LB)), got)
     }
+
+    @Test
+    fun `the SIM's country wins over an English (US) phone in India`() {
+        assertEquals("IN", phoneRegion("in", "in", "US", "Asia/Kolkata"))
+        assertEquals(WeightUnit.KG, unitForRegion(phoneRegion("in", null, "US", "Asia/Kolkata")))
+        assertEquals("US", phoneRegion("us", null, "US", "America/Chicago"))
+        assertEquals("IN", phoneRegion("", "in", "US", "Asia/Kolkata"))
+    }
+
+    @Test
+    fun `with no SIM, the language's region counts only when the time zone agrees`() {
+        assertEquals(null, phoneRegion(null, null, "US", "Asia/Kolkata"))
+        assertEquals("US", phoneRegion(null, null, "US", "America/New_York"))
+        assertEquals("CA", phoneRegion(null, null, "CA", "America/Toronto"))
+        assertEquals("GB", phoneRegion(null, null, "GB", "Europe/London"))
+        assertEquals("US", phoneRegion(null, null, "US", null))
+    }
 }

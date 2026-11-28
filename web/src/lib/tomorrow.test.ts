@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Session } from './model'
+import type { Session, Suggestion } from './model'
 import { readLine, sessionLine } from './parse'
 import { digest, fallbackSuggestion, planPrompt, shouldPlan, toSuggestion, tomorrowOf } from './tomorrow'
 
@@ -72,6 +72,28 @@ describe('toSuggestion', () => {
     const plan = { id: 'p', at: NOW.toISOString(), title: 'Mine', from: 'typed' as const, days: [{ name: 'Day 1', lifts: [{ name: 'Plank', group: 'core' as const, sets: 3, reps: null, seconds: 45, kg: null }] }] }
     expect(toSuggestion(answer, history, tomorrowOf(NOW), 'cloud', NOW, plan)!.lifts.map((l) => l.name)).toEqual(['Plank', 'Barbell row'])
     expect(toSuggestion({ ...answer, lifts: [answer.lifts[0]] }, history, tomorrowOf(NOW), 'cloud', NOW)).toBeNull()
+  })
+})
+
+describe('shouldPlan after something new is logged', () => {
+  const at = (h: number, m = 0) => new Date(2026, 10, 28, h, m).toISOString()
+  const evening = new Date(2026, 10, 28, 19, 30)
+  const sess = (id: string, when: string, changedAt?: string): Session =>
+    ({ id, at: when, words: 'walk 15 min', line: 'cardio', stations: [], classes: [], readBy: 'rules', sample: false, changedAt }) as unknown as Session
+  const sug = (when: string, servedBy: Suggestion['servedBy']): Suggestion =>
+    ({ id: 'sg', forDay: '2026-11-29', at: when, servedBy, line: 'cardio', lifts: [], why: '' }) as unknown as Suggestion
+
+  it('writes again when a session was saved after the plan the app wrote', () => {
+    expect(shouldPlan([sug(at(18, 49), 'cloud')], [sess('a', at(19, 3))], evening)).toBe(true)
+  })
+  it('keeps the plan when nothing was logged after it', () => {
+    expect(shouldPlan([sug(at(18, 49), 'cloud')], [sess('a', at(9, 0))], evening)).toBe(false)
+  })
+  it('counts a later change to an earlier session', () => {
+    expect(shouldPlan([sug(at(18, 49), 'on-device')], [sess('a', at(9, 0), at(19, 10))], evening)).toBe(true)
+  })
+  it('never replaces a session the person set', () => {
+    expect(shouldPlan([sug(at(18, 49), 'you')], [sess('a', at(19, 3))], evening)).toBe(false)
   })
 })
 

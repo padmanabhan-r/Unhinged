@@ -11,10 +11,32 @@ const KEY = 'unhinged.unit.v1'
 /** Where gyms weigh in pounds: the United States, Canada, Liberia and Myanmar. */
 const POUND_REGIONS = new Set(['US', 'CA', 'LR', 'MM'])
 
-/** The unit a person in this region most likely uses, from a locale such as "en-US". */
-export function unitForLocale(locale: string | undefined): WeightUnit {
+/** Time zones that agree with each pound region (a person in India with "en-US" as the browser language is not). */
+const POUND_ZONES: Record<string, RegExp> = {
+  US: /^(America|US|Pacific\/Honolulu)/,
+  CA: /^(America|Canada)/,
+  LR: /^Africa\/Monrovia$/,
+  MM: /^Asia\/(Yangon|Rangoon)$/,
+}
+
+/**
+ * The unit a person in this region most likely uses, from a locale such as "en-US". Many people outside the United
+ * States keep "en-US" as their language, so when the time zone is known, pounds also need a time zone in that region.
+ */
+export function unitForLocale(locale: string | undefined, timeZone?: string): WeightUnit {
   const region = (locale ?? '').split(/[-_]/)[1]?.toUpperCase()
-  return region && POUND_REGIONS.has(region) ? 'lb' : 'kg'
+  if (!region || !POUND_REGIONS.has(region)) return 'kg'
+  if (timeZone && !POUND_ZONES[region].test(timeZone)) return 'kg'
+  return 'lb'
+}
+
+/** This browser's time zone, such as "Asia/Kolkata", when it can be read. */
+function browserTimeZone(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone
+  } catch {
+    return undefined
+  }
 }
 
 let current: WeightUnit = 'kg'
@@ -29,9 +51,9 @@ export function setWeightUnit(unit: WeightUnit, kv?: Pick<Storage, 'setItem'>): 
 }
 
 /** The unit kept from before, or the one for this browser's region. */
-export function loadWeightUnit(kv: Pick<Storage, 'getItem'> | null, locale?: string): WeightUnit {
+export function loadWeightUnit(kv: Pick<Storage, 'getItem'> | null, locale?: string, timeZone?: string): WeightUnit {
   const kept = kv?.getItem(KEY)
-  return kept === 'kg' || kept === 'lb' ? kept : unitForLocale(locale)
+  return kept === 'kg' || kept === 'lb' ? kept : unitForLocale(locale, timeZone)
 }
 
 /** A number in `unit` as kilograms, to the gram, so 135 lb shows as 135 lb again. */
@@ -90,9 +112,9 @@ const listeners = new Set<() => void>()
 /** At start: the unit kept from before, or the one for this browser's region. */
 export function startWeightUnit(): void {
   try {
-    current = loadWeightUnit(localStorage, navigator.language)
+    current = loadWeightUnit(localStorage, navigator.language, browserTimeZone())
   } catch {
-    current = unitForLocale(typeof navigator === 'undefined' ? undefined : navigator.language)
+    current = unitForLocale(typeof navigator === 'undefined' ? undefined : navigator.language, browserTimeZone())
   }
 }
 

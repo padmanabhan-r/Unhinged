@@ -29,14 +29,16 @@ export function WeekStrip({ sessions, now, onDay }: { sessions: Session[]; now: 
     d.setDate(d.getDate() + i)
     const key = dayKey(d)
     const lines = LINES.filter((l) => sessions.some((s) => dayKey(new Date(s.at)) === key && (l === 'strength' ? s.stations.length > 0 || s.classes.some((c) => c.line === l) : s.classes.some((c) => c.line === l))))
-    return { key, lines, when: key === today ? 'today' : key < today ? 'past' : 'future' }
+    // Today counts as rest once a rest day is logged for it, as an earlier day with nothing logged does.
+    const rested = sessions.some((s) => s.rest && dayKey(new Date(s.at)) === key)
+    return { key, lines, rested, when: key === today ? 'today' : key < today ? 'past' : 'future' }
   })
   return (
     <section className="weekstrip" aria-label="This week, day by day">
       <ol>
         {days.map((d, i) => {
           const fill = d.lines.length ? `conic-gradient(${d.lines.map((l, k) => `var(--${l}) ${(k / d.lines.length) * 100}% ${((k + 1) / d.lines.length) * 100}%`).join(', ')})` : undefined
-          const label = `${DAY_LETTERS[i]}: ${d.lines.length ? d.lines.map((l) => LINE_NAME[l]).join(' and ') : d.when === 'past' ? 'rest' : d.when === 'today' ? 'nothing yet today' : 'to come'}`
+          const label = `${DAY_LETTERS[i]}: ${d.lines.length ? d.lines.map((l) => LINE_NAME[l]).join(' and ') : d.when === 'past' || d.rested ? 'rest' : d.when === 'today' ? 'nothing yet today' : 'to come'}`
           const stop = <span className={`ws ${d.lines.length ? 'on' : d.when}`} style={{ background: fill, animationDelay: `${i * 40}ms` }} />
           return (
             <li key={d.key} className={d.when === 'today' ? 'today' : undefined}>
@@ -50,7 +52,7 @@ export function WeekStrip({ sessions, now, onDay }: { sessions: Session[]; now: 
                 </span>
               )}
               <b aria-hidden="true">{DAY_LETTERS[i]}</b>
-              {!d.lines.length && d.when === 'past' && <small aria-hidden="true">Rest</small>}
+              {!d.lines.length && (d.when === 'past' || d.rested) && <small aria-hidden="true">Rest</small>}
             </li>
           )
         })}

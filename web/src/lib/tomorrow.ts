@@ -231,11 +231,30 @@ export function fallbackSuggestion(sessions: Session[], forDay: Date, now: Date)
 /** The day after `now`, local time. */
 export const tomorrowOf = (now: Date) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
 
-/** Whether it is time to write tomorrow's session: from 5 pm, once a day, with something logged to go on. */
+/** When the log's training last changed: the latest save or change of a real session. */
+export function lastLogged(sessions: Session[]): number {
+  let t = 0
+  for (const s of sessions) {
+    if (s.sample) continue
+    const at = Date.parse(s.changedAt ?? s.at)
+    if (!Number.isNaN(at) && at > t) t = at
+  }
+  return t
+}
+
+/**
+ * Whether it is time to write tomorrow's session: from 5 pm, with something logged to go on, when there is none yet,
+ * or when the one the app wrote is older than the last thing logged (a walk logged after the plan was written would
+ * otherwise leave "Cardio has rested longest" standing). A session the person set themselves is never replaced.
+ */
 export function shouldPlan(suggestions: Suggestion[], sessions: Session[], now: Date): boolean {
   if (now.getHours() < 17 || sessions.filter((s) => !s.sample).length === 0) return false
   const tomorrow = dayKey(tomorrowOf(now))
-  return !suggestions.some((s) => s.forDay === tomorrow && s.servedBy !== 'sample')
+  const mine = suggestions.filter((s) => s.forDay === tomorrow && s.servedBy !== 'sample')
+  if (mine.length === 0) return true
+  if (mine.some((s) => s.servedBy === 'you' || (s.adjusted?.length ?? 0) > 0)) return false
+  const written = Math.max(...mine.map((s) => Date.parse(s.at)).filter((t) => !Number.isNaN(t)))
+  return Number.isFinite(written) && lastLogged(sessions) > written
 }
 
 export { MUSCLES }
