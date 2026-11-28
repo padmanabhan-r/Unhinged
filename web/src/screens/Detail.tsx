@@ -18,6 +18,13 @@ const shortDate = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', m
 const R = 31
 const C = 2 * Math.PI * R
 
+/** After a top weight: the reps, or a hold in seconds; with neither said (sets only), the number of sets. */
+function topEach(t: { sets: number; reps: number | null; seconds?: number | null }): string {
+  if (t.reps !== null && t.reps !== undefined) return ` × ${t.reps}`
+  if (t.seconds !== null && t.seconds !== undefined) return ` × ${t.seconds}s`
+  return t.sets > 0 ? ` · ${t.sets} ${t.sets === 1 ? 'set' : 'sets'}` : ''
+}
+
 /* --------------------------------------------------------- the week as stations */
 
 /** Monday to Sunday as seven stations: filled in the colours of the lines that day, rest drawn as a station too. */
@@ -281,7 +288,7 @@ export function LinePage({ line, sessions, now, onBack, onLift }: { line: Line; 
                   <button onClick={() => onLift(l.name)}>
                     <span className="dname2">{l.name}</span>
                     <span className="lmeta">
-                      {l.top.kg !== null && l.top.kg > 0 ? `Top ${fmtKg(l.top.kg)} ${unitLabel()} × ${l.top.reps ?? `${l.top.seconds}s`}` : `Top ${fmtWork(l.top)}`} · {l.times} {l.times === 1 ? 'time' : 'times'}
+                      {l.top.kg !== null && l.top.kg > 0 ? `Top ${fmtKg(l.top.kg)} ${unitLabel()}${topEach(l.top)}` : `Top ${fmtWork(l.top)}`} · {l.times} {l.times === 1 ? 'time' : 'times'}
                     </span>
                     <ChevronIcon />
                   </button>

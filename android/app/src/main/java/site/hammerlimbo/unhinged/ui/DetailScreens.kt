@@ -393,7 +393,9 @@ fun LinePage(
                             lifts.forEachIndexed { i, l ->
                                 if (i > 0) Rule()
                                 val top = l.top
-                                val best = if (top.kg != null && top.kg > 0) "Top ${fmtKg(top.kg)} ${unitLabel()} × ${top.reps ?: "${top.seconds}s"}" else "Top ${fmtWork(top.sets, top.reps, top.seconds)}"
+                                // Reps, or a hold in seconds; with neither said (sets only), the number of sets instead of "× nulls".
+                                val each = top.reps?.let { " × $it" } ?: top.seconds?.let { " × ${it}s" } ?: if (top.sets > 0) " · ${top.sets} ${if (top.sets == 1) "set" else "sets"}" else ""
+                                val best = if (top.kg != null && top.kg > 0) "Top ${fmtKg(top.kg)} ${unitLabel()}$each" else "Top ${fmtWork(top.sets, top.reps, top.seconds)}"
                                 Row(
                                     Modifier.fillMaxWidth().press(sink = 0.99f) { onLift(l.name) }.semantics { role = Role.Button }.padding(vertical = 11.dp),
                                     verticalAlignment = Alignment.CenterVertically,
