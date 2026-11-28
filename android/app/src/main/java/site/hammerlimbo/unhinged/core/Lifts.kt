@@ -40,6 +40,7 @@ private val TABLE: List<Pair<List<String>, LiftInfo>> = listOf(
     lift("deadlift|deadlifts|dl|deads", "Deadlift", Group.PULL, Muscle.BACK),
     lift("squat|squats|back squat|sq", "Squat", Group.LEGS, Muscle.QUADS),
     lift("front squat|front squats", "Front squat", Group.LEGS, Muscle.QUADS),
+    lift("goblet squat|goblet squats", "Goblet squat", Group.LEGS, Muscle.QUADS),
     lift("rdl|rdls|romanian deadlift", "Romanian deadlift", Group.LEGS, Muscle.HAMSTRINGS),
     lift("leg press", "Leg press", Group.LEGS, Muscle.QUADS),
     lift("lunges|lunge|walking lunges", "Lunges", Group.LEGS, Muscle.QUADS),

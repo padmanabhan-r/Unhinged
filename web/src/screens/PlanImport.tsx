@@ -94,7 +94,7 @@ export function PlanImport({
         </p>
         <h3>{p.title}</h3>
         <Days plan={p} open="all" />
-        <p className="plansmall">Check it against the page. Weights are not taken from it: yours come from what you log.</p>
+        <p className="plansmall">Check it against the page. Only the lifts are brought in: runs, rides and classes on it are not, and weights are not taken from it (yours come from what you log).</p>
         <div className="planacts">
           <button
             className="btn yes"

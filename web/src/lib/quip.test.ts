@@ -55,6 +55,10 @@ describe('the model’s line, tidied', () => {
     expect(tidyQuip('Trained: Lifts 50kg. Rest: Naps 10 hours.', facts)).toBeNull()
     expect(tidyQuip('24 reps against 2 donuts. The donuts are ahead.', facts)).toBe('24 reps against 2 donuts. The donuts are ahead.')
     expect(tidyQuip('Twelve reps a donut. Bold.', facts)).toBe('Twelve reps a donut. Bold.')
+    // A ratio said as a whole number is not made up.
+    const ratio = 'Off the rails: Beer ×3. Trained: 40 reps and 15 minutes of walking. That is 13.3 reps per beer.'
+    expect(tidyQuip('13 reps per beer. Bold.', ratio)).toBe('13 reps per beer. Bold.')
+    expect(tidyQuip('14 reps per beer.', ratio)).toBeNull()
   })
 
   it('is refused when too long, empty or touchy', () => {

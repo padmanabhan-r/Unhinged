@@ -99,7 +99,12 @@ export function tidyQuip(text: string, facts?: string): string | null {
   const kept = t.split(/(?<=[.!?])\s+/).slice(0, 2).join(' ').trim()
   if (!kept || kept.length > 160 || touchy(kept)) return null
   if (facts !== undefined) {
+    // A number from the facts, or a ratio from them rounded or cut to a whole number ("13.3 reps per beer" said as 13).
     const known = new Set(numbers(facts))
+    for (const n of numbers(facts)) {
+      const x = Number(n)
+      if (!Number.isInteger(x)) [Math.round(x), Math.floor(x)].forEach((w) => known.add(String(w)))
+    }
     if (numbers(kept).some((n) => !known.has(n))) return null
   }
   return kept

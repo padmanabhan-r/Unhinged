@@ -160,7 +160,12 @@ fun tidyQuip(text: String, facts: String? = null): String? {
     val kept = t.split(SENTENCE_END).take(2).joinToString(" ").trim(' ')
     if (kept.isEmpty() || kept.length > 160 || touchy(kept)) return null
     if (facts != null) {
-        val known = numbers(facts).toSet()
+        // A number from the facts, or a ratio from them rounded or cut to a whole number ("13.3 reps per beer" said as 13).
+        val known = numbers(facts).toMutableSet()
+        for (n in numbers(facts)) {
+            val x = n.toDouble()
+            if (x != Math.floor(x)) { known += Math.round(x).toString(); known += Math.floor(x).toLong().toString() }
+        }
         if (numbers(kept).any { it !in known }) return null
     }
     return kept

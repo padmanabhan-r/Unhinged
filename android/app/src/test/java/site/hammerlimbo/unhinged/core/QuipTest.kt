@@ -301,4 +301,11 @@ class QuipTest {
             listOf("s1", "a", "c").map { fallbackQuip(listOf(bridges, planks), listOf(run), listOf(beers, pizza), it) },
         )
     }
+
+    @Test
+    fun `a ratio said as a whole number is not taken for a made-up number`() {
+        val facts = "Off the rails: Beer ×3. Trained: 40 reps and 15 minutes of walking. That is 13.3 reps per beer."
+        assertEquals("13 reps per beer. Bold.", tidyQuip("13 reps per beer. Bold.", facts))
+        assertEquals(null, tidyQuip("14 reps per beer.", facts))
+    }
 }

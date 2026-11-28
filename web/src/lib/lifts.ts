@@ -39,6 +39,7 @@ const TABLE: Array<[string[], LiftInfo]> = [
   [['deadlift', 'deadlifts', 'dl', 'deads'], { name: 'Deadlift', group: 'pull', muscle: 'back' }],
   [['squat', 'squats', 'back squat', 'sq'], { name: 'Squat', group: 'legs', muscle: 'quads' }],
   [['front squat', 'front squats'], { name: 'Front squat', group: 'legs', muscle: 'quads' }],
+  [['goblet squat', 'goblet squats'], { name: 'Goblet squat', group: 'legs', muscle: 'quads' }],
   [['rdl', 'rdls', 'romanian deadlift'], { name: 'Romanian deadlift', group: 'legs', muscle: 'hamstrings' }],
   [['leg press'], { name: 'Leg press', group: 'legs', muscle: 'quads' }],
   [['lunges', 'lunge', 'walking lunges'], { name: 'Lunges', group: 'legs', muscle: 'quads' }],
