@@ -1,5 +1,13 @@
 package site.hammerlimbo.unhinged.core
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.math.abs
 
 // Checks the model reader against lines people really typed: each saved session's words, read again on one path
@@ -41,6 +49,32 @@ fun matches(want: Reading, got: Reading): Boolean =
             w.lift.equals(g.lift, ignoreCase = true) && w.sets == g.sets && w.reps == g.reps && w.seconds == g.seconds && sameKg(w.kg, g.kg)
         } &&
         want.classes.zip(got.classes).all { (w, g) -> w.name.equals(g.name, ignoreCase = true) && w.minutes == g.minutes }
+
+/** A test-line file (shared/shorthand-cases.json or shared/heldout-cases.json) as cases, in file order. */
+fun casesFromJson(text: String): List<CheckCase> =
+    Json.parseToJsonElement(text).jsonObject.getValue("cases").jsonArray.map { e ->
+        val c = e.jsonObject
+        val expect = c.getValue("expect").jsonObject
+        CheckCase(
+            id = c.getValue("id").jsonPrimitive.content,
+            text = c.getValue("text").jsonPrimitive.content,
+            lastWeights = c["lastWeights"]?.jsonObject?.mapValues { it.value.jsonPrimitive.doubleOrNull ?: 0.0 }.orEmpty(),
+            expect = Reading(
+                expect.getValue("lifts").jsonArray.map { it.jsonObject }.map { l ->
+                    ReadLift(
+                        l.getValue("lift").jsonPrimitive.content,
+                        l.getValue("sets").jsonPrimitive.int,
+                        l["reps"]?.jsonPrimitive?.intOrNull,
+                        l["seconds"]?.jsonPrimitive?.intOrNull,
+                        l["kg"]?.jsonPrimitive?.takeIf { it.contentOrNull != null }?.doubleOrNull,
+                    )
+                },
+                expect.getValue("classes").jsonArray.map { it.jsonObject }.map { k ->
+                    ReadClass(k.getValue("name").jsonPrimitive.content, k.getValue("minutes").jsonPrimitive.int)
+                },
+            ),
+        )
+    }
 
 /**
  * The person's own sessions as test lines, oldest first. Left out: the sample, rest days, sessions with no words,

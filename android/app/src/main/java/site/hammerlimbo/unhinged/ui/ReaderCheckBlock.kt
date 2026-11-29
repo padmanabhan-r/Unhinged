@@ -37,6 +37,8 @@ import site.hammerlimbo.unhinged.core.CheckRead
 import site.hammerlimbo.unhinged.core.CheckRow
 import site.hammerlimbo.unhinged.core.Mode
 import site.hammerlimbo.unhinged.core.Session
+import site.hammerlimbo.unhinged.core.CheckCase
+import site.hammerlimbo.unhinged.core.casesFromJson
 import site.hammerlimbo.unhinged.core.casesFromLog
 import site.hammerlimbo.unhinged.core.checkReader
 import site.hammerlimbo.unhinged.core.readingFromRead
@@ -67,9 +69,17 @@ private fun Choice(text: String, on: Boolean, enabled: Boolean, onClick: () -> U
 
 private fun seconds(ms: Long?) = if (ms == null) "–" else "%.1f s".format(ms / 1000.0)
 
+/** Which lines a check reads: the person's own log, the shared test lines, or the held-out lines. */
+private enum class Lines(val file: String?, val label: String) {
+    LOG(null, "Own log"),
+    SHARED("shorthand-cases.json", "Shared test lines"),
+    HELDOUT("heldout-cases.json", "Held-out lines"),
+}
+
 /**
- * Reads the person's own saved sessions again on one path and compares each with what was saved. Under Developer
- * details; it saves and changes nothing.
+ * Reads lines again on one path and compares each with the answer: the person's own saved sessions (what was saved),
+ * the shared test lines, or the held-out lines (their expected readings). Under Developer details; it saves and
+ * changes nothing.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -77,6 +87,15 @@ fun ReaderCheckBlock(model: ReadingModel, sessions: List<Session>, status: Devic
     val scope = rememberCoroutineScope()
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     val log = remember(sessions) { casesFromLog(sessions) }
+    val assets = androidx.compose.ui.platform.LocalContext.current.assets
+    val files = remember {
+        Lines.entries.filter { it.file != null }.associateWith { l ->
+            runCatching { casesFromJson(assets.open(l.file!!).bufferedReader().readText()) }.getOrDefault(emptyList())
+        }
+    }
+    var lines by remember { mutableStateOf(Lines.LOG) }
+    var ranLines by remember { mutableStateOf(Lines.LOG) }
+    val list: List<CheckCase> = if (lines == Lines.LOG) log.cases else files[lines].orEmpty()
     val ready = status == DeviceStatus.AVAILABLE
     var onDevice by remember(ready) { mutableStateOf(ready) }
     var rows by remember { mutableStateOf<List<CheckRow>?>(null) }
@@ -84,12 +103,19 @@ fun ReaderCheckBlock(model: ReadingModel, sessions: List<Session>, status: Devic
     var running by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var stop by remember { mutableStateOf(false) }
     var copied by remember { mutableStateOf(false) }
-    val count = log.cases.size
+    val count = list.size
     val note = Type.small.copy(fontSize = 15.sp, lineHeight = 21.sp)
 
     Column(Modifier.padding(top = 22.dp).fillMaxWidth()) {
         Label("Check the reader", Modifier.semantics { heading() })
-        BasicText("Reads your saved sessions again and compares each with what was saved. Nothing is saved or changed.", Modifier.padding(top = 6.dp, bottom = 10.dp), style = note)
+        BasicText("Reads lines again and compares each with its answer. Nothing is saved or changed.", Modifier.padding(top = 6.dp, bottom = 10.dp), style = note)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
+            for (l in Lines.entries) {
+                val n = if (l == Lines.LOG) log.cases.size else files[l].orEmpty().size
+                if (l != Lines.LOG && n == 0) continue
+                Choice("${if (l == Lines.LOG) "Your log" else l.label} · $n", lines == l, enabled = running == null) { lines = l }
+            }
+        }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Choice("On this phone", onDevice, enabled = running == null && ready) { onDevice = true }
             Choice("In the cloud", !onDevice, enabled = running == null) { onDevice = false }
@@ -98,7 +124,7 @@ fun ReaderCheckBlock(model: ReadingModel, sessions: List<Session>, status: Devic
         if (!onDevice && count > 1) {
             BasicText("Cloud lines are spaced ${CLOUD_GAP_MS / 1000.0} s apart to stay inside the free allowance: about ${(count * (CLOUD_GAP_MS + 2500) + 59_999) / 60_000} min.", Modifier.padding(top = 10.dp), style = note)
         }
-        if (log.skipped > 0) {
+        if (lines == Lines.LOG && log.skipped > 0) {
             BasicText("${log.skipped} saved ${if (log.skipped == 1) "session is" else "sessions are"} left out: rest days, and sessions with something added by hand.", Modifier.padding(top = 10.dp), style = note)
         }
 
@@ -111,12 +137,13 @@ fun ReaderCheckBlock(model: ReadingModel, sessions: List<Session>, status: Devic
                 stop = false
                 copied = false
                 ranOnDevice = path
+                ranLines = lines
                 rows = emptyList()
                 running = 0 to count
                 scope.launch {
                     var first = true
                     val out = checkReader(
-                        log.cases,
+                        list,
                         { c ->
                             if (!path && !first) kotlinx.coroutines.delay(CLOUD_GAP_MS)
                             first = false
@@ -142,7 +169,7 @@ fun ReaderCheckBlock(model: ReadingModel, sessions: List<Session>, status: Devic
                 Modifier.padding(top = 14.dp).fillMaxWidth().card(Ink.lift, Ink.ruleLift).padding(horizontal = 14.dp, vertical = 12.dp)
                     .semantics { liveRegion = LiveRegionMode.Polite },
             ) {
-                BasicText("${s.passed} of ${s.total} read exactly as saved", style = Type.row.copy(fontSize = 20.sp, lineHeight = 26.sp))
+                BasicText("${s.passed} of ${s.total} read exactly as ${if (ranLines == Lines.LOG) "saved" else "expected"}", style = Type.row.copy(fontSize = 20.sp, lineHeight = 26.sp))
                 Label(
                     "median ${seconds(s.medianMs)} · ${s.onPath} of ${s.total} ${if (ranOnDevice) "on this phone" else "in the cloud"}" + if (s.errors > 0) " · ${s.errors} not read" else "",
                     Modifier.padding(top = 6.dp),
@@ -158,7 +185,7 @@ fun ReaderCheckBlock(model: ReadingModel, sessions: List<Session>, status: Devic
                         val phone = listOfNotNull(android.os.Build.MANUFACTURER, android.os.Build.MODEL).joinToString(" ") + (deviceName?.let { ", $it" } ?: "")
                         clipboard.setText(
                             androidx.compose.ui.text.AnnotatedString(
-                                report(shown, ranOnDevice, "Own log, ${shown.size} lines", phone, java.time.Instant.now().toString()),
+                                report(shown, ranOnDevice, "${ranLines.label}, ${shown.size} lines", phone, java.time.Instant.now().toString()),
                             ),
                         )
                         copied = true

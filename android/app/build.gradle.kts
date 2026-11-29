@@ -15,6 +15,26 @@ if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google
 val signingFile = file(System.getenv("UNHINGED_SIGNING") ?: "${System.getProperty("user.home")}/.config/hammerlimbo/keys/unhinged-upload.properties")
 val signing = Properties().apply { if (signingFile.exists()) signingFile.inputStream().use { load(it) } }
 
+// The shared test lines and the held-out lines, bundled for the reader check under Developer details.
+abstract class TestLines : DefaultTask() {
+    @get:InputFiles abstract val lines: ConfigurableFileCollection
+    @get:OutputDirectory abstract val out: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val dir = out.get().asFile
+        dir.deleteRecursively()
+        dir.mkdirs()
+        lines.forEach { it.copyTo(File(dir, it.name), overwrite = true) }
+    }
+}
+val testLines = tasks.register<TestLines>("testLines") {
+    lines.from(rootProject.file("../shared/shorthand-cases.json"), rootProject.file("../shared/heldout-cases.json"))
+}
+androidComponents {
+    onVariants { v -> v.sources.assets?.addGeneratedSourceDirectory(testLines, TestLines::out) }
+}
+
 android {
     namespace = "site.hammerlimbo.unhinged"
     compileSdk {
@@ -25,8 +45,8 @@ android {
         applicationId = "site.hammerlimbo.unhinged"
         minSdk = 26
         targetSdk = 36
-        versionCode = 35
-        versionName = "0.4.12"
+        versionCode = 36
+        versionName = "0.4.13"
         // Builds made on a computer prove themselves to App Check with a debug token; the Play build uses Play Integrity.
         buildConfigField("boolean", "APP_CHECK_DEBUG", "true")
     }

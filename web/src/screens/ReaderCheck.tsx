@@ -16,7 +16,7 @@ import type { Case } from '../lib/score'
 /** Cloud lines are spaced so a check stays inside the free tier's requests per minute. */
 const CLOUD_GAP_MS = 4500
 
-type Source = 'log' | 'test'
+type Source = 'log' | 'test' | 'heldout'
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
@@ -30,8 +30,9 @@ function browser(): string {
 const seconds = (ms: number | null) => (ms === null ? '–' : `${(ms / 1000).toFixed(1)} s`)
 
 /**
- * Reads lines again on one path and compares each with what was saved: the person's own log, or the shared test
- * lines. Shown under Developer details; it saves and changes nothing.
+ * Reads lines again on one path and compares each with its answer: the person's own log (what was saved), the shared
+ * test lines, or the held-out lines (their expected readings). Shown under Developer details; it saves and changes
+ * nothing.
  */
 export function ReaderCheck({ sessions, device }: { sessions: Session[]; device: DeviceStatus | null }) {
   const [source, setSource] = useState<Source>('log')
@@ -40,19 +41,22 @@ export function ReaderCheck({ sessions, device }: { sessions: Session[]; device:
   const [running, setRunning] = useState<{ done: number; total: number } | null>(null)
   const [copied, setCopied] = useState(false)
   const [testCases, setTestCases] = useState<Case[] | null>(null)
+  const [heldOut, setHeldOut] = useState<Case[] | null>(null)
   const stop = useRef(false)
   const ran = useRef<{ source: Source; path: CheckPath } | null>(null)
 
   const log = useMemo(() => casesFromLog(sessions), [sessions])
   const deviceReady = device === 'available'
-  const cases = source === 'log' ? log.cases : (testCases ?? [])
+  const cases = source === 'log' ? log.cases : source === 'test' ? (testCases ?? []) : (heldOut ?? [])
   const count = cases.length
 
-  // The shared lines are loaded only when asked for, so they are not part of the app people download.
+  // The test lines are loaded only when asked for, so they are not part of the app people download.
   useEffect(() => {
-    if (source !== 'test' || testCases) return
-    void import('../../../shared/shorthand-cases.json').then((m) => setTestCases((m.default as unknown as { cases: Case[] }).cases))
-  }, [source, testCases])
+    if (source === 'test' && !testCases)
+      void import('../../../shared/shorthand-cases.json').then((m) => setTestCases((m.default as unknown as { cases: Case[] }).cases))
+    if (source === 'heldout' && !heldOut)
+      void import('../../../shared/heldout-cases.json').then((m) => setHeldOut((m.default as unknown as { cases: Case[] }).cases))
+  }, [source, testCases, heldOut])
 
   const start = async () => {
     const list = cases
@@ -87,7 +91,7 @@ export function ReaderCheck({ sessions, device }: { sessions: Session[]; device:
 
   const copy = async () => {
     if (!rows || !ran.current) return
-    const what = ran.current.source === 'log' ? `Own log, ${rows.length} lines` : `Shared test lines, ${rows.length}`
+    const what = ran.current.source === 'log' ? `Own log, ${rows.length} lines` : ran.current.source === 'test' ? `Shared test lines, ${rows.length}` : `Held-out lines, ${rows.length}`
     try {
       await navigator.clipboard.writeText(report(rows, ran.current.path, what, browser(), new Date()))
       setCopied(true)
@@ -102,7 +106,7 @@ export function ReaderCheck({ sessions, device }: { sessions: Session[]; device:
   return (
     <div className="rcheck" aria-label="Check the reader">
       <h3>Check the reader</h3>
-      <p className="acnote">Reads lines again and compares each with what was saved. Nothing is saved or changed.</p>
+      <p className="acnote">Reads lines again and compares each with its answer. Nothing is saved or changed.</p>
 
       <div className="chips" role="radiogroup" aria-label="Which lines">
         <button role="radio" aria-checked={source === 'log'} className={`chip${source === 'log' ? ' on' : ''}`} disabled={!!running} onClick={() => setSource('log')}>
@@ -110,6 +114,9 @@ export function ReaderCheck({ sessions, device }: { sessions: Session[]; device:
         </button>
         <button role="radio" aria-checked={source === 'test'} className={`chip${source === 'test' ? ' on' : ''}`} disabled={!!running} onClick={() => setSource('test')}>
           Shared test lines{testCases ? ` · ${testCases.length}` : ''}
+        </button>
+        <button role="radio" aria-checked={source === 'heldout'} className={`chip${source === 'heldout' ? ' on' : ''}`} disabled={!!running} onClick={() => setSource('heldout')}>
+          Held-out lines{heldOut ? ` · ${heldOut.length}` : ''}
         </button>
       </div>
       <div className="chips" role="radiogroup" aria-label="Where">
@@ -146,7 +153,7 @@ export function ReaderCheck({ sessions, device }: { sessions: Session[]; device:
             <strong>
               {s.passed} of {s.total}
             </strong>{' '}
-            read exactly as saved
+            read exactly as {ran.current?.source === 'log' ? 'saved' : 'expected'}
           </p>
           <small>
             median {seconds(s.medianMs)} · {s.onPath} of {s.total} {ran.current?.path === 'device' ? 'on this device' : 'in the cloud'}
