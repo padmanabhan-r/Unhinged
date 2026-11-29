@@ -5,7 +5,7 @@
 - **Team:** padmanabhan-r and Sharmila
 - **What it does:** A workout tracker for people who train however the day allows: type or say what you did in your own words and get it back as structured sets on four lines, with a session for tomorrow written from your log. Notes about your body stay on the device.
 - **Problem:** People with no structured workout routine do not fit trackers that assume a programme and a form.
-- **Status:** deployed on the web (0.4.11) and live on Google Play (0.4.7 in production, 0.4.9 in production review, 0.4.11 on internal testing)
+- **Status:** deployed on the web (0.4.12) and live on Google Play (0.4.9 in production, 0.4.12 in production review and on internal testing)
 - **Live app:** https://unhinged-log.web.app (web)
 - **Demo:** https://www.youtube.com/watch?v=fNDAlHbVpXc (2:54, public, English subtitles)
 - **Repo:** private until submission (public before the deadline)
@@ -18,7 +18,7 @@
 - **Firebase AI Logic features used:** hybrid inference in four modes (PREFER_ON_DEVICE for reading lines, Home's sentence and the line about a day off the rails, ONLY_ON_DEVICE for notes about the body, PREFER_IN_CLOUD for tomorrow's session, ONLY_IN_CLOUD for voice, plan import and the coach's multi-turn conversation) with audio, image and PDF input, JSON schema output, App Check enforcement
 - **On-device and cloud models:** Chrome's built-in model on the web (on our Mac, with the built-in AI flag the event's FAQ names turned on, Chrome's files name it `gemma4-2b-it`; `v3Nano` is also present) and the phone's AICore model on Android; `gemini-3.5-flash-lite` in the cloud (free tier)
 - **Started:** 2026-11-18T09:49:15+05:30
-- **Last updated:** 2026-11-29T14:40:00+05:30
+- **Last updated:** 2026-11-29T16:25:00+05:30
 
 ## Log
 
@@ -945,3 +945,12 @@ note is written down in the cloud first.
 ### 2026-11-29 - demo video
 The demo video is public on YouTube: https://www.youtube.com/watch?v=fNDAlHbVpXc (2:54, English subtitles). It is
 linked from the README (a button and a Watch it section) and embedded at the top of the Devpost page.
+
+### 2026-11-29 - 0.4.12 release
+0.4.12 (versionCode 35) is on Google Play internal testing and sent for production review, and on GitHub as
+release v0.4.12 with its APK. A line with things but no workout in it ("4 beers and a pizza") is no longer read as
+nothing, a day with training is never also a rest day, and a session written from your own log says so.
+
+- **Play:** production 0.4.9 live; 0.4.12 in review (sent 29 Nov, about 16:15 IST).
+- **Web:** deployed, 0.4.12.
+
