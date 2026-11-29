@@ -54,25 +54,41 @@
 
 </div>
 
-Unhinged is a workout tracker for people who train however the day allows. Some days you lift, some days it is
-a run, a game of badminton or a Pilates class, and no week looks like the last. You say what you did in your own
-words; it comes back sorted onto four lines and counted, for you to check before anything is saved. Every number
-behind your week then opens into detail: your usual, push against pull, a lift's best and its estimated one-rep max.
-Most trackers want a plan first and a number in every box; this one takes the day as it came.
+Keeping a record of what you did is what works. Across 122 studies of activity and diet programmes (44,747 people),
+self-monitoring explained more of why some worked better than others than any other technique ([Michie et al., *Health Psychology*, 2009](https://pubmed.ncbi.nlm.nih.gov/19916637/)).
+Yet most people stop: in most studies of health apps, more than half of users quit within 100 days, and burdensome
+data entry is one of the reasons ([JMIR, 2024](https://www.jmir.org/2024/1/e56897/)). And the body keeps count: US emergency departments treated an estimated
+970,801 weight-training injuries from 1990 to 2007 ([Kerr et al., *American Journal of Sports Medicine*, 2010](https://pubmed.ncbi.nlm.nih.gov/20139328/)).
 
-Built for [#BuildHybridAI 2026](https://firebasehybridaihackathon.devpost.com/), and **hybrid by design**: the job
-you do every time you log runs on your own device, and the jobs you do once a day run in the cloud. Reading a line
-into sets is the most frequent thing a workout tracker does, so it runs on the device first (Gemini Nano 4, built into Chrome
-and Android, through Firebase AI Logic), where it costs nothing, waits for no one and needs no signal.
-Tomorrow's session, a spoken line, a photographed plan and the coach need more than a phone has, so they run in the
-cloud. A device with no model reads in the cloud instead; with no signal, the device carries on. Every line comes
-back in one fixed schema either way. Signing in with Google is optional, and keeps one log in step between the
-phone and the web. [Why it is hybrid](#why-it-is-hybrid) has the reasons and answers the obvious questions.
+So Unhinged takes the day as it came. Type or say what you did, the way you'd text a friend; it comes back as clean
+sets to check and save in one tap. Every number behind your week then opens into detail: your usual, push against
+pull, a lift's best and its estimated one-rep max. It ships on **Web (Chrome)** at
+[unhinged-log.web.app](https://unhinged-log.web.app) and natively on **Android** (Kotlin and Jetpack Compose), live on
+[Google Play](https://play.google.com/store/apps/details?id=site.hammerlimbo.unhinged).
 
-Built for **Web (Chrome) and Android, both shipping**: the web app is live at
-[unhinged-log.web.app](https://unhinged-log.web.app), and the native Android app (Kotlin and Jetpack Compose) is on
-[Google Play](https://play.google.com/store/apps/details?id=site.hammerlimbo.unhinged). Each feature uses the same
-Firebase AI Logic inference mode on both.
+Built for [#BuildHybridAI 2026](https://firebasehybridaihackathon.devpost.com/), and the design follows from the problem,
+through **Firebase AI Logic hybrid inference**. The job you do every time you log, reading a line into sets, runs on
+**Gemini Nano on your own device** (built into Chrome and Android): free, no quota, no signal needed. The cloud
+(`gemini-3.5-flash-lite`) does what a phone can't, and the two hand work to each other without your words leaving:
+
+- **Your words stay on the device; the cloud sees counts.** Tomorrow's session is written in the cloud from four weeks
+  of set counts, never from what you typed, and stored for the gym.
+- **Your body stays on the device.** "Left knee felt twingy" is split off before anything else is read, read only by
+  the on-device model, and used on the phone to mark the lifts in tomorrow's session that it touches. It never
+  diagnoses.
+- **Code owns the facts.** Every answer is checked against our rules before you see it. On 54 shared test lines, Gemini
+  Nano in Chrome reads 37 exactly right on its own and **51 of 54** with the check; the cloud reads 49 of 54.
+
+| Feature | Mode | Why |
+|---|---|---|
+| Reading a line | `PREFER_ON_DEVICE` | The most frequent job: free, private, works with no signal |
+| Notes about the body | `ONLY_ON_DEVICE`, enforced in code | Health notes never leave the phone |
+| Tomorrow's session | `PREFER_IN_CLOUD` | Needs four weeks of counts; stored for the gym |
+| Voice, plan import, the coach | `ONLY_IN_CLOUD` | Audio, images, PDFs and conversation |
+
+A device with no model reads in the cloud instead; with no signal, the device carries on. Signing in with Google is
+optional and keeps one log in step between the phone and the web. [Why it is hybrid](#why-it-is-hybrid) has the
+reasons and answers the obvious questions.
 
 ## The problem
 
