@@ -7,7 +7,7 @@
 - **Problem:** People with no structured workout routine do not fit trackers that assume a programme and a form.
 - **Status:** deployed on the web (0.4.11) and live on Google Play (0.4.7 in production, 0.4.9 in production review, 0.4.11 on internal testing)
 - **Live app:** https://unhinged-log.web.app (web)
-- **Demo:** https://www.youtube.com/watch?v=6H0YSNJ1ODY (2:53, public, English subtitles)
+- **Demo:** https://www.youtube.com/watch?v=fNDAlHbVpXc (2:54, public, English subtitles)
 - **Repo:** private until submission (public before the deadline)
 - **Stack:** TypeScript, React 19, Vite 8, Vitest (web app in `web/`); Kotlin 2.4, Jetpack Compose, Roborazzi (Android app in `android/`)
 - **Hosting:** Firebase Hosting, https://unhinged-log.web.app
@@ -943,5 +943,5 @@ note is written down in the cloud first.
 - **Web:** deployed.
 
 ### 2026-11-29 - demo video
-The demo video is public on YouTube: https://www.youtube.com/watch?v=6H0YSNJ1ODY (2:53, English subtitles). It is
+The demo video is public on YouTube: https://www.youtube.com/watch?v=fNDAlHbVpXc (2:54, English subtitles). It is
 linked from the README (a button and a Watch it section) and embedded at the top of the Devpost page.
