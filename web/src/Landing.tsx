@@ -113,6 +113,20 @@ export function Landing() {
                 Try it with sample data
               </a>
             </div>
+            <div className="lp-play lp-play-top">
+              <a className="lp-qr-link" href={PLAY} rel="noopener">
+                <img className="lp-qr" src="/home/play-qr.png" alt="QR code that opens Unhinged on Google Play" width="180" height="180" />
+              </a>
+              <div className="lp-get">
+                <a href={PLAY} rel="noopener">
+                  <img className="lp-badge" src="/home/google-play-badge.png" alt="Get it on Google Play" width="646" height="250" />
+                </a>
+                <small>
+                  <span className="lp-scan">Scan to install on Android. </span>Google Play and the Google Play logo are trademarks of
+                  Google LLC.
+                </small>
+              </div>
+            </div>
             <p className="lp-note">Free, and no account needed. In Chrome on your computer, and on Android.</p>
           </div>
           <RouteDemo />
@@ -181,17 +195,6 @@ export function Landing() {
           <div className="lp-android-text">
             <h2 id="android">On your phone too</h2>
             <p>The same app, built natively for Android. On a phone with its own AI model it reads in the gym with no signal.</p>
-            <div className="lp-play">
-              <a href={PLAY} rel="noopener">
-                <img className="lp-qr" src="/home/play-qr.png" alt="QR code that opens Unhinged on Google Play" width="180" height="180" loading="lazy" />
-              </a>
-              <div className="lp-get">
-                <a href={PLAY} rel="noopener">
-                  <img className="lp-badge" src="/home/google-play-badge.png" alt="Get it on Google Play" width="646" height="250" loading="lazy" />
-                </a>
-                <small>Scan to install on Android. Google Play and the Google Play logo are trademarks of Google LLC.</small>
-              </div>
-            </div>
           </div>
           <div className="lp-phones" aria-hidden="true">
             <img src="/home/android-home.jpg" alt="" loading="lazy" width="540" height="1199" />

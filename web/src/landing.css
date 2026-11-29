@@ -534,6 +534,31 @@ html.lp-page #root {
   color: var(--porcelain-2);
 }
 
+/* In the hero, under the buttons: a smaller QR so the pitch still leads. */
+.lp-play-top {
+  gap: 18px;
+  margin-top: 26px;
+}
+
+.lp-play-top .lp-qr {
+  width: 120px;
+  height: 120px;
+  padding: 8px;
+  border-radius: 14px;
+}
+
+.lp-play-top .lp-badge {
+  width: 200px;
+}
+
+/* On a phone the QR has nothing to scan it with: the badge alone opens the listing. */
+@media (max-width: 600px) {
+  .lp-play-top .lp-qr-link,
+  .lp-play-top .lp-scan {
+    display: none;
+  }
+}
+
 .lp-phones {
   position: relative;
   height: 560px;
