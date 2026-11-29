@@ -5,10 +5,10 @@
 - **Team:** padmanabhan-r and Sharmila
 - **What it does:** A workout tracker for people who train however the day allows: type or say what you did in your own words and get it back as structured sets on four lines, with a session for tomorrow written from your log. Notes about your body stay on the device.
 - **Problem:** People with no structured workout routine do not fit trackers that assume a programme and a form.
-- **Status:** deployed on the web (0.4.12) and live on Google Play (0.4.9 in production, 0.4.12 in production review and on internal testing)
+- **Status:** submitted; deployed on the web (0.4.12) and live on Google Play (0.4.9 in production, 0.4.12 in production review and on internal testing)
 - **Live app:** https://unhinged-log.web.app (web)
 - **Demo:** https://www.youtube.com/watch?v=fNDAlHbVpXc (2:54, public, English subtitles)
-- **Repo:** private until submission (public before the deadline)
+- **Repo:** https://github.com/padmanabhan-r/Unhinged
 - **Stack:** TypeScript, React 19, Vite 8, Vitest (web app in `web/`); Kotlin 2.4, Jetpack Compose, Roborazzi (Android app in `android/`)
 - **Hosting:** Firebase Hosting, https://unhinged-log.web.app
 - **Auth:** Firebase Authentication, optional: Google sign-in to keep one log on the phone and the web (linking an earlier anonymous ID used for reports)
@@ -18,7 +18,7 @@
 - **Firebase AI Logic features used:** hybrid inference in four modes (PREFER_ON_DEVICE for reading lines, Home's sentence and the line about a day off the rails, ONLY_ON_DEVICE for notes about the body, PREFER_IN_CLOUD for tomorrow's session, ONLY_IN_CLOUD for voice, plan import and the coach's multi-turn conversation) with audio, image and PDF input, JSON schema output, App Check enforcement
 - **On-device and cloud models:** Chrome's built-in model on the web (on our Mac, with the built-in AI flag the event's FAQ names turned on, Chrome's files name it `gemma4-2b-it`; `v3Nano` is also present) and the phone's AICore model on Android; `gemini-3.5-flash-lite` in the cloud (free tier)
 - **Started:** 2026-11-18T09:49:15+05:30
-- **Last updated:** 2026-11-29T16:25:00+05:30
+- **Last updated:** 2026-11-29T16:30:00+05:30
 
 ## Log
 
@@ -942,15 +942,25 @@ note is written down in the cloud first.
   CI green.
 - **Web:** deployed.
 
-### 2026-11-29 - demo video
-The demo video is public on YouTube: https://www.youtube.com/watch?v=fNDAlHbVpXc (2:54, English subtitles). It is
-linked from the README (a button and a Watch it section) and embedded at the top of the Devpost page.
+### 2026-11-29 - e66bd75
+A line with things in it but no workout ("skipped the gym, had 4 beers and a pizza") is no longer read as nothing:
+when the model answers such a line with an empty note or log, the answer is asked for once more and never kept, on
+the web and Android. "Skipped the gym" on a day that already has training no longer keeps that day as a rest day as
+well. A session for tomorrow written in code from your own log says "Written from your log". Sample data, the tour
+and Developer details look like buttons. Version 0.4.12 (versionCode 35) in `5da1e35`.
 
-### 2026-11-29 - 0.4.12 release
-0.4.12 (versionCode 35) is on Google Play internal testing and sent for production review, and on GitHub as
-release v0.4.12 with its APK. A line with things but no workout in it ("4 beers and a pizza") is no longer read as
-nothing, a day with training is never also a rest day, and a session written from your own log says so.
+- **Measured:** seven of eight cloud answers for the beer-and-pizza line read Beer x4 and Pizza; the eighth was
+  empty, and is now asked again.
+- **Tests:** CI green on `e66bd75`.
 
-- **Play:** production 0.4.9 live; 0.4.12 in review (sent 29 Nov, about 16:15 IST).
-- **Web:** deployed, 0.4.12.
+### 2026-11-29 - cd69894
+0.4.12 is released. It is on the web, on Google Play internal testing, and sent for Play production review (0.4.9
+stays live in production until it clears), and on GitHub as release v0.4.12 with its APK. The demo video is public
+on YouTube and linked from the README (a button and a Watch it section) and the project page. The README's next
+steps are the iOS app on the same hybrid SDK, a paid plan for the cloud features while everything on the device stays
+free, and refining the app from feedback and our own use. The repository is public, and the project is submitted.
 
+- **Evidence:** https://www.youtube.com/watch?v=fNDAlHbVpXc (2:54, English subtitles);
+  https://github.com/padmanabhan-r/Unhinged/releases/tag/v0.4.12
+- **Tests:** CI green on `f61b425`, `8ff12bd`, `cfd3595` and `cd69894`.
+- **Next:** the Play production review for 0.4.12.
