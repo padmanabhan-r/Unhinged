@@ -5509,3 +5509,39 @@ button {
 .rresult .change {
   margin-top: 8px;
 }
+
+/* Buttons that read as labels (sample data on an empty Home, the tour and Developer details in Settings) get an
+   outline, so they look like something to tap. Developer details shows whether it is open. */
+.homeempty .change.sample,
+.change.tourlink,
+.change.devtoggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--rule-lift);
+  border-radius: 12px;
+  color: var(--porcelain-2);
+}
+.homeempty .change.sample {
+  margin: 14px 0 0;
+}
+.change.tourlink {
+  margin: 24px 10px 0 0;
+}
+.change.devtoggle {
+  margin: 24px 0 0;
+}
+.change.devtoggle::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.2s var(--out);
+}
+.change.devtoggle[aria-expanded='true']::after {
+  transform: translateY(2px) rotate(-135deg);
+}

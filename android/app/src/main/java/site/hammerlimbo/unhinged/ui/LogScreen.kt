@@ -188,7 +188,7 @@ fun LogScreen(
             else -> "No workout found in that. Try: bench 4x8 @60, or badminton 1 hr."
         }
         reading == null || !reading.available -> "No workout found in that. Try: bench 4x8 @60, or badminton 1 hr."
-        !status.modelCanRead -> if (status.name.startsWith("OFFLINE")) "Read when there is a signal, or add it by hand below." else "Can not be read right now. Add it by hand below."
+        !status.modelCanRead -> if (status.name.startsWith("OFFLINE")) "Read when there is a signal, or add it by hand below." else "Cannot be read right now. Add it by hand below."
         else -> null
     }
     val items = state.itemsServed(readWithServed, learned)

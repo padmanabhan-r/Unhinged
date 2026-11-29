@@ -16,6 +16,9 @@ import { unitLabel } from '../lib/units'
 const fmtWhen = (d: Date) =>
   `${d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
 
+/** A session written in plain code from the person's own log (no model could be asked): its reason says so. */
+const byCode = (s: Suggestion) => s.servedBy === 'on-device' && s.why.startsWith('From your own log')
+
 const SERVED: Record<Suggestion['servedBy'], string> = {
   cloud: 'Written in the cloud',
   'on-device': 'Written on this device',
@@ -175,7 +178,7 @@ export function PlanScreen({
           <p className="source">
             {s.servedBy === 'you' ? <PencilIcon /> : s.servedBy === 'sample' ? <TagIcon /> : showWhere ? s.servedBy === 'cloud' ? <CloudIcon /> : <PhoneIcon /> : <SparkIcon />}
             <span>
-              {showWhere || s.servedBy === 'you' || s.servedBy === 'sample' ? SERVED[s.servedBy] : 'Suggested'}
+              {showWhere || s.servedBy === 'you' || s.servedBy === 'sample' ? (byCode(s) ? 'Written from your log' : SERVED[s.servedBy]) : 'Suggested'}
               {s.servedBy !== 'sample' && `, ${fmtWhen(new Date(s.at))}`}
             </span>
             {onReport && (s.servedBy === 'cloud' || s.servedBy === 'on-device') && (

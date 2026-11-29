@@ -61,8 +61,8 @@ Most trackers want a plan first and a number in every box; this one takes the da
 
 Built for [#BuildHybridAI 2026](https://firebasehybridaihackathon.devpost.com/), and **hybrid by design**: the job
 you do every time you log runs on your own device, and the jobs you do once a day run in the cloud. Reading a line
-into sets is the most frequent thing a workout tracker does, so it runs on the device first (the model built into Chrome,
-and Gemini Nano on Android, through Firebase AI Logic), where it costs nothing, waits for no one and needs no signal.
+into sets is the most frequent thing a workout tracker does, so it runs on the device first (Gemini Nano 4, built into Chrome
+and Android, through Firebase AI Logic), where it costs nothing, waits for no one and needs no signal.
 Tomorrow's session, a spoken line, a photographed plan and the coach need more than a phone has, so they run in the
 cloud. A device with no model reads in the cloud instead; with no signal, the device carries on. Every line comes
 back in one fixed schema either way. Signing in with Google is optional, and keeps one log in step between the

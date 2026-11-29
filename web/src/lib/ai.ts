@@ -202,14 +202,15 @@ export async function readWithModel(
   let t0 = 0
   let started = 0
   let result
+  const askLine = () => {
+    t0 = performance.now()
+    started = Date.now()
+    return m.generateContent(readingPrompt(input, now.readingInstructions))
+  }
+  // A call that can only go to the cloud does not wait for the device.
+  const askOnce = () => (mode === InferenceMode.ONLY_IN_CLOUD ? askLine() : inTurn(askLine))
   try {
-    const ask = () => {
-      t0 = performance.now()
-      started = Date.now()
-      return m.generateContent(readingPrompt(input, now.readingInstructions))
-    }
-    // A call that can only go to the cloud does not wait for the device.
-    result = await (mode === InferenceMode.ONLY_IN_CLOUD ? ask() : inTurn(ask))
+    result = await askOnce()
   } catch (e) {
     noteCloudResult(e)
     throw e
@@ -221,10 +222,28 @@ export async function readWithModel(
     noteCloudResult(null)
     if (kv) spendCloudCall(kv)
   }
-  const json = parseModelText(result.response.text())
-  const read = readModelAnswer(json, source, learned, lastWeight)
+  let json = parseModelText(result.response.text())
+  let read = readModelAnswer(json, source, learned, lastWeight)
+  // A model now and then answers a line that has things in it ("had 4 beers and a pizza") with nothing at all, called a
+  // note or a log. Such an empty answer is asked once more, and never kept, so the same words are not read as empty
+  // again. A question, or words with no workout in them, are answered once and kept.
+  const settled = (j: unknown) => intentOf(j) === 'question' || intentOf(j) === 'unclear'
+  if (!read?.length && !settled(json) && /[a-z]{3,}/i.test(input)) {
+    try {
+      const again = await askOnce()
+      if ((again.response.inferenceSource === InferenceSource.ON_DEVICE ? 'on-device' : 'cloud') === 'cloud' && kv) spendCloudCall(kv)
+      const json2 = parseModelText(again.response.text())
+      const read2 = readModelAnswer(json2, source, learned, lastWeight)
+      if (read2?.length) {
+        json = json2
+        read = read2
+      }
+    } catch {
+      // The first answer stands.
+    }
+  }
   const intent = intentOf(json)
-  if (kv && (read?.length || intent)) cacheReading(kv, cacheAs, { json, served })
+  if (kv && (read?.length || settled(json))) cacheReading(kv, cacheAs, { json, served })
   return { read, served, ms, intent }
 }
 

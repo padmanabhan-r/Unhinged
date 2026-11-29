@@ -285,10 +285,30 @@ class ReadingModel(
                 json = again.second
             }
         }
+        var read = site.hammerlimbo.unhinged.core.readModelAnswer(json, source, learned, lastWeight)
+        // A model now and then answers a line that has things in it ("had 4 beers and a pizza") with nothing at all,
+        // called a note or a log. Such an empty answer is asked once more, and never kept, so the same words are not
+        // read as empty again. A question, or words with no workout in them, are answered once and kept. As on the web.
+        fun settled(j: kotlinx.serialization.json.JsonElement?) = site.hammerlimbo.unhinged.core.intentOf(j).let {
+            it == site.hammerlimbo.unhinged.core.Intent.QUESTION || it == site.hammerlimbo.unhinged.core.Intent.UNCLEAR
+        }
+        if (read.isNullOrEmpty() && !settled(json) && Regex("[a-zA-Z]{3,}").containsMatchIn(input)) {
+            try {
+                val again = ask(reader(mode) ?: error("Firebase is not configured in this build"))
+                val read2 = site.hammerlimbo.unhinged.core.readModelAnswer(again.second, source, learned, lastWeight)
+                if (!read2.isNullOrEmpty()) {
+                    served = again.first
+                    json = again.second
+                    read = read2
+                }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                // The first answer stands.
+            }
+        }
         val ms = SystemClock.elapsedRealtime() - t0
-        val read = site.hammerlimbo.unhinged.core.readModelAnswer(json, source, learned, lastWeight)
         val intent = site.hammerlimbo.unhinged.core.intentOf(json)
-        if (only == null && json != null && (!read.isNullOrEmpty() || intent != null)) budget.remember(cacheAs, json, served == Served.ON_DEVICE)
+        if (only == null && json != null && (!read.isNullOrEmpty() || settled(json))) budget.remember(cacheAs, json, served == Served.ON_DEVICE)
         return ModelReading(read, served, ms, intent)
     }
 

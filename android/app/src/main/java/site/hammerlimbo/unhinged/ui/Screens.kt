@@ -458,7 +458,7 @@ fun TodayScreen(
                                 Icon(when (s.servedBy) { ServedBy.CLOUD -> Icons.cloud; ServedBy.ON_DEVICE -> Icons.phone; ServedBy.SAMPLE -> Icons.tag; ServedBy.YOU -> Icons.pencil }, Ink.porcelain2, 16.dp, stroke = 2f)
                                 HSpace(6.dp)
                             }
-                            Label((if (byModel && !showWhere) "Suggested" else SERVED.getValue(s.servedBy)) + if (s.servedBy == ServedBy.SAMPLE) "" else ", " + Instant.parse(s.at).atZone(zone).format(WHEN), Modifier.weight(1f, fill = false))
+                            Label((if (byModel && !showWhere) "Suggested" else if (s.servedBy == ServedBy.ON_DEVICE && s.why.startsWith("From your own log")) "Written from your log" else SERVED.getValue(s.servedBy)) + if (s.servedBy == ServedBy.SAMPLE) "" else ", " + Instant.parse(s.at).atZone(zone).format(WHEN), Modifier.weight(1f, fill = false))
                             // Only something a model wrote can be reported.
                             if (onReport != null && (s.servedBy == ServedBy.CLOUD || s.servedBy == ServedBy.ON_DEVICE)) {
                                 HSpace(4.dp)

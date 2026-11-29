@@ -225,7 +225,7 @@ export function Log({
             ? 'No workout found in that. Try: bench 4x8 @60, or badminton 1 hr.'
             : !modelCanRead
               ? status.online
-                ? 'Can not be read right now. Add it by hand below.'
+                ? 'Cannot be read right now. Add it by hand below.'
                 : 'Read when there is a signal, or add it by hand below.'
               : null
   const servedBy = read.find((x) => x.served)?.served
@@ -406,13 +406,18 @@ export function Log({
     field.current?.focus()
   }
 
-  /** Keeps a rest record for each day not already kept as rest; returns the days. */
+  /**
+   * Keeps a rest record for each day not already kept as rest; returns the days kept as rest. A day that already has
+   * training logged is not a rest day ("skipped the gym" said on a day with a run already saved).
+   */
   const saveRests = (days: string[]) => {
     const kept = new Set(sessions.filter((x) => x.rest).map((x) => dayKey(new Date(x.at))))
-    for (const d of days.filter((day) => !kept.has(day))) {
+    const trained = new Set(sessions.filter((x) => !x.rest && (x.stations.length > 0 || x.classes.length > 0)).map((x) => dayKey(new Date(x.at))))
+    const restDays = days.filter((day) => !trained.has(day))
+    for (const d of restDays.filter((day) => !kept.has(day))) {
       onSave({ id: crypto.randomUUID(), at: atOn(d, 12), words: 'Rest day', line: 'mobility', stations: [], classes: [], readBy: 'manual', rest: true })
     }
-    return days
+    return restDays
   }
 
   const save = () => {
@@ -1461,7 +1466,8 @@ function lastWeek(): string[] {
 }
 
 /** What was kept as rest, and what is still to say. */
-function restSummary(rests: string[], empty: string[]): string {
-  const kept = rests.length === 1 ? `${longDay(rests[0])} kept as a rest day.` : `Rest days kept: ${rests.map(shortDay).join(', ')}.`
-  return empty.length ? `${kept} Now say what you did on ${empty.map(longDay).join(' and ')}.` : kept
+function restSummary(rests: string[], empty: string[]): string | null {
+  const kept = !rests.length ? '' : rests.length === 1 ? `${longDay(rests[0])} kept as a rest day.` : `Rest days kept: ${rests.map(shortDay).join(', ')}.`
+  const next = empty.length ? `Now say what you did on ${empty.map(longDay).join(' and ')}.` : ''
+  return [kept, next].filter(Boolean).join(' ') || null
 }

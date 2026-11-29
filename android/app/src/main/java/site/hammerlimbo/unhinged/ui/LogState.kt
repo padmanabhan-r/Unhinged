@@ -198,13 +198,18 @@ class LogState(
         d to when (i) { 0L -> "Today"; 1L -> "Yesterday"; else -> longDay(d) }
     }
 
-    /** Keeps a rest record for each of [days] not already kept as rest; returns the days. */
+    /**
+     * Keeps a rest record for each of [days] not already kept as rest; returns the days kept as rest. A day that
+     * already has training logged is not a rest day ("skipped the gym" said on a day with a run already saved).
+     */
     private fun saveRests(days: List<String>, sessions: List<Session>, zone: ZoneId, now: Instant, onSave: (Session) -> Unit): List<String> {
         val kept = sessions.filter { it.rest }.map { dayKey(it.day(zone)) }.toSet()
-        for (d in days.filter { it !in kept }) {
+        val trained = sessions.filter { !it.rest && (it.stations.isNotEmpty() || it.classes.isNotEmpty()) }.map { dayKey(it.day(zone)) }.toSet()
+        val restDays = days.filter { it !in trained }
+        for (d in restDays.filter { it !in kept }) {
             onSave(Session(UUID.randomUUID().toString(), atOn(d, today, zone, now, hour = 12), "Rest day", Line.MOBILITY, readBy = ReadBy.MANUAL, rest = true))
         }
-        return days
+        return restDays
     }
 
     /** Words that name rest days and nothing to log: keeps the rest days, through [onSave]. [sessions] is what is kept already. */
@@ -453,9 +458,14 @@ fun shortDay(day: String): String = LocalDate.parse(day).format(SHORT_DAY)
 fun weekdayOf(day: String): String = LocalDate.parse(day).format(WEEKDAY)
 
 /** What was kept as rest, and what is still to say. */
-fun restSummary(rests: List<String>, empty: List<String>): String {
-    val kept = if (rests.size == 1) "${longDay(rests[0])} kept as a rest day." else "Rest days kept: ${rests.joinToString(", ", transform = ::shortDay)}."
-    return if (empty.isNotEmpty()) "$kept Now say what you did on ${empty.joinToString(" and ", transform = ::longDay)}." else kept
+fun restSummary(rests: List<String>, empty: List<String>): String? {
+    val kept = when {
+        rests.isEmpty() -> ""
+        rests.size == 1 -> "${longDay(rests[0])} kept as a rest day."
+        else -> "Rest days kept: ${rests.joinToString(", ", transform = ::shortDay)}."
+    }
+    val next = if (empty.isNotEmpty()) "Now say what you did on ${empty.joinToString(" and ", transform = ::longDay)}." else ""
+    return listOf(kept, next).filter { it.isNotEmpty() }.joinToString(" ").ifEmpty { null }
 }
 
 /** The model's answer and the text it was given, so an answer for words since changed is not shown. */
