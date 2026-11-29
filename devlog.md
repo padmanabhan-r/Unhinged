@@ -5,7 +5,7 @@
 - **Team:** padmanabhan-r and Sharmila
 - **What it does:** A workout tracker for people who train however the day allows: type or say what you did in your own words and get it back as structured sets on four lines, with a session for tomorrow written from your log. Notes about your body stay on the device.
 - **Problem:** People with no structured workout routine do not fit trackers that assume a programme and a form.
-- **Status:** submitted; deployed on the web (0.4.12) and live on Google Play (0.4.9 in production, 0.4.12 in production review and on internal testing)
+- **Status:** submitted; deployed on the web (0.4.13) and live on Google Play (0.4.9 in production, 0.4.12 in production review, 0.4.13 on internal testing)
 - **Live app:** https://unhinged-log.web.app (web)
 - **Demo:** https://www.youtube.com/watch?v=fNDAlHbVpXc (2:54, public, English subtitles)
 - **Repo:** https://github.com/padmanabhan-r/Unhinged
@@ -18,7 +18,7 @@
 - **Firebase AI Logic features used:** hybrid inference in four modes (PREFER_ON_DEVICE for reading lines, Home's sentence and the line about a day off the rails, ONLY_ON_DEVICE for notes about the body, PREFER_IN_CLOUD for tomorrow's session, ONLY_IN_CLOUD for voice, plan import and the coach's multi-turn conversation) with audio, image and PDF input, JSON schema output, App Check enforcement
 - **On-device and cloud models:** Chrome's built-in model on the web (on our Mac, with the built-in AI flag the event's FAQ names turned on, Chrome's files name it `gemma4-2b-it`; `v3Nano` is also present) and the phone's AICore model on Android; `gemini-3.5-flash-lite` in the cloud (free tier)
 - **Started:** 2026-11-18T09:49:15+05:30
-- **Last updated:** 2026-11-29T16:30:00+05:30
+- **Last updated:** 2026-11-29T20:05:00+05:30
 
 ## Log
 
@@ -964,3 +964,27 @@ free, and refining the app from feedback and our own use. The repository is publ
   https://github.com/padmanabhan-r/Unhinged/releases/tag/v0.4.12
 - **Tests:** CI green on `f61b425`, `8ff12bd`, `cfd3595` and `cd69894`.
 - **Next:** the Play production review for 0.4.12.
+
+### 2026-11-29 - 8cffe2c
+The reader has a held-out test. Sixty new lines in the style of real gym notes (`shared/heldout-cases.json`) were
+written after the reader was frozen at 0.4.12, without sight of its prompts, its rules or the 54 shared test lines,
+and committed in `f89b62e` before the reader was first run on them. Nothing is tuned on them. The reader check in
+Settings > Developer details gains a third choice, "Held-out lines", on the web and Android, and Android gains the 54
+shared lines too; the reader itself is unchanged (`17cad92`, 0.4.13, versionCode 36). The README opens with why a
+log matters and the design that follows (`8fcda27`), and its Real runs section leads with the held-out results
+(`8cffe2c`).
+
+- **Measured:** hosted 0.4.13, Chrome 158 on a Mac, held-out lines: **45 of 60** read exactly right on the device
+  (all 60 answered on the device, median 4.9 s) and **51 of 60** in the cloud (`gemini-3.5-flash-lite`, median
+  1.5 s); our rules alone read 23 of 60. Six misses on each path kept the person's own activity name with every
+  number right ("Pilates reformer"); the others were per-set lists ("bench 70kg: 8, 8, 7"), "one forty kilos" read
+  as 40, a Romanian deadlift read as a deadlift, and times written as "14:40" or "3x1min".
+- **Failure:** "badminton for an hour and a half" came back empty on both paths. The check that drops what a small
+  model made up keeps an answer only when its numbers are in the line, and this line has no number in digits or as
+  a number word, so the right answer was dropped. Not fixed yet; the numbers above are from before any fix.
+- **Tests:** `npm test` ran, 31 files, 360 passed; `tsc --noEmit` clean; `./gradlew :app:testDebugUnitTest` passed;
+  the release bundle carries both test-line files.
+- **Web:** deployed (0.4.13). **Android:** 0.4.13 on Google Play internal testing; production stays on 0.4.12, in
+  review.
+- **Next:** durations written in words, per-set lists and activity names, measured against the held-out lines and
+  reported as after the fix.
