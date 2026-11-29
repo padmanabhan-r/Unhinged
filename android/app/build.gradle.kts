@@ -25,8 +25,8 @@ android {
         applicationId = "site.hammerlimbo.unhinged"
         minSdk = 26
         targetSdk = 36
-        versionCode = 34
-        versionName = "0.4.11"
+        versionCode = 35
+        versionName = "0.4.12"
         // Builds made on a computer prove themselves to App Check with a debug token; the Play build uses Play Integrity.
         buildConfigField("boolean", "APP_CHECK_DEBUG", "true")
     }
