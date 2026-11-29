@@ -7,7 +7,7 @@
 - **Problem:** People with no structured workout routine do not fit trackers that assume a programme and a form.
 - **Status:** deployed on the web (0.4.11) and live on Google Play (0.4.7 in production, 0.4.9 in production review, 0.4.11 on internal testing)
 - **Live app:** https://unhinged-log.web.app (web)
-- **Demo:** not recorded
+- **Demo:** https://www.youtube.com/watch?v=6H0YSNJ1ODY (2:53, public, English subtitles)
 - **Repo:** private until submission (public before the deadline)
 - **Stack:** TypeScript, React 19, Vite 8, Vitest (web app in `web/`); Kotlin 2.4, Jetpack Compose, Roborazzi (Android app in `android/`)
 - **Hosting:** Firebase Hosting, https://unhinged-log.web.app
@@ -18,7 +18,7 @@
 - **Firebase AI Logic features used:** hybrid inference in four modes (PREFER_ON_DEVICE for reading lines, Home's sentence and the line about a day off the rails, ONLY_ON_DEVICE for notes about the body, PREFER_IN_CLOUD for tomorrow's session, ONLY_IN_CLOUD for voice, plan import and the coach's multi-turn conversation) with audio, image and PDF input, JSON schema output, App Check enforcement
 - **On-device and cloud models:** Chrome's built-in model on the web (on our Mac, with the built-in AI flag the event's FAQ names turned on, Chrome's files name it `gemma4-2b-it`; `v3Nano` is also present) and the phone's AICore model on Android; `gemini-3.5-flash-lite` in the cloud (free tier)
 - **Started:** 2026-11-18T09:49:15+05:30
-- **Last updated:** 2026-11-29T09:19:00+05:30
+- **Last updated:** 2026-11-29T14:40:00+05:30
 
 ## Log
 
@@ -941,3 +941,7 @@ note is written down in the cloud first.
   skipped); `npm run test:rules` ran, 11 passed; `./gradlew :app:assembleDebug` built with no `google-services.json`.
   CI green.
 - **Web:** deployed.
+
+### 2026-11-29 - demo video
+The demo video is public on YouTube: https://www.youtube.com/watch?v=6H0YSNJ1ODY (2:53, English subtitles). It is
+linked from the README (a button and a Watch it section) and embedded at the top of the Devpost page.

@@ -9,6 +9,7 @@
 <a href="https://play.google.com/store/apps/details?id=site.hammerlimbo.unhinged"><img src="assets/store/install.png" width="500" alt="QR code that opens Unhinged - The Workout Tracker on Google Play, beside the Get it on Google Play badge" /></a><br />
 <sub>Scan to install on Android. Google Play and the Google Play logo are trademarks of Google LLC.</sub>
 
+[![Watch the demo, 2:53](assets/badges/watch-the-demo.svg)](https://www.youtube.com/watch?v=6H0YSNJ1ODY)
 [![Open the web app](assets/badges/open-the-web-app.svg)](https://unhinged-log.web.app)
 [![Setup guide](assets/badges/setup-guide.svg)](SETUP.md)
 [![Devlog](assets/badges/devlog.svg)](devlog.md)
@@ -83,6 +84,12 @@ a notes app that cannot add anything up.
 It is not only us. A 2024 review in the Journal of Medical Internet Research found that in most of the studies it
 covered, more than half of the people using a health app had stopped within 100 days (a median of about 70%), and
 burdensome data entry is among the reasons it discusses ([Kidman and colleagues, JMIR 2024](https://www.jmir.org/2024/1/e56897/)).
+
+## Watch it
+
+<a href="https://www.youtube.com/watch?v=6H0YSNJ1ODY"><img src="assets/video-thumbnail.jpg" width="100%" alt="The Unhinged demo on YouTube, 2:53: Unhinged, The Workout Tracker. Messy workouts in. Clean logs out. A QR code to install from Google Play beside the Get it on Google Play badge, and the Log screen where bench 4x8 at 60, ohp 3x10 at 30, then badminton 1 hr comes back as Bench press, Overhead press and Badminton." /></a>
+
+<sub>2:53 on YouTube, with English subtitles: logging in your own words, the same line read on a phone with AI and on one without, no signal, the coach, the web app in Chrome, how your week is going, and how Firebase AI Logic splits the work.</sub>
 
 ## How it works
 
