@@ -508,15 +508,11 @@ eight weeks of sample data that is labelled and removed in one tap. The privacy 
 
 ## Next steps
 
-- **More phone runs.** The 54 shared test lines through the reader check on the Galaxy S25's own model, beside the
-  Chrome and cloud rows above.
-- **Outside testers.** A few people beyond the two of us logging a real week from the Play listing, and what they
-  found hardest.
-- **A weekly report.** Last week, closed, each Monday: the week against your usual, new bests and the parts of the
-  body left behind.
-- **Tomorrow's session read aloud.** Cloud text to speech through Firebase AI Logic.
-- **After judging.** Logging, the week and History stay free, since they run on the device. The cloud features (the
-  coach, tomorrow's session, plan import and voice) become a subscription with a free trial.
+- **The iOS app**, on the same Firebase AI Logic hybrid SDK, so the same split runs on an iPhone.
+- **A paid plan for the cloud features.** Logging, the week and History stay free, since they run on the device; the
+  cloud features (the coach, tomorrow's session, plan import and voice) become a subscription with a free trial,
+  after judging.
+- **Refining the app** from feedback and from our own use.
 
 ## Repository
 
