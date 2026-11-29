@@ -1,9 +1,9 @@
 # Product
 
 
-## Platform
+## Platforms
 
-android
+Android (native) and the web (Chrome).
 
 ## Stack
 
@@ -17,7 +17,7 @@ with Google), Firestore and Remote Config. No cross-platform framework. The web 
 Adults who train without a structured workout routine: they lift, take classes, do whatever the day allows, and
 do not follow a programme. They log one-handed on a gym floor between sets or straight after a class, with a
 sweaty thumb, bright overhead light and sometimes no signal. Later, on the sofa, they look at what
-tomorrow could be. The first two users are the builder and his wife.
+tomorrow could be. The first two users are the two of us who made it.
 
 ## Product Purpose
 
@@ -27,13 +27,13 @@ Unhinged is a workout tracker for people who train however the day allows. You t
 your own words; it turns that into structured sets while you are still typing; you glance at a confirm sheet and
 save with one tap.
 
-Success: logging is faster than any form-based tracker, correcting a misread is faster than retyping, and the
+Success: logging a session takes seconds, correcting a misread is faster than retyping, and the
 suggestion for tomorrow is something you actually follow.
 
 ## Positioning
 
 Other trackers assume a programme and make you fill in their form. Unhinged takes whatever you did, in your own
-shorthand, and gives you the structure afterwards. Your words are read on the device where it can: instant, free,
+shorthand, and gives you the structure afterwards. Your words are read on the device where it can: free,
 private, and working with no signal; the cloud reads them where it cannot. The larger planning job goes to the
 cloud. Every number behind the week (your usual, the push and pull balance, a lift's best and its estimated one-rep
 max) is counted in code and opens into detail.
@@ -57,7 +57,7 @@ Tagline: "Messy workouts in. Clean logs out." (from 27 Nov 2026; before that "No
 
 ## Capabilities and Constraints
 
-Shipped (0.4.8; on Google Play since 23 Nov 2026, and on the web):
+Shipped (0.4.11; on Google Play since 23 Nov 2026, and on the web):
 
 - Typed logging with live parsing; the confirm sheet; save.
 - Voice input: tap the mic, say it, tap again (or hold and let go); the words land in the box for checking.
@@ -88,7 +88,7 @@ Constraints:
 - English only. The on-device model handles short, single-turn, structured tasks.
 - Adults only (18+).
 - It logs and remembers injuries and plans around them. It never diagnoses, treats or gives medical advice.
-- Body notes and injuries are read on the device only and never sent to the cloud.
+- Typed body notes and injuries are read on the device only and never sent to the cloud; a spoken one is written down in the cloud first.
 - Free. No paywall, no ads.
 - It must remain useful when the on-device model is missing (cloud fallback) and when the cloud is unavailable
   or over quota (on-device only), and it must say so when that limits what works.
@@ -103,8 +103,8 @@ Constraints:
 
 ## Evidence on Hand
 
-- Real runs and timings are measured and logged as they happen (the README's Real runs table). There are no
-  testimonials or usage numbers. Do not invent any.
+- Real runs and timings are measured and logged as they happen (the README's Real runs table). Every number
+  quoted traces to one of those runs.
 - Two real users log in the app; their sessions are the only real data.
 - Sample data shown in the app is labelled as sample data.
 

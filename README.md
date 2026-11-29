@@ -61,8 +61,8 @@ Most trackers want a plan first and a number in every box; this one takes the da
 
 Built for [#BuildHybridAI 2026](https://firebasehybridaihackathon.devpost.com/), and **hybrid by design**: the job
 you do every time you log runs on your own device, and the jobs you do once a day run in the cloud. Reading a line
-into sets is the most frequent thing a workout tracker does, so it runs on the device first (Gemini Nano in Chrome
-and on Android, through Firebase AI Logic), where it costs nothing, waits for no one and needs no signal.
+into sets is the most frequent thing a workout tracker does, so it runs on the device first (the model built into Chrome,
+and Gemini Nano on Android, through Firebase AI Logic), where it costs nothing, waits for no one and needs no signal.
 Tomorrow's session, a spoken line, a photographed plan and the coach need more than a phone has, so they run in the
 cloud. A device with no model reads in the cloud instead; with no signal, the device carries on. Every line comes
 back in one fixed schema either way. Signing in with Google is optional, and keeps one log in step between the
@@ -113,7 +113,7 @@ burdensome data entry is among the reasons it discusses ([Kidman and colleagues,
    After saving, the app answers in its own voice ("3 beers against 10 reps. Bold strategy."): a line written in code
    at once, then one written on the device (or in the cloud) from facts made in code, never your words. It jokes about
    the ratio, never about you or your body, and says nothing at all about a touchy day.
-5. **What you say about your body stays on the device.** "left knee felt twingy", "weighed 72.4" and "felt heavy"
+5. **What you type about your body stays on the device.** "left knee felt twingy", "weighed 72.4" and "felt heavy"
    are split off the line before anything is read, shown apart with a lock, and kept in their own store. Only the
    on-device model ever reads them, and only when the app's own check finds one. The cloud never sees them.
 6. **Guesses are shown, never hidden.** A weight you did not type is filled from last time and drawn dashed until
@@ -267,7 +267,7 @@ written by code.
 
 ## Real runs
 
-Measured between 20 and 27 November 2026. The first two rows are today's reader, which sends the model the whole
+Measured between 20 and 28 November 2026. The first two rows are today's reader, which sends the model the whole
 line, run on our 54 shared test lines (`shared/shorthand-cases.json`) with the reader check in Settings, Developer
 details. The two "earlier reader" rows used 53 of those lines and sent the model only the parts the rules could not
 read.
@@ -276,6 +276,7 @@ read.
 |---|---|---|
 | Lines read, whole line to the model **on the device** (Chrome on a Mac) | **51 of 54** read exactly as expected, all 54 answered on the device; median **4.0 to 6.8 s**. Before its answer was checked against the rules: **37 of 54** | The same reader check, on this device only, 27 November. The model's answer is checked against what the rules read in the same words: their numbers win where the line states them ("1 hr" is 60 minutes, a weight after "@"), and items the small model made up are dropped (`checkWithRules`, web and Android) |
 | Lines read, whole line to the model in the cloud | **49 of 54** read exactly as expected; 3 read differently, 2 not answered (network errors); median **2.9 s** | The reader check in Settings, Developer details, on unhinged-log.web.app with the 54 shared lines, cloud only, 25 November |
+| Lines read **on an Android phone** (Galaxy S25, Gemini Nano through Firebase AI Logic) | **2 of 2** saved sessions read on the phone, none sent to the cloud; median **5.9 s**; 1 of 2 read exactly as saved (a long four-part line was split differently) | The reader check in Settings, Developer details, in the Play build (0.4.9), on its owner's own log, 28 November |
 | Earlier reader (21 Nov), rules then the model on the parts they could not read | **52 of 53** with the model on the device (Chrome), **51 of 53** with the model in the cloud; the rules alone read **39** | `shared/shorthand-cases.json`; device path in Chrome, cloud path with `npm run eval:cloud` |
 | Earlier reader: time for the model to read a line the rules could not | Median **about 2.4 s** on both paths (14 of the 53 lines need it) | Same runs |
 | Same reading on both platforms | Web and Android rules read exactly the same 39 lines | `shared/rules-passing.json`, checked by both test suites |
@@ -286,7 +287,7 @@ read.
 | A setting changed in the Firebase console | Reached the open app in about **4 s** and changed the planner's answer, with no build and no reload | A prompt published with `firebase deploy --only remoteconfig` while the app was open |
 | A session saved with the cloud copy cut off | Waited in the queue on the device and reached Firestore **0.4 s** after reconnecting | Firestore's network switched off, a session saved, switched back on |
 | Accessibility of the web app | **0 failures** from axe-core 4.10 (WCAG 2.2 AA and best practice) on eight screens at desktop and phone width; no touch target under 24 px; text follows the browser's font size; nothing moves with reduced motion on | The front page, tour, Home, Log, Plan, History and Settings, at 1280 and 390 px in Chrome |
-| Tests | 362 pass on the web, 445 on Android (plus 22 store screenshot renders run on request), 11 on the Firestore rules in the emulator | `npm test`; `./gradlew :app:testDebugUnitTest`; `npm run test:rules` |
+| Tests | 360 pass on the web, 445 on Android (plus 22 store screenshot renders run on request), 11 on the Firestore rules in the emulator | `npm test`; `./gradlew :app:testDebugUnitTest`; `npm run test:rules` |
 | Cold start on a phone | 499 ms | OnePlus 11R, Android 16, release-speed build, `adb shell am start -W` |
 | Frame time on a phone at 120 Hz | 50th percentile 8 ms, 90th 16 ms, 99th 26 ms; 3.1% of 581 frames slow | Same phone and build, every screen with scrolling and typing, `adb shell dumpsys gfxinfo` |
 | One prompt through Firebase AI Logic | Chrome on a Mac, on the device: **587 ms**. Same prompt in the cloud (`gemini-3.5-flash-lite`): 2,285 ms on the Mac, 3,395 ms on a phone with no on-device model | The app's one-tap check (Settings, Developer details), on unhinged-log.web.app and the Android debug build |
@@ -313,7 +314,7 @@ Firebase AI Logic, and the cloud is kept for the jobs that need more than a phon
   building: the free tier refusing back-to-back requests ("exceeded your current quota"), and the model answering
   that it was "currently experiencing high demand". Logging a set should never wait for either.
 - **It works wherever you train.** A basement gym, a park, an indoor turf: no signal does not stop a line being read.
-- **What you say about your body stays with you.** Notes like "left knee felt twingy" are read on the device only.
+- **What you type about your body stays with you.** Notes like "left knee felt twingy" are read on the device only.
 
 **What the cloud brings**
 
@@ -333,7 +334,7 @@ Firebase AI Logic, and the cloud is kept for the jobs that need more than a phon
 | Model on the device, no signal | On the device | The stored one; if there is none, written on the device |
 | No model and no signal | The rules read clean shorthand in code | Written in code from your own log |
 
-**The same build on two real phones** (0.4.10 from Google Play, 28 November):
+**The same build on two real phones** (0.4.10 from Google Play internal testing, 28 November):
 
 | Galaxy S25 in airplane mode: read on the phone | OnePlus 11R, no on-device model: read in the cloud |
 |---|---|
@@ -500,8 +501,8 @@ eight weeks of sample data that is labelled and removed in one tap. The privacy 
 
 ## Next steps
 
-- **Phone runs.** Every feature on the OnePlus 11R and the Galaxy S25, with the on-device model on the S25, logged
-  with path, latency and quality.
+- **More phone runs.** The 54 shared test lines through the reader check on the Galaxy S25's own model, beside the
+  Chrome and cloud rows above.
 - **Outside testers.** A few people beyond the two of us logging a real week from the Play listing, and what they
   found hardest.
 - **A weekly report.** Last week, closed, each Monday: the week against your usual, new bests and the parts of the

@@ -42,7 +42,7 @@ cd Unhinged
 ```bash
 cd web
 npm ci            # installs exactly the locked versions
-npm test          # 355 unit tests; all should pass
+npm test          # 360 unit tests; all should pass
 npm run dev       # prints a local URL, usually http://localhost:5173
 ```
 
@@ -169,9 +169,9 @@ None of the tests calls a live model, and none needs a Firebase project. GitHub 
 
 | What you see | Why, and what to do |
 |---|---|
-| `npm ci` fails with an engine error | Node is older than 24.12. Install a newer Node |
+| `npm ci` prints `EBADENGINE` warnings | Node is older than 24.12. It still installs and runs, but install Node 24.12 or newer to match |
 | "Reading in the cloud is paused for now" | App Check refused the request. Check the reCAPTCHA key's domains, and for `npm run dev` that `VITE_APPCHECK_DEBUG_TOKEN` is registered. Automated (headless) browsers are refused by reCAPTCHA; use a normal Chrome window |
-| "SDK location not found" (Android) | Open `android/` once in Android Studio, or set `ANDROID_HOME` |
+| "SDK location not found" (Android) | Open `android/` once in Android Studio, or set `ANDROID_HOME`: `~/Library/Android/sdk` on macOS, `~/Android/Sdk` on Linux, `%LOCALAPPDATA%\Android\Sdk` on Windows |
 | "Unable to locate a Java Runtime" | Install a JDK 17+, or point `JAVA_HOME` at Android Studio's (see "What you need") |
 | The Chrome model stays at "downloading" | Chrome needs 22 GB free; it stalls without an error when the disk is nearly full |
 | Cloud answers stop for the day | Each device gets 40 cloud calls a day, to stay inside the free tier. Change `cloud_calls_per_day` in Remote Config |
