@@ -77,7 +77,9 @@ through **Firebase AI Logic hybrid inference**. The job you do every time you lo
   the on-device model, and used on the phone to mark the lifts in tomorrow's session that it touches. It never
   diagnoses.
 - **Code owns the facts.** Every answer is checked against our rules before you see it. On 54 shared test lines, Gemini
-  Nano in Chrome reads 37 exactly right on its own and **51 of 54** with the check; the cloud reads 49 of 54.
+  Nano in Chrome reads 37 exactly right on its own and **51 of 54** with the check; the cloud reads 49 of 54. On **60
+  held-out lines** it had never seen, written after the reader was frozen and committed before the first run, it reads
+  **45 of 60** on the device and **51 of 60** in the cloud.
 
 | Feature | Mode | Why |
 |---|---|---|
@@ -290,7 +292,22 @@ written by code.
 
 ## Real runs
 
-Measured between 20 and 28 November 2026. The first two rows are today's reader, which sends the model the whole
+**Held-out lines, 29 November 2026.** 60 new lines in the style of real gym notes
+([`shared/heldout-cases.json`](shared/heldout-cases.json)), written after the reader was frozen at 0.4.12, without
+sight of its prompts, its rules or the 54 shared lines, and committed before the first run. Nothing is tuned on them.
+Run with the reader check (Settings › Developer details › Check the reader › Held-out lines) on the hosted 0.4.13.
+
+| Held-out lines (60) | Read exactly right | Median | Misses |
+|---|---|---|---|
+| Gemini Nano in Chrome, on a Mac (on the device only) | **45 of 60** | 4.9 s | 6 kept the person's own activity name with every number right ("Pilates reformer"); 4 per-set lists ("bench 70kg: 8, 8, 7"); "one forty kilos" as 40; Romanian deadlift as deadlift; "14:40" and "3x1min" times; "an hour and a half" dropped by our own guard |
+| `gemini-3.5-flash-lite`, in the cloud only | **51 of 60** | 1.5 s | The same 6 activity names; "14:40" as 14 minutes; the class's "40" taken as the plank's weight; "an hour and a half" dropped by our own guard |
+| Our rules alone, no model | 23 of 60 | instant | Clean shorthand only |
+
+Every miss lands on the confirm sheet before anything is saved. "An hour and a half" has no number written in digits
+or as a number word, so the check that drops what a small model made up dropped the right answer on both paths; it is
+the next fix, and the numbers above are from before it.
+
+Measured between 20 and 28 November 2026. The first two rows below are today's reader, which sends the model the whole
 line, run on our 54 shared test lines (`shared/shorthand-cases.json`) with the reader check in Settings, Developer
 details. The two "earlier reader" rows used 53 of those lines and sent the model only the parts the rules could not
 read.
@@ -384,7 +401,8 @@ Firebase AI Logic, and the cloud is kept for the jobs that need more than a phon
 - **Is a small on-device model accurate enough?** On our 54 shared test lines, Chrome's on-device model reads
   **51 of 54** exactly as expected, against **49 of 54** for the cloud model (see [Real runs](#real-runs)). Its
   answer is checked against the rules in code first: where a line states a number the rules are sure of, theirs
-  wins, and anything the model made up is dropped. Before that check it was 37 of 54.
+  wins, and anything the model made up is dropped. Before that check it was 37 of 54. On 60 held-out lines it had
+  never seen, it reads 45 of 60 on the device and 51 of 60 in the cloud.
 - **Is it slower?** Yes, a little: a median of about 4 to 7 s on the device against about 3 s in the cloud. The
   rules show clean shorthand instantly while the model reads, the read happens while you rest between sets, and
   everything lands on a confirm sheet before it is saved. We do not claim speed; we claim cost, limits and reach.
@@ -536,7 +554,7 @@ eight weeks of sample data that is labelled and removed in one tap. The privacy 
 |---|---|
 | `web/` | The web app: React, TypeScript, Vite |
 | `android/` | The Android app: Kotlin, Jetpack Compose |
-| `shared/` | The test lines both platforms read, the list each must pass, and a model's answer to a plan both must read in full |
+| `shared/` | The test lines both platforms read, the list each must pass, the 60 held-out lines, and a model's answer to a plan both must read in full |
 | `SETUP.md` | Step-by-step guide to run the project from a fresh clone, with or without your own Firebase project |
 | `assets/` | Banner, screenshots and logos used in this README; `assets/src/banner.html` is the banner's source; `assets/store/` holds the Play icon and feature graphic and their HTML; `assets/gallery/` holds the cover and the captioned 3:2 images for the project page, drawn by `assets/src/render-gallery.sh` |
 | `PRODUCT.md` | Who it is for, what it does, and the principles it is built on |
