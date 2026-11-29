@@ -5,7 +5,7 @@
 - **Team:** padmanabhan-r and Sharmila
 - **What it does:** A workout tracker for people who train however the day allows: type or say what you did in your own words and get it back as structured sets on four lines, with a session for tomorrow written from your log. Notes about your body stay on the device.
 - **Problem:** People with no structured workout routine do not fit trackers that assume a programme and a form.
-- **Status:** working on the web (hosted) and live on Google Play (0.3.0 in production; 0.3.8 on internal testing)
+- **Status:** deployed on the web (0.4.11) and live on Google Play (0.4.7 in production, 0.4.9 in production review, 0.4.11 on internal testing)
 - **Live app:** https://unhinged-log.web.app (web)
 - **Demo:** not recorded
 - **Repo:** private until submission (public before the deadline)
@@ -18,11 +18,11 @@
 - **Firebase AI Logic features used:** hybrid inference in four modes (PREFER_ON_DEVICE for reading lines, Home's sentence and the line about a day off the rails, ONLY_ON_DEVICE for notes about the body, PREFER_IN_CLOUD for tomorrow's session, ONLY_IN_CLOUD for voice, plan import and the coach's multi-turn conversation) with audio, image and PDF input, JSON schema output, App Check enforcement
 - **On-device and cloud models:** Chrome's built-in model on the web (on our Mac, with the built-in AI flag the event's FAQ names turned on, Chrome's files name it `gemma4-2b-it`; `v3Nano` is also present) and the phone's AICore model on Android; `gemini-3.5-flash-lite` in the cloud (free tier)
 - **Started:** 2026-11-18T09:49:15+05:30
-- **Last updated:** 2026-11-25T11:01:00+05:30
+- **Last updated:** 2026-11-29T09:19:00+05:30
 
 ## Log
 
-### 2026-11-18 - d185ba1
+### 2026-11-18 - 26e0fb3
 Set up the repository for the hackathon. Read the event's rules and the Firebase AI Logic hybrid inference docs and
 SDK release notes. Added the Apache-2.0 licence, a `.gitignore` and a placeholder README. No app code yet.
 
@@ -49,7 +49,7 @@ Locked the idea: Unhinged, built from scratch in this repository.
   polished and fluid on every screen.
 - **Next:** design direction, then the device check and the skeleton.
 
-### 2026-11-18 - 32a4ab0
+### 2026-11-18 - 620f08e
 Chose the look and built the first screen. Four visual directions were rendered as phone screens of the same
 moment (a typed line becoming sets); the one chosen is "Line Map": training as a transit network, with push, pull,
 legs and core as four coloured lines, each lift a station and each set a tick. Of three layouts in that look, the
@@ -319,7 +319,7 @@ behaved as on the renders: the route rode the Sport line and the unknown activit
   second phone; no baseline profile.
 
 ### 2026-11-20 - notes (13)
-Rewrote the README in the house style, and made the first changes of the Android fluidity pass.
+Rewrote the README, and made the first changes of the Android fluidity pass.
 
 - **README:** a rendered banner (`assets/src/banner.html`), badges, the key technologies with what each does
   here, screenshots of every web screen, two captures from a phone with the status bar cropped off, a table of
@@ -784,7 +784,7 @@ Fixes from a full check of the build: tomorrow's session suggests only what the 
 - **Web:** deployed to https://unhinged-log.web.app.
 - **Android build:** 0.3.2 (14) on internal testing.
 
-### 2026-11-25 - 11e389b
+### 2026-11-25 - 6543d3f
 Your plan shown a day at a time, and earlier days and rest days logged by saying them, on both platforms.
 
 - **Plan view:** an imported plan was one block of text. Each day is now a row that opens to its lifts, one to a
@@ -801,7 +801,7 @@ Your plan shown a day at a time, and earlier days and rest days logged by saying
 - **Tests:** `npm test` ran, 244 passed. `./gradlew :app:testDebugUnitTest` ran, 322 passed (22 skipped).
 - **Android build:** 0.3.3 (15) and 0.3.4 (16) on internal testing. **Web:** deployed.
 
-### 2026-11-25 - 02d1e8b
+### 2026-11-25 - 610f214
 A coach to talk the plan through: it answers, and a change it proposes is a card you apply or ignore.
 
 - **What it does:** Plan's "Talk it through with the coach" opens a conversation. Each answer comes in a fixed JSON
@@ -821,7 +821,7 @@ A coach to talk the plan through: it answers, and a change it proposes is a card
 - **Tests:** `npm test` ran, 246 passed. `./gradlew :app:testDebugUnitTest` ran, 341 passed (22 skipped).
 - **Android build:** 0.3.5 (17) on internal testing. **Web:** deployed.
 
-### 2026-11-25 - 7c069d0
+### 2026-11-25 - daa1c4e
 The opening screen says the name: "Unhinged" rises in under the mark a letter at a time, then the app opens.
 
 - **How:** the letters are outlines of Sofia Sans 800 (`shared/wordmark.json`, made by `assets/src/wordmark.py` with
@@ -834,7 +834,7 @@ The opening screen says the name: "Unhinged" rises in under the mark a letter at
   outlines match `shared/wordmark.json`.
 - **Android build:** 0.3.6 (18) on internal testing. **Web:** deployed.
 
-### 2026-11-25 - 35c759a
+### 2026-11-25 - d68c43b
 Off the rails: anything that is not training goes in the same line, is kept apart, and the app answers back.
 
 - **What it does:** "I drank a beer, then another, then another one, then 10 push-ups" logs Push-ups 1 × 10 and puts
@@ -863,7 +863,7 @@ Off the rails: anything that is not training goes in the same line, is kept apar
 - **Android build:** 0.3.8 (20) with the smaller fixes: 400 Android tests passed (22 skipped).
 - **Next:** run Off the rails on the Galaxy S25's on-device model.
 
-### 2026-11-25 - 78a4908
+### 2026-11-25 - 515173d
 New screenshots and gallery for today's features, taken from the dev build with real model answers.
 
 - **Screens:** off the rails on the sheet and the app's answer after saving, earlier days in one line, the coach with
@@ -871,3 +871,73 @@ New screenshots and gallery for today's features, taken from the dev build with 
   coach and off the rails rendered on Android. In the README, and in a gallery of 18 images (three new slides).
 - **Decision:** the app stays free until judging ends; afterwards the cloud features (the coach, tomorrow's session,
   plan import and voice) become a subscription with a free trial, and logging on the device stays free.
+
+### 2026-11-25 - 97a141b
+An afternoon of fixes from real lines, then a way to check the reader against your own log.
+
+- **Plan import:** a wait you can see, and a long plan is no longer cut off. **Failed:** the 4-day PDF plan failed 3 of
+  3 times at the 1,500-token answer cap, cut off mid-answer; **Fixed:** the cap is 4,096 and a rep range keeps its top
+  number; live, 5 of 5 runs read all 4 days and 34 lifts in 4.2 to 5.0 s.
+- **Reading:** a one-day line is read as typed, and "20x1 pullups" is 20 reps, not 20 kg. A lift named with no amount
+  or time ("glute bridges, bird dog, planks") is logged as named but not counted, instead of being dropped.
+- **One log per day:** a second save on the same day joins that day's session; days saved twice before are folded into
+  one, on the web and Android.
+- **Long lines on the phone:** a six-item line ran past the phone model's 256-token answer cap and lost its model
+  reading; Android now asks for shorter answers, and an answer that does not parse is read once in the cloud.
+- **Reader check** in Settings, Developer details: runs the 54 shared lines, or your own saved sessions, on the device
+  or in the cloud and shows how many read exactly as expected.
+- **Measured** (`docs/field-notes.md`): the first cloud reader check on the hosted site read **49 of 54** exactly as
+  expected, median 2.9 s.
+- **Android builds:** 0.3.9 to 0.4.4 (26) on internal testing. **Web:** deployed.
+
+### 2026-11-26 - 235e66a
+Pick which day of your plan tomorrow follows, and see the next one on Home.
+
+- **Decision:** the product description no longer says the app writes tomorrow's session "each evening": it is written
+  once a day when you are online, from 5 pm, and again after a new log.
+- **Android build:** 0.4.5 (27); promoted to production.
+
+### 2026-11-27 - 24cc198
+The model's reading is checked against the rules, weights in kilograms or pounds, and a new tagline.
+
+- **Rules check:** every line the model reads is checked against what the rule-based reader can prove from the same
+  words (`checkWithRules`, web and Android), and the rules win where they are sure.
+- **Measured** (`docs/field-notes.md`): the reader check on Chrome's on-device model, 54 shared lines, all 54 answered on
+  the device; **51 of 54** read exactly as expected after the rules check, **37 of 54** before it.
+- **Units:** kilograms or pounds in Settings, on both platforms; stored in kilograms.
+- **Planner:** tomorrow's session suggests only lifts, lines and activities you have logged or planned; a mixed day is
+  named by its lines; the cloud-paused message is plainer.
+- **Decision:** the tagline is now "Messy workouts in. Clean logs out." The name comes first, then the tagline, then
+  the description, everywhere the product is introduced.
+- **Decision:** copyright is held by Padmanabhan and Sharmila (`NOTICE`); HammerLimbo Tech is the name they ship under.
+- **Docs:** `SETUP.md`, a step-by-step guide from a fresh clone, with or without your own Firebase project. The
+  Google Play QR code and badge sit on the cover.
+- **Builds:** web and Android 0.4.6 to 0.4.9 (31); 0.4.8 and 0.4.9 on internal testing.
+
+### 2026-11-28 - bec7ee1
+0.4.10 and 0.4.11 from a day of testing on two phones side by side, a Galaxy S25 and a OnePlus 11R.
+
+- **Units by country:** kilograms by default where the phone's SIM or network country uses them (India), and from the
+  browser's language and time zone on the web. Before, a new user in India saw pounds.
+- **0.4.10:** route rows wrap on narrow phones ("Add an activity" was clipped); tomorrow's session is written again
+  after a new log; a rest day is shown as today; a top set with no reps shows its sets, not "× nulls".
+- **0.4.11:** the line the app says after a save keeps the phone model's line when a ratio is said as a whole number;
+  plan import says it brings in lifts only; goblet squat is its own lift, not folded into Squat.
+- **Measured** (`docs/field-notes.md`): the Galaxy S25 read both of its owner's saved sessions **on the phone** with
+  Gemini Nano, median **5.9 s**, 1 of 2 exactly as saved; in airplane mode it still read on the phone. The OnePlus, with
+  no on-device model, read in the cloud. Sync between the phone and the web worked both ways. Plan import of a 3-day
+  plan photographed as a PNG: 3 of 3 days, 10 of 10 lifts, about 10 s.
+- **Release:** 0.4.9 sent to Google Play production review with an updated listing. 0.4.11 (34) on internal
+  testing; web 0.4.11 deployed. GitHub release v0.4.11 with the signed APK.
+- **Screens:** the Android screenshots re-rendered from current code; the README shows the same build on the S25
+  offline and the OnePlus reading in the cloud.
+
+### 2026-11-29 - bba536a
+The landing page puts "Get it on Google Play" at the top, under Start logging; on a phone the badge alone opens the
+listing. The README's Real runs table gains the Galaxy S25 row, and body notes are described as typed, since a spoken
+note is written down in the cloud first.
+
+- **Tests** (fresh clone): `npm test` ran, 360 passed; `./gradlew :app:testDebugUnitTest` ran, 445 passed (22
+  skipped); `npm run test:rules` ran, 11 passed; `./gradlew :app:assembleDebug` built with no `google-services.json`.
+  CI green.
+- **Web:** deployed.
