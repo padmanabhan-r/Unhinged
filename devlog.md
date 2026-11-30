@@ -18,7 +18,7 @@
 - **Firebase AI Logic features used:** hybrid inference in four modes (PREFER_ON_DEVICE for reading lines, Home's sentence and the line about a day off the rails, ONLY_ON_DEVICE for notes about the body, PREFER_IN_CLOUD for tomorrow's session, ONLY_IN_CLOUD for voice, plan import and the coach's multi-turn conversation) with audio, image and PDF input, JSON schema output, App Check enforcement
 - **On-device and cloud models:** Chrome's built-in model on the web (on our Mac, with the built-in AI flag the event's FAQ names turned on, Chrome's files name it `gemma4-2b-it`; `v3Nano` is also present) and the phone's AICore model on Android; `gemini-3.5-flash-lite` in the cloud (free tier)
 - **Started:** 2026-11-18T09:49:15+05:30
-- **Last updated:** 2026-11-30T10:30:00+05:30
+- **Last updated:** 2026-11-30T11:20:00+05:30
 
 ## Log
 
@@ -998,3 +998,16 @@ on GitHub. Secret scanning and push protection are now on for the public reposit
 - **Android:** 0.4.12 in production, 0.4.13 on internal testing.
 - **Web:** 0.4.13, unchanged.
 - **Next:** the held-out lines on a Galaxy S25, read by Gemini Nano on the phone.
+
+### 2026-11-30
+The held-out and shared lines ran on a Galaxy S25 with Gemini Nano on the phone, in airplane mode, through the
+reader check in the Play build (0.4.13). The phone read 92 lines across three runs and 91 were exactly right; nothing
+left the phone. A single line sent to the cloud from the same build afterwards was answered, with App Check passing.
+
+- **Measured:** held-out lines, first run: 31 read on the phone, 30 exactly right (the 31st, "bench 70kg: 8, 8, 7",
+  read differently), median 2.3 s; second run: 30 read, 30 exactly right, median 2.2 s; shared lines: 31 read, 31
+  exactly right, median 2.3 s. The README's Real runs section has the table.
+- **Found:** Android's on-device AI service gives one app about 30 requests in quick succession, then refuses the next
+  ones for a few minutes with "ErrorCode 9" (out of usage quota), with or without Battery Saver. Each run of the whole
+  set back to back stopped there, so the rest of each set has no on-phone result. Logging asks for one line at a time.
+- **Android:** 0.4.12 in production, 0.4.13 on internal testing. **Web:** 0.4.13.

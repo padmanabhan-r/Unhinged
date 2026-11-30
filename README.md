@@ -307,6 +307,19 @@ Every miss lands on the confirm sheet before anything is saved. "An hour and a h
 or as a number word, so the check that drops what a small model made up dropped the right answer on both paths; it is
 the next fix, and the numbers above are from before it.
 
+**On a Galaxy S25, 30 November 2026.** The Play build (0.4.13) in airplane mode, with Gemini Nano on the phone through
+Firebase AI Logic: the reader check, on this phone only.
+
+| Lines | Read on the phone | Exactly right | Median |
+|---|---|---|---|
+| Held-out lines (60), first run | 31 | **30** (the 31st, "bench 70kg: 8, 8, 7", read differently) | 2.3 s |
+| Held-out lines (60), second run | 30 | **30 of 30** | 2.2 s |
+| Shared test lines (54) | 31 | **31 of 31** | 2.3 s |
+
+92 lines read on the phone, 91 exactly right, none sent anywhere. Android's on-device AI service gives one app about
+30 requests in quick succession and then refuses the next ones for a few minutes ("ErrorCode 9"), so each run of the
+whole set back to back stopped there; the rest of each set has no on-phone result. Logging asks for one line at a time.
+
 Measured between 20 and 28 November 2026. The first two rows below are today's reader, which sends the model the whole
 line, run on our 54 shared test lines (`shared/shorthand-cases.json`) with the reader check in Settings, Developer
 details. The two "earlier reader" rows used 53 of those lines and sent the model only the parts the rules could not
