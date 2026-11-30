@@ -6,6 +6,8 @@
 
 ### Messy workouts in. Clean logs out.
 
+Type or say what you did. AI on your device or in the cloud picks out your sets, reps, weights and minutes. One tap to save. No forms, no friction, no lost data.
+
 <a href="https://play.google.com/store/apps/details?id=site.hammerlimbo.unhinged"><img src="assets/store/install.png" width="500" alt="QR code that opens Unhinged - The Workout Tracker on Google Play, beside the Get it on Google Play badge" /></a><br />
 <sub>Scan to install on Android. Google Play and the Google Play logo are trademarks of Google LLC.</sub>
 
@@ -15,13 +17,13 @@
 [![Devlog](assets/badges/devlog.svg)](devlog.md)
 [![Product brief](assets/badges/product-brief.svg)](PRODUCT.md)
 [![Privacy](assets/badges/privacy.svg)](https://unhinged-log.web.app/privacy)
-[![Android APK](assets/badges/android-apk.svg)](https://github.com/padmanabhan-r/Unhinged/releases/tag/v0.4.12)
+[![Android APK](assets/badges/android-apk.svg)](https://github.com/padmanabhan-r/Unhinged/releases/tag/v0.4.13)
 
 ![Event](assets/badges/event.svg)
 ![Platforms](assets/badges/platforms.svg)
 ![Status](assets/badges/status.svg)
 ![Tests](assets/badges/tests.svg)
-[![Release](assets/badges/release.svg)](https://github.com/padmanabhan-r/Unhinged/releases/tag/v0.4.12)
+[![Release](assets/badges/release.svg)](https://github.com/padmanabhan-r/Unhinged/releases/tag/v0.4.13)
 [![Live](assets/badges/live.svg)](https://unhinged-log.web.app)
 ![Licence](assets/badges/licence.svg)
 
@@ -95,166 +97,121 @@ But maybe you trained however the day allowed. There's no place on that form for
 
 <sub>2:54 on YouTube, with English subtitles: logging in your own words, the same line read on a phone with AI and on one without, no signal, the coach, the web app in Chrome, how your week is going, and how Firebase AI Logic splits the work.</sub>
 
-## How it works
+## What it does
 
-1. **Say it the way you would text it.** `bench 4x8 @60, laterals 3x15, badminton 1 hr`. As you type, a route
-   draws itself: a station for each lift with one tick per set, and a long station for anything measured in time.
-   Name a day and it lands on that day: "rested Monday and Tuesday, Saturday bench 4x8 @60, Sunday 5k run in 28
-   min" saves Saturday's and Sunday's sessions on their own days and keeps Monday and Tuesday as rest days, one day
-   at a time on the same sheet. A weekday means the most recent one, never a day still to come; a line with no day
-   has a picker for the last week.
-2. **Or say it out loud.** Tap the mic, speak, tap again (or hold it and let go). The recording is written down in the cloud and the words land in
-   the box to be checked like typed ones. The app asks once first, because speaking sends everything said off the
-   device.
-3. **It lands on one of four lines.** Strength, Cardio, Sport and Mobility cover everything you might do. Strength
-   counts sets; the other three count minutes. Every station is drawn in its own line's colour, so a session that
-   mixes a bench press, a game of badminton and a run changes colour along the route. A planned session, a random
-   workout and a random game all end up in the same place.
-4. **The whole line goes to a model, and comes back structured.** "did chest and triceps for an hour", "four sets of
-   eight on bench at sixty, then 20 min on the bike": once the line is finished (Done or Enter, the keyboard closed,
-   the mic stopped, or two seconds without typing), it goes through Firebase AI Logic (on
-   the device where it can run, in the cloud where it cannot) and comes back in one fixed schema: what the line is for
-   (logging, a note, a question) and each lift or activity with its sets, reps, weight or minutes. With "Show where
-   each answer was made" on, each station says where it was read. The rules show clean shorthand instantly meanwhile, and a line with nothing to log says why.
-   The model's answer is then checked against what the rules read in the same words: where the line states a number
-   the rules are sure of ("1 hr", "3x10 @30", "5 by 5"), theirs is used, and anything a small model made up from a line
-   with no workout in it is dropped.
-   Anything that is not training goes in the same line. "I drank a beer, then another, then another, then 10
-   push-ups" logs the push-ups and puts Beer × 3 on a grey line of its own, "Off the rails", never counted as training.
-   After saving, the app answers in its own voice ("3 beers against 10 reps. Bold strategy."): a line written in code
-   at once, then one written on the device (or in the cloud) from facts made in code, never your words. It jokes about
-   the ratio, never about you or your body, and says nothing at all about a touchy day.
-5. **What you type about your body stays on the device.** "left knee felt twingy", "weighed 72.4" and "felt heavy"
-   are split off the line before anything is read, shown apart with a lock, and kept in their own store. Only the
-   on-device model ever reads them, and only when the app's own check finds one. The cloud never sees them.
-6. **Guesses are shown, never hidden.** A weight you did not type is filled from last time and drawn dashed until
-   you confirm it. Something named with no numbers ("glute bridges, bird dog", "a 5k run") is still logged, as "Amount not
-   known" or "Time not known": it counts as training and adds nothing to the totals until you add the numbers. An activity the app has not seen asks once which line it is on, then remembers.
-7. **Kilograms or pounds.** Settings > Units: weights in kilograms or pounds, starting in pounds in the United States
-   and Canada (on Android from the SIM's country, on the web from the language and time zone together, so a phone in
-   India set to English (US) starts in kilograms). A number typed with no unit is read in that unit, "kg" or "lb" typed with it always wins, and every
-   weight on every screen is shown in it. Weights are stored in kilograms to the gram, so 135 lb is still 135 lb.
-8. **Fix anything with a tap.** Tap a name, a weight or the sets and the station opens into an editor in place.
-   You can add or remove a lift or an activity by hand, so nothing depends on the reader getting it right. One day is one
-   log: anything saved later the same day joins that day's session, and a day saved twice before that rule is folded into one when the app opens.
+### 1. Natural-language workout logging
 
-| A station opened for fixing |
-|---|
-| <img width="50%" src="assets/screens/web-editor.jpg" alt="The Log screen with the Bench press station opened into an editor in place: lift name, steppers for sets, reps and weight, a reps or time switch, and Remove and Done buttons." /> |
+Type your workout the way you'd text it to a friend. As you type, a route draws itself: each lift gets a station with one tick per set, and anything measured in time gets a long station. The colours tell you what kind of training you did. Strength counts sets; Cardio, Sport and Mobility count minutes. A lift, a bike ride and a game can all go on the same route.
+
+Clean shorthand shows up straight away. When you finish the line or pause for two seconds, the reader picks out the exercises, sets, reps, weights and times. The app checks the numbers against what you wrote. If you'd rather speak, tap the mic to start and tap again to stop, or hold it and let go. The mic asks once first: speaking sends the recording, including everything you say, to the cloud to be written down. The words land in the box for you to check.
+
+### 2. Review before saving
+
+You get the final say on every station. Leave out a weight and Unhinged can fill in the last one you used for that lift. It's drawn dashed until you confirm it, so you can see the difference between what you said and what the app suggested.
+
+Just remember doing glute bridges? They can go in as “Amount not known.” A run without a time says “Time not known.” Both count as training, but neither adds to your set or minute totals until you add the numbers. If an activity is new to the app, it asks which line it belongs on and remembers for next time. Nothing gets saved until you've checked the workout and chosen to save it.
+
+### 3. Personal body notes
+
+“Left knee felt twingy” belongs with your workout, but it isn't a lift or a set. When you type a note like that, Unhinged separates it before the workout is read, shows it beside a lock and keeps it in its own store. Only a model on your device can read it. Typed body notes never go to the cloud or sync to another device. The distinction is how you enter them: if you say a note out loud, it's part of the recording sent to the cloud.
+
+When tomorrow's session arrives, your device marks lifts that a note from the last week touches. You'll see what you wrote and when. You can swap a marked lift for one from your history, leave it out, or tap **Gone now** if your knee feels fine again. It's a reminder of your own words, not a diagnosis or advice.
 
 | A messy line read on the device, and a note kept apart | A lift marked from that note the next day |
 |---|---|
 | <img src="assets/screens/web-notes.jpg" alt="The Log screen in Chrome on a Mac: Squat read by the rules and Bench press tagged Read on this device, both on the red Strength line, an hour of badminton on the amber Sport line, and a dashed card with a lock reading Note about your body, kept on this device: left knee felt twingy on the way down." /> | <img src="assets/screens/web-today-noted.jpg" alt="The Plan screen: tomorrow's session written in the cloud. Under Squat a line with a lock says You noted your left knee today, with Swap for Lateral raise and Leave it out. Below, a card lists what is remembered on this device, with Gone now." /> |
 
-| Anything that is not training, on a grey line of its own | After saving, the app answers back |
-|---|---|
-| <img src="assets/screens/web-offrails.jpg" alt="The Log screen: I drank a beer, and then I drank another beer, and then I drank another one, and then I did 10 push-ups. Push-ups 1 x 10 on the red Strength line, then, below the route, a grey dashed line headed Off the rails with Beer x 3 and Remove" /> | <img src="assets/screens/web-offrails-saved.jpg" alt="After saving: Saved. 1 lift on the Strength line. Under it, the app's line: Ten push-ups, three beers. The beers clearly dominated the workout." /> |
+### 4. Training insights
 
-| Earlier days and rest days, said in one line |
-|---|
-| <img width="50%" src="assets/screens/web-days.jpg" alt="The Log screen for rested Monday and Tuesday, Saturday bench 4x8 @60, Sunday 5k run in 28 min: Bench press 4 x 8 at 60 kg for Saturday, with the day line Saturday 21 Nov, then Sun 22, Rest: Mon 23, Tue 24, and the button Save Saturday" /> |
-
-9. **The dials are the week.** One ring per line. The number is what you did on that line; the ring fills by how
-   many of the seven days it was active. It is a fraction of the week, not progress toward a target someone else
-   set. Under each dial is your usual: the average of the four complete weeks before this one, with an arrow when
-   this week is well above or below it. Under the dials, the week is drawn as seven stations, each filled in the
-   colours of the lines trained that day, with rest drawn as a station too.
-10. **Home opens on how you are doing.** A sentence on the week so far: the facts are counted in code (active days
-   against last week, sets and minutes against a usual week), and a model phrases them, on the device where it can
-   and in the cloud where it cannot (labelled as such when the switch is on). With no model to ask, a sentence written by code
-   stands. Under it, the dials, then **Needs attention**: a part of the body left more than a week, push far ahead
-   of pull, a week well above your usual, seven days with no rest, or two weeks on one line only. These are
-   observations, never advice. Then the next session, and the week map: Strength carries push, pull, legs and core
-   as stations, with each muscle's sets and how long since it was trained, and the best logged set of every lift.
+Home starts with a sentence about your week, then a dial for each of the four lines. The number is your sets or minutes; the ring shows how many of the seven days you trained on that line. Underneath is *your usual*: the average of your previous four complete weeks, not a target set for you. **Needs attention** points out things like a week well above your usual, more push than pull, or seven days without rest. These are observations, never advice. Further down are tomorrow's session and a map of the week, with a station for rest days too.
 
 | Home on a Monday, with eight weeks of sample data | Further down: what needs attention, and tomorrow |
 |---|---|
 | <img src="assets/screens/web-home.jpg" alt="Home in Chrome on a Mac: How you're doing, one active day so far this week against five last week, pull last trained ten days ago; the four dials with this morning's 27 minute run on Cardio and the usual under each dial, such as Usual 33 with a down arrow on Strength; the week as seven stations with Monday filled blue; and Needs attention." /> | <img src="assets/screens/web-week.jpg" alt="Further down Home: Needs attention, Pull last trained 10 days ago and Core last trained 17 days ago; Next session, Tomorrow, back and biceps last trained over a week ago, with Barbell row 4 x 10 at 50 kg, Lat pulldown and Pull-ups; and the week map's header, This week." /> |
 
-**Every number opens.** Tap a dial and its line opens: a large dial, your usual, a sentence counted in code, the
-parts of the body (or, on the other lines, each activity with its minutes), push against pull on a bar centred on
-even, and eight weeks of bars over your usual range, with a stepper to look at earlier weeks. Every lift on the line
-opens its own page: the best set, an estimated one-rep max (from sets of ten or fewer, labelled as an estimate), the
-top set over time with the estimate dashed above it, the three best sets, and every session with the change since the
-time before. A lift that beats everything before it gets a "New best" plate on the Log screen and in History. All of
-it is counted in code; nothing here is asked of a model.
+Every number opens. Tap Strength and you can see eight weeks of bars against your usual range, step back to earlier weeks, or look at push and pull side by side. You can see how many sets each muscle got and when you last trained it. Open one of the other lines and you'll find the minutes for each activity instead.
 
 | Strength, opened from its dial (last week, early on a Monday) | Eight weeks over your usual range, and every lift |
 |---|---|
 | <img src="assets/screens/web-strength.jpg" alt="The Strength page: a large red dial reading 31 sets with Usual 32, active 3 of 7 days, the sentence 31 sets last week, about your usual 32, then by part of the body Push 20 sets with Usual 10 and an up arrow, Pull 0, Legs 11, with how long since each, along a red line down the left with a station for each section." /> | <img src="assets/screens/web-strength-chart.jpg" alt="Further down the Strength page: push against pull on a bar centred on even, Push 20 and Pull 0; sets per week for eight weeks as red bars over a pale band for the usual range with a dashed line at the usual week, the latest bar brightest; then the lifts, Bench press with top 62.5 kg x 5 over 7 times and Overhead press." /> |
 
+Tap a lift to open its own page. There's your best set, your top set over time, and a dashed line for your estimated one-rep max, calculated from sets of ten reps or fewer. Below are your three best sets and every session, with the change since last time. Beat your previous best and **New best** appears on the Log screen and in History. Code does all the counting and calculations; a model can put the week's facts into words.
+
 | Bench press, opened from Strength | A new best, on the Log screen |
 |---|---|
 | <img src="assets/screens/web-bench.jpg" alt="The Bench press page: best 62.5 kg x 5 and an estimated one-rep max of 76 kg; every time, the top set as a red line of stations rising to 62.5 with the estimated one-rep max dashed above it at 73, and a tick per set under each session; then best sets, 62.5 kg x 5, 60 kg x 8 and 57.5 kg x 8 with their dates." /> | <img src="assets/screens/web-log.jpg" alt="The Log screen: bench 5x5 at 65 kg read as Bench press with a New best plate on the red Strength line, then Lateral raise with a guessed 8 kg waiting to be confirmed, under the four dials, with the line as typed in the box and the mic beside it." /> |
 
-11. **Plan holds the next session, and it is yours to change.** A suggested session is drawn as a planned route with
-    the reason it was chosen. One tap lays it on the same sheet to check and save as done. It is written in the cloud
-    from 5 pm, once a day while online, again when something is logged after it was written (never over a session
-    you set or changed), or on request ("Write it for me"): the model sees only counts from the last
-    four weeks (no words as typed, no dates, nothing about the body), picks lifts, sets and reps or an activity, and
-    each weight is filled in code from your own history. It is stored, so it reads in the gym with no signal. "Edit
-    this session" and "Type your own" open the same sheet as the Log screen, read the same way, and save it as that
-    day's session, marked "Set by you"; the daily writing never overwrites it.
-12. **A sore knee is remembered, not judged.** After the session arrives from the cloud, the device marks the lifts
-    a note from the last week touches and offers a swap from your own history, or to leave the lift out. It says
-    what you noted and when. It does not diagnose and does not advise, and "Gone now" stops it.
-13. **Bring your own plan, and talk it through.** Import a training plan from a photo or a PDF. It is read in the
-    cloud, shown a day at a time for you to check, and saved only when you say so; tomorrow's session then picks
-    the day of it that suits, and that day opens first. Or pick a day yourself: "Do this tomorrow" on any day of the
-    plan sets it as the next session as written, with your own last weights and no model, so it works offline; with
-    nothing planned, Home offers the day after the one you last did. "Talk it through with the coach" opens a conversation about
-    it: ask why an exercise is there, ask for a harder legs day or what to do today, and when you ask for a change, a
-    card shows exactly what changes; nothing changes until you tap Apply. The coach sees your plan and four weeks of
-    counts, and only the limits you choose to share: a part of the body and a side ("Lower back: go easy"), made on
-    the device from your notes, never your words. It never diagnoses and never gives medical advice.
-14. **It says what a person needs to know, and keeps the plumbing folded away.** Offline with no device model, the
-    free cloud allowance used up, or the cloud refusing the app: the Log screen says so, and what still works. A line
-    that cannot be read yet stays on the route until it can. That notes about the body stay on the device, and that
-    speaking sends a recording to the cloud, are always said. Settings keeps to where data is kept, the cloud copy and
-    the terms; the model names, inference modes, Remote Config, a one-tap check, a check that reads your own saved
-    sessions again on the device or in the cloud and counts how many come back exactly as you saved them, and the
-    switch that labels every answer with where it was made sit under a small "Developer details" at the bottom.
-15. **Anything a model wrote can be reported.** Every station the model read, every written session and every
-    imported plan has a Report control (Wrong or Inappropriate). The report reaches us with what the model was
-    given and what it said.
-16. **Your log lives on your device, and on every device you sign in on.** Signing in with Google is offered at the
-    end of the first-run tour and in Settings, never required. Once signed in, the log syncs both ways between the
-    phone and the web through Firestore, under your own account: each device keeps what both sides last agreed on, so
-    a deletion on one device is a deletion on the other, and a change made on two is settled by the later one. Notes
-    about the body never leave the device they were written on. Sign out keeps the log on the device; Delete my
-    account erases the account and everything in it, and an account emptied elsewhere stops syncing rather than
-    emptying this device.
-17. **The first run explains itself.** The web address opens on a front page that shows a line becoming stations;
-    the app itself is at `/app`, and anyone with workouts already saved goes straight there. The first open is a
-    five-page tour drawn from the app's own pieces, ending with the offer to sign in. An empty Home offers two ways
-    in (log a workout, plan a session), example lines to tap, and eight weeks of labelled sample data.
+### 5. AI-powered workout planning
+
+Open Plan to see a suggested route for tomorrow and the reason it was chosen. From 5 pm, while you're online, the cloud can write it once a day, or you can ask with **Write it for me**. The model gets only training counts from the last four weeks: no original descriptions, dates or body notes. It picks the lifts, sets and reps or an activity; code fills in weights from your history. The finished session is stored on your device so you can open it at the gym without a signal.
+
+One tap puts the route on the usual sheet to check and save as done. Want something different? **Edit this session** and **Type your own** use the same sheet as Log and mark the result **Set by you**. Logging something else after a suggestion was written can refresh the suggestion, but the daily writer won't overwrite a session you've set or changed.
 
 | Tomorrow, written in the cloud for the week you had | Yours to change |
 |---|---|
 | <img src="assets/screens/web-plan-next.jpg" alt="The Plan screen: Tomorrow on the Strength line, Pull exercises have rested longest this week, written in the cloud on Mon 23 Nov at 14:08 with a Report control, then Barbell row 3 x 8 at 47.5 kg, Lat pulldown 3 x 10 and Face pull marked Your call, and a Do it now instead button." /> | <img src="assets/screens/web-change.jpg" alt="Further down the Plan screen: Face pull 3 x 15 at 20 kg, 4 lifts and 13 sets, then Change the plan: Talk it through with the coach, Edit this session, Type your own, and Import a plan (photo or PDF), with a note that the photo or PDF is sent to the cloud to be read and is not kept." /> |
 
+### 6. Import and customise training plans
+
+Already have a plan? Bring in a photo or PDF. It's read in the cloud, then shown a day at a time for you to check before you save. Tomorrow's suggestion can pick a day from it, or you can open any day and tap **Do this tomorrow**. That sets the day as written with your own last weights, even offline. When nothing's planned, Home offers the day after the one you last did.
+
 | Your plan, a day at a time | Every session, by day |
 |---|---|
 | <img src="assets/screens/web-plan.jpg" alt="Your plan on the Plan screen, read from a PDF: Weekly PPL + Quad plan, a day to a row: Tuesday Push, 8 lifts, closed; Thursday Pull open, with each lift and its sets and reps and Do this tomorrow under them; Saturday Legs, closed; and Tomorrow’s session follows it, or pick a day yourself" /> | <img src="assets/screens/web-history.jpg" alt="The History screen with sample data: sessions grouped under Today and Yesterday, each with the line it is on in that line's colour, the words as typed, its lifts and activities with New best plates on Bench press and Overhead press, and Change and Delete." /> |
+
+Tap **Talk it through with the coach** to ask why a lift is there or ask for a harder legs day. The coach sees your plan and four weeks of counts. If you choose to share a limit, your device describes the body part and side rather than sharing the note you typed. When you ask for a change, a card shows exactly what would change. Your plan stays as it is until you tap **Apply**.
 
 | Talking the plan through with the coach | The coach on Android |
 |---|---|
 | <img src="assets/screens/web-coach.jpg" alt="The coach, with Shared: Lower back: go easy. Asked I want my legs day to be harder, it answers: Let's add some more volume to the leg press and leg extension to ramp up the leg day. That keeps the extra work off your lower back since we are keeping the hinge movement the same. A card, Change to your plan: Saturday Legs: Leg press 3 x 15 to 4 x 15; Leg extension 3 x 15 to 4 x 15, and Apply to my plan" /> | <img src="assets/screens/android-coach.jpg" alt="The coach on Android: a card already applied, then And my core? I never get to it, answered with a plank to finish Saturday Legs and a second card, Saturday Legs: Plank 3 x 45s added, with Apply to my plan" /> |
 
+### 7. Built for real life
+
+Try “Three beers, then 10 push-ups.” The push-ups count. The beers get a grey line of their own, **Off the rails**, and stay out of your training totals. After you save, the app can answer back: “3 beers against 10 reps. Bold strategy.”
+
+The first reply comes straight from code. A model can follow it with a line based on the counted facts, not your original words. The joke is about the ratio, never about you or your body. On a touchy day, the app leaves the joke out.
+
+| Anything that is not training, on a grey line of its own | After saving, the app answers back |
+|---|---|
+| <img src="assets/screens/web-offrails.jpg" alt="The Log screen: I drank a beer, and then I drank another beer, and then I drank another one, and then I did 10 push-ups. Push-ups 1 x 10 on the red Strength line, then, below the route, a grey dashed line headed Off the rails with Beer x 3 and Remove" /> | <img src="assets/screens/web-offrails-saved.jpg" alt="After saving: Saved. 1 lift on the Strength line. Under it, the app's line: Ten push-ups, three beers. The beers clearly dominated the workout." /> |
+
+### More that's built in
+
+- **Kilograms or pounds.** Pick either in **Settings → Units**. The app starts in pounds in the United States and Canada. A bare number uses your chosen unit; type `kg` or `lb` and that unit wins. Every screen shows your preferred unit, and weights are stored in kilograms to the gram, so 135 lb is still 135 lb.
+
+- **Earlier days and rest days in one line.** Tell it “rested Monday and Tuesday, Saturday bench 4x8 @60, Sunday 5k run in 28 min” and check one day at a time on the same sheet. A weekday means the most recent one, never one still to come. Leave the day out and you can pick from the last week.
+
+| Earlier days and rest days, said in one line |
+|---|
+| <img width="50%" src="assets/screens/web-days.jpg" alt="The Log screen for rested Monday and Tuesday, Saturday bench 4x8 @60, Sunday 5k run in 28 min: Bench press 4 x 8 at 60 kg for Saturday, with the day line Saturday 21 Nov, then Sun 22, Rest: Mon 23, Tue 24, and the button Save Saturday" /> |
+
+- **One day, one log.** If you save something else later that day, it joins the same session. Older logs saved twice for the same day are folded into one when you open the app.
+
+- **Fix anything with a tap.** Tap a name, weight or set count and the station opens right there, with steppers to adjust it. You can also add or remove a lift or activity by hand.
+
+| A station opened for fixing |
+|---|
+| <img width="50%" src="assets/screens/web-editor.jpg" alt="The Log screen with the Bench press station opened into an editor in place: lift name, steppers for sets, reps and weight, a reps or time switch, and Remove and Done buttons." /> |
+
+- **The reader tells you where things stand.** If you're offline without a device model, the cloud allowance is used up or the cloud refuses a request, Log says what happened and what still works. An unread line stays on the route. Model names, checks and the option to label where answers came from are folded away under **Settings → Developer details**.
+
+- **Report a model's answer.** Use **Report** on a station the model read, a session it wrote or a plan it imported. Choose **Wrong** or **Inappropriate**. The report includes what the model was given and what it said.
+
+- **Sign in only if you want to sync.** Your log lives on your device. Sign in with Google to sync it both ways between web and Android. A deletion carries across, and if you edit on both devices, the later change wins. Body notes never sync. **Sign out** keeps the local log. **Delete my account** erases the account and everything in it; if the account is emptied elsewhere, this device stops syncing rather than emptying its log.
+
 | Settings: the account, your data and the terms | Developer details, opened |
 |---|---|
 | <img src="assets/screens/web-settings.jpg" alt="Settings: Account, with Sign in to keep your log on your phone and on the web and a Continue with Google button; Your data, with Your log on this device and Notes about your body on this device only, never sent; Units, with a Weights in pounds switch: a number typed with no unit is read as kilograms, type lb to log pounds." /> | <img src="assets/screens/web-dev.jpg" alt="Developer details at the bottom of Settings: Ready on this device, gemini-3.5-flash-lite in the cloud, words read on this device first, tomorrow written in the cloud first, settings from Firebase Remote Config fetched at 2:05 PM, and the Try it check answered Read on this device in 1120 ms." /> |
 
-The web address opens on a front page; the app is one tap away at `/app`, and opens with a short tour.
+- **A front page that shows the idea.** At [unhinged-log.web.app](https://unhinged-log.web.app), you can watch a line turn into stations. The app is one tap away at `/app`. If you already have workouts saved, you go straight there.
 
 <img src="assets/screens/web-landing.jpg" width="100%" alt="The front page at unhinged-log.web.app: Messy workouts in. Clean logs out. in large type, a line on what the app does, Start logging and Try it with sample data buttons, and beside them a card where bench 4x8 @60, badminton 1 hr, 5k run in 28 min becomes three stations: Bench press 60 kg on red, Badminton 60 min on amber and Run 28 min on blue." />
 
+- **A tour and a week to explore.** The five-page first-run tour ends with an optional sign-in. An empty Home lets you log a workout or plan a session, with example lines to tap and eight weeks of labelled sample data to explore.
+
 <img src="assets/screens/web-tour.jpg" width="100%" alt="The first page of the tour on a wide screen: Unhinged, The Workout Tracker, Messy workouts in. Clean logs out. on the left with Next and four page dots, and on the right a panel where a typed line becomes Bench press and Badminton stations." />
 
-On a wide screen the app fills the window: navigation and Settings on the left, the screen in use in the middle, and
-on the right every session by day while Home is open, or the week's map. Most web screenshots here are from Chrome on
-a Mac with the sample data and the where-it-was-made switch off, as a person sees the app; the ones that say where an
-answer was made were taken with it on.
+- **Room to spread out.** On a wide screen, navigation and Settings sit on the left and the screen you're using stays in the middle. On the right you can see every session by day while Home is open, or the week's map.
 
 <img src="assets/screens/web-desktop.jpg" width="100%" alt="The desktop layout in Chrome on a Mac: navigation and Settings on the left; in the middle Home, with how you're doing, the four dials with your usual under each, the week as seven stations, Needs attention and tomorrow's session; on the right the sessions by day, yesterday's bench press and overhead press each marked New best." />
 
@@ -276,93 +233,31 @@ written by code.
 |---|
 | <img width="50%" src="assets/screens/android-offrails.jpg" alt="The Android Log screen: Push-ups 1 x 10 on the red Strength line, and below it the grey Off the rails line with Beer x 3 and Remove" /> |
 
-## Real runs
+## Try it yourself
 
-**Held-out lines, 29 November 2026.** 60 new lines in the style of real gym notes
-([`shared/heldout-cases.json`](shared/heldout-cases.json)), written after the reader was frozen at 0.4.12, without
-sight of its prompts, its rules or the 54 shared lines, and committed before the first run. Nothing is tuned on them.
-Run with the reader check (Settings › Developer details › Check the reader › Held-out lines) on the hosted 0.4.13.
-
-| Held-out lines (60) | Read exactly right | Median | Misses |
-|---|---|---|---|
-| Gemini Nano in Chrome, on a Mac (on the device only) | **45 of 60** | 4.9 s | 6 kept the person's own activity name with every number right ("Pilates reformer"); 4 per-set lists ("bench 70kg: 8, 8, 7"); "one forty kilos" as 40; Romanian deadlift as deadlift; "14:40" and "3x1min" times; "an hour and a half" dropped by our own guard |
-| `gemini-3.5-flash-lite`, in the cloud only | **51 of 60** | 1.5 s | The same 6 activity names; "14:40" as 14 minutes; the class's "40" taken as the plank's weight; "an hour and a half" dropped by our own guard |
-| Our rules alone, no model | 23 of 60 | instant | Clean shorthand only |
-
-Every miss lands on the confirm sheet before anything is saved. "An hour and a half" has no number written in digits
-or as a number word, so the check that drops what a small model made up dropped the right answer on both paths; it is
-the next fix, and the numbers above are from before it.
-
-**On a Galaxy S25, 30 November 2026.** The Play build (0.4.13) in airplane mode, with Gemini Nano on the phone through
-Firebase AI Logic: the reader check, on this phone only.
-
-| Lines | Read on the phone | Exactly right | Median |
-|---|---|---|---|
-| Held-out lines (60), first run | 31 | **30** (the 31st, "bench 70kg: 8, 8, 7", read differently) | 2.3 s |
-| Held-out lines (60), second run | 30 | **30 of 30** | 2.2 s |
-| Shared test lines (54) | 31 | **31 of 31** | 2.3 s |
-
-92 lines read on the phone, 91 exactly right, none sent anywhere. Android's on-device AI service gives one app about
-30 requests in quick succession and then refuses the next ones for a few minutes ("ErrorCode 9"), so each run of the
-whole set back to back stopped there; the rest of each set has no on-phone result. Logging asks for one line at a time.
-
-Measured between 20 and 28 November 2026. The first two rows below are today's reader, which sends the model the whole
-line, run on our 54 shared test lines (`shared/shorthand-cases.json`) with the reader check in Settings, Developer
-details. The two "earlier reader" rows used 53 of those lines and sent the model only the parts the rules could not
-read.
-
-| What | Result | How it was measured |
-|---|---|---|
-| Lines read, whole line to the model **on the device** (Chrome on a Mac) | **51 of 54** read exactly as expected, all 54 answered on the device; median **4.0 to 6.8 s**. Before its answer was checked against the rules: **37 of 54** | The same reader check, on this device only, 27 November. The model's answer is checked against what the rules read in the same words: their numbers win where the line states them ("1 hr" is 60 minutes, a weight after "@"), and items the small model made up are dropped (`checkWithRules`, web and Android) |
-| Lines read, whole line to the model in the cloud | **49 of 54** read exactly as expected; 3 read differently, 2 not answered (network errors); median **2.9 s** | The reader check in Settings, Developer details, on unhinged-log.web.app with the 54 shared lines, cloud only, 25 November |
-| Lines read **on an Android phone** (Galaxy S25, Gemini Nano through Firebase AI Logic) | **2 of 2** saved sessions read on the phone, none sent to the cloud; median **5.9 s**; 1 of 2 read exactly as saved (a long four-part line was split differently) | The reader check in Settings, Developer details, in the Play build (0.4.9), on its owner's own log, 28 November |
-| Earlier reader (21 Nov), rules then the model on the parts they could not read | **52 of 53** with the model on the device (Chrome), **51 of 53** with the model in the cloud; the rules alone read **39** | `shared/shorthand-cases.json`; device path in Chrome, cloud path with `npm run eval:cloud` |
-| Earlier reader: time for the model to read a line the rules could not | Median **about 2.4 s** on both paths (14 of the 53 lines need it) | Same runs |
-| Same reading on both platforms | Web and Android rules read exactly the same 39 lines | `shared/rules-passing.json`, checked by both test suites |
-| A note about the body never leaves the device | With every request body recorded, **none** carried a word of the note, on the device path or the cloud path; the cloud prompt ended at the workout | Chrome on a Mac, `fetch`, XHR and beacon bodies recorded while a line with a note was read and saved |
-| A spoken line | Written down in the cloud in **3.2 s**, then read on the device as Bench press 4 × 8 at 60 and Squat 5 × 5 at 80 | A 5.3 s clip played into the recorder in place of the microphone |
-| A plan from a photo, and from a PDF | **4 of 4 days, 14 of 14 lifts** with the right sets and reps from each; **3.8 s** for the photo, 13.9 s for the PDF | A four-day plan with a rest day, through the file picker |
-| Tomorrow's session with that plan | Came back as the plan's next day, with the person's own weights, in 2.4 s | Sample week, plan stored |
-| A setting changed in the Firebase console | Reached the open app in about **4 s** and changed the planner's answer, with no build and no reload | A prompt published with `firebase deploy --only remoteconfig` while the app was open |
-| A session saved with the cloud copy cut off | Waited in the queue on the device and reached Firestore **0.4 s** after reconnecting | Firestore's network switched off, a session saved, switched back on |
-| Accessibility of the web app | **0 failures** from axe-core 4.10 (WCAG 2.2 AA and best practice) on eight screens at desktop and phone width; no touch target under 24 px; text follows the browser's font size; nothing moves with reduced motion on | The front page, tour, Home, Log, Plan, History and Settings, at 1280 and 390 px in Chrome |
-| Tests | 360 pass on the web, 445 on Android (plus 22 store screenshot renders run on request), 11 on the Firestore rules in the emulator | `npm test`; `./gradlew :app:testDebugUnitTest`; `npm run test:rules` |
-| Cold start on a phone | 499 ms | OnePlus 11R, Android 16, release-speed build, `adb shell am start -W` |
-| Frame time on a phone at 120 Hz | 50th percentile 8 ms, 90th 16 ms, 99th 26 ms; 3.1% of 581 frames slow | Same phone and build, every screen with scrolling and typing, `adb shell dumpsys gfxinfo` |
-| One prompt through Firebase AI Logic | Chrome on a Mac, on the device: **587 ms**. Same prompt in the cloud (`gemini-3.5-flash-lite`): 2,285 ms on the Mac, 3,395 ms on a phone with no on-device model | The app's one-tap check (Settings, Developer details), on unhinged-log.web.app and the Android debug build |
-
-The rules read clean shorthand instantly with no model. The model then reads the whole line into a fixed schema
-(enforced in the cloud, given in the prompt on the device) and its answer is checked in code before it replaces what
-the rules read.
+1. Open [Unhinged Web](https://unhinged-log.web.app) in Chrome on a computer, or install [Unhinged for Android](https://play.google.com/store/apps/details?id=site.hammerlimbo.unhinged). You can start without signing in.
+2. Type something you did or tap an example line. Check the stations, tap one to make a change, then save. To explore the dials and lift pages with a longer history, try the labelled sample data on Home.
+3. To see where a workout was read, turn on **Settings → Developer details → Show where each answer was made**. Depending on your device, the reader uses Chrome's built-in Gemini Nano, Android's Gemini Nano through AICore, or the cloud model.
+4. On the web, open **Settings → Developer details → Check the reader** to run our shared and held-out test lines and see how the reader interprets each workout.
 
 ## Why it is hybrid
 
-The split follows one rule: **the job you do every time you log runs on your own device; the jobs you do once a day
-run in the cloud.**
+**Start on your device for the job you do every time you log. Use the cloud for the bigger jobs you do once a day.**
 
-Reading a line is the job a workout tracker does most: every session, usually several times a session, for every
-person who uses it. It is also a small, fixed job, a few words turned into sets, reps, weight and minutes in one
-schema, which is what a small on-device model does well. So it runs on the device's own model first, through
-Firebase AI Logic, and the cloud is kept for the jobs that need more than a phone has.
+Between sets, you just want to write down what you did. Reading that line is the app’s most frequent job, often several times a session. It’s also a small, well-defined one: turn a few words into sets, reps, weight and minutes. A small model does that well, so Firebase AI Logic tries the model on your device first.
 
 **What the device brings**
 
-- **The most frequent call costs nothing.** No bill grows with every set logged and every new person, so the core
-  of the app can stay free for people who are only just starting, which is who it is for.
-- **No quota and no queue.** A phone's model is not shared with anyone. In the cloud we hit both limits while
-  building: the free tier refusing back-to-back requests ("exceeded your current quota"), and the model answering
-  that it was "currently experiencing high demand". Logging a set should never wait for either.
-- **It works wherever you train.** A basement gym, a park, an indoor turf: no signal does not stop a line being read.
-- **What you type about your body stays with you.** Notes like "left knee felt twingy" are read on the device only.
+- **Every local read is free.** Another set or another person logging a workout doesn’t add to the cloud bill. That helps keep logging free for people who are just starting out.
+- **No cloud quota or queue.** We’ve seen back-to-back cloud requests hit the free-tier quota and a busy model report high demand. When your own device reads a set, you don’t wait for either.
+- **You can log where you train.** In a basement gym, at a park or on an indoor turf, the local model can read your line without a signal.
+- **Typed body notes stay with you.** Write “left knee felt twingy” and the note is read only on your device. Voice is different: everything you say goes to the cloud to be written down.
 
 **What the cloud brings**
 
-- **Tomorrow's session** weighs four weeks of your counts. It is written once a day while you are online, then
-  stored on the device for the gym.
-- **Voice, plans from a photo or a PDF, and the coach.** Audio, images, PDFs and conversations are things the
-  on-device models do not take through Firebase AI Logic.
-- **Every device without a model.** A phone with no Gemini Nano (our OnePlus 11R) reads the same line in the cloud,
-  in the same schema, so nobody is locked out.
+- **Tomorrow’s session.** Once a day while you’re online, the cloud uses four weeks of training counts to suggest a session. The app stores it on your device so it’s ready at the gym.
+- **Voice, plan import and the coach.** The cloud can write down a spoken workout, read a plan from a photo or PDF, and carry on a conversation about it.
+- **The same workout log on devices without a model.** On our OnePlus 11R, the cloud reads the same line and returns it in the same format.
 
 **When one side is missing**
 
@@ -393,27 +288,87 @@ Firebase AI Logic, and the cloud is kept for the jobs that need more than a phon
 
 **Questions you may have**
 
-- **Most people have internet at the gym. Why run anything on the device?** Offline is the smallest reason. Reading
-  lines is the call made most, so on the device it is the call that costs nothing and never meets a quota or a busy
-  cloud model. That is what lets the everyday part of the app stay free and always answer. The cloud does the jobs
-  that are worth a network round trip.
-- **Is a small on-device model accurate enough?** On our 54 shared test lines, Chrome's on-device model reads
-  **51 of 54** exactly as expected, against **49 of 54** for the cloud model (see [Real runs](#real-runs)). Its
-  answer is checked against the rules in code first: where a line states a number the rules are sure of, theirs
-  wins, and anything the model made up is dropped. Before that check it was 37 of 54. On 60 held-out lines it had
-  never seen, it reads 45 of 60 on the device and 51 of 60 in the cloud.
-- **Is it slower?** Yes, a little: a median of about 4 to 7 s on the device against about 3 s in the cloud. The
-  rules show clean shorthand instantly while the model reads, the read happens while you rest between sets, and
-  everything lands on a confirm sheet before it is saved. We do not claim speed; we claim cost, limits and reach.
-- **What happens on a phone without Gemini Nano?** The same line goes to `gemini-3.5-flash-lite` in the cloud and
-  comes back in the same schema. Our second phone, a OnePlus 11R, has no on-device model and uses the app this way.
-- **Why not run everything on the device?** The on-device models take no audio, images or PDFs and hold no
-  conversation through Firebase AI Logic, and planning from four weeks of history is a bigger job than a line.
-- **How do I know where an answer was made?** Settings > Developer details > "Show where each answer was made"
-  labels every answer from the SDK's `inferenceSource`. Performance Monitoring times each call as on-device, cloud
-  or cache.
-- **Can the split change without a new release?** Yes. Remote Config holds each feature's inference mode and
-  prompts; a change reached the open app in about 4 s with no build and no reload.
+- **Most people have internet at the gym. Why run anything on the device?** Offline logging is a bonus. The bigger reason is that the call you make most costs nothing on your device and doesn’t depend on a cloud quota or a busy model. That keeps everyday logging free and available.
+- **Is a small on-device model accurate enough?** On our 54 shared test lines, Chrome’s on-device reader got **51 of 54** exactly right, compared with **49 of 54** in the cloud. Code checks the answer: when it can read a number with certainty, that number wins, and it drops numbers the model invented. Before that check, the on-device result was **37 of 54**. On 60 held-out lines, the results were **45 of 60** on-device and **51 of 60** in the cloud. See [Real runs](#real-runs).
+- **Is it slower?** A little: median reads took about 4 to 7 s on-device and about 3 s in the cloud. Code shows clean shorthand instantly while the model reads. You can rest between sets, then review everything before saving.
+- **What happens on a phone without Gemini Nano?** On our second phone, a OnePlus 11R, `gemini-3.5-flash-lite` reads the line in the cloud and returns it in the same format.
+- **Why not run everything on the device?** Firebase AI Logic handles audio, images, PDFs and conversations in the cloud. Planning tomorrow’s session from four weeks of history is also a bigger job than reading one line.
+- **How do I know where an answer was made?** In **Settings → Developer details**, turn on **Show where each answer was made**. Each label comes from the SDK’s `inferenceSource`. Performance Monitoring records timings for on-device, cloud and cache calls.
+- **Can the split change without a new release?** Yes. Remote Config holds each feature’s inference mode and prompts. A change reached the open app in about 4 s without a new build or a reload.
+
+## Challenges we ran into
+
+- **One local request at a time.** Two requests running together could end Chrome’s on-device model session. Both apps now queue local requests so one finishes before the next starts.
+- **Keeping typed body notes private.** `ONLY_ON_DEVICE` alone isn’t a privacy guarantee ([firebase-js-sdk issue #10635](https://github.com/firebase/firebase-js-sdk/issues/10635)). The app removes the note before preparing a cloud request and accepts a body-note answer only if it came from the device.
+- **Fitting a longer workout into 256 tokens.** That’s Gemini Nano’s output budget on the phone. The reader asks for just the fields each item needs, leaving room for the rest of the workout.
+- **Keeping the numbers honest.** A sore knee shouldn’t turn into a logged run. Code checks every extracted number against what you wrote and drops anything the text doesn’t support.
+- **Serving phones without a local model.** Our OnePlus 11R has no Gemini Nano, so we made the cloud reader a normal way to log, with the same structured entries to review.
+
+## Real runs
+
+**Held-out lines, 29 November 2026.** 60 new lines in the style of real gym notes
+([`shared/heldout-cases.json`](shared/heldout-cases.json)), written after the reader was frozen at 0.4.12, without
+sight of its prompts, its rules or the 54 shared lines, and committed before the first run. Nothing is tuned on them.
+Run with the reader check (Settings › Developer details › Check the reader › Held-out lines) on the hosted 0.4.13.
+
+| Held-out lines (60) | Read exactly right | Median | Misses |
+|---|---|---|---|
+| Gemini Nano in Chrome, on a Mac (on the device only) | **45 of 60** | 4.9 s | 6 kept the person's own activity name with every number right ("Pilates reformer"); 4 per-set lists ("bench 70kg: 8, 8, 7"); "one forty kilos" as 40; Romanian deadlift as deadlift; "14:40" and "3x1min" times; "an hour and a half" dropped by our own guard |
+| `gemini-3.5-flash-lite`, in the cloud only | **51 of 60** | 1.5 s | The same 6 activity names; "14:40" as 14 minutes; the class's "40" taken as the plank's weight; "an hour and a half" dropped by our own guard |
+| Our rules alone, no model | 23 of 60 | instant | Clean shorthand only |
+
+Every miss lands on the confirm sheet before anything is saved. "An hour and a half" has no number written in digits
+or as a number word, so the check that drops what a small model made up dropped the right answer on both paths; it is
+the next fix, and the numbers above are from before it.
+
+**On a Galaxy S25, 30 November 2026.** 0.4.13 from Google Play (internal testing), in airplane mode, with Gemini Nano on the phone through
+Firebase AI Logic: the reader check, on this phone only.
+
+| Lines | Read on the phone | Exactly right | Median |
+|---|---|---|---|
+| Held-out lines (60), first run | 31 | **30** (the 31st, "bench 70kg: 8, 8, 7", read differently) | 2.3 s |
+| Held-out lines (60), second run | 30 | **30 of 30** | 2.2 s |
+| Shared test lines (54) | 31 | **31 of 31** | 2.3 s |
+
+92 lines read on the phone, 91 exactly right, none sent anywhere. Android's on-device AI service gives one app about
+30 requests in quick succession and then refuses the next ones for a few minutes ("ErrorCode 9"), so each run of the
+whole set back to back stopped there; the rest of each set has no on-phone result. Logging asks for one line at a time.
+
+Measured between 20 and 28 November 2026. The first two rows below are today's reader, which sends the model the whole
+line, run on our 54 shared test lines (`shared/shorthand-cases.json`) with the reader check in Settings, Developer
+details. The two "earlier reader" rows used 53 of those lines and sent the model only the parts the rules could not
+read.
+
+| What | Result | How it was measured |
+|---|---|---|
+| Lines read, whole line to the model **on the device** (Chrome on a Mac) | **51 of 54** read exactly as expected, all 54 answered on the device; median **4.0 to 6.8 s**. Before its answer was checked against the rules: **37 of 54** | The same reader check, on this device only, 27 November. The model's answer is checked against what the rules read in the same words: their numbers win where the line states them ("1 hr" is 60 minutes, a weight after "@"), and items the small model made up are dropped (`checkWithRules`, web and Android) |
+| Lines read, whole line to the model in the cloud | **49 of 54** read exactly as expected; 3 read differently, 2 not answered (network errors); median **2.9 s** | The reader check in Settings, Developer details, on unhinged-log.web.app with the 54 shared lines, cloud only, 25 November |
+| Earlier reader (21 Nov), rules then the model on the parts they could not read | **52 of 53** with the model on the device (Chrome), **51 of 53** with the model in the cloud; the rules alone read **39** | `shared/shorthand-cases.json`; device path in Chrome, cloud path with `npm run eval:cloud` |
+| Earlier reader: time for the model to read a line the rules could not | Median **about 2.4 s** on both paths (14 of the 53 lines need it) | Same runs |
+| Same reading on both platforms | Web and Android rules read exactly the same 39 lines | `shared/rules-passing.json`, checked by both test suites |
+| A note about the body never leaves the device | With every request body recorded, **none** carried a word of the note, on the device path or the cloud path; the cloud prompt ended at the workout | Chrome on a Mac, `fetch`, XHR and beacon bodies recorded while a line with a note was read and saved |
+| A spoken line | Written down in the cloud in **3.2 s**, then read on the device as Bench press 4 × 8 at 60 and Squat 5 × 5 at 80 | A 5.3 s clip played into the recorder in place of the microphone |
+| A plan from a photo, and from a PDF | **4 of 4 days, 14 of 14 lifts** with the right sets and reps from each; **3.8 s** for the photo, 13.9 s for the PDF | A four-day plan with a rest day, through the file picker |
+| Tomorrow's session with that plan | Came back as the plan's next day, with the person's own weights, in 2.4 s | Sample week, plan stored |
+| A setting changed in the Firebase console | Reached the open app in about **4 s** and changed the planner's answer, with no build and no reload | A prompt published with `firebase deploy --only remoteconfig` while the app was open |
+| A session saved with the cloud copy cut off | Waited in the queue on the device and reached Firestore **0.4 s** after reconnecting | Firestore's network switched off, a session saved, switched back on |
+| Accessibility of the web app | **0 failures** from axe-core 4.10 (WCAG 2.2 AA and best practice) on eight screens at desktop and phone width; no touch target under 24 px; text follows the browser's font size; nothing moves with reduced motion on | The front page, tour, Home, Log, Plan, History and Settings, at 1280 and 390 px in Chrome |
+| Tests | 360 pass on the web, 445 on Android (plus 22 store screenshot renders run on request), 11 on the Firestore rules in the emulator | `npm test`; `./gradlew :app:testDebugUnitTest`; `npm run test:rules` |
+| Cold start on a phone | 499 ms | OnePlus 11R, Android 16, release-speed build, `adb shell am start -W` |
+| Frame time on a phone at 120 Hz | 50th percentile 8 ms, 90th 16 ms, 99th 26 ms; 3.1% of 581 frames slow | Same phone and build, every screen with scrolling and typing, `adb shell dumpsys gfxinfo` |
+| One prompt through Firebase AI Logic | Chrome on a Mac, on the device: **587 ms**. Same prompt in the cloud (`gemini-3.5-flash-lite`): 2,285 ms on the Mac, 3,395 ms on a phone with no on-device model | The app's one-tap check (Settings, Developer details), on unhinged-log.web.app and the Android debug build |
+
+The rules read clean shorthand instantly with no model. The model then reads the whole line into a fixed schema
+(enforced in the cloud, given in the prompt on the device) and its answer is checked in code before it replaces what
+the rules read.
+
+## What we learned
+
+- **Hybrid is a product decision.** For each feature, decide what the person using it should see when their device has no model.
+- **Privacy needs a check in the app.** An SDK setting is no substitute for keeping a typed body note out of cloud requests.
+- **Let the model read and the code count.** Structured answers, checks against the original line and calculations in code make the workout log more reliable.
+- **Test with unfamiliar lines.** Workouts written after we froze the reader told us more about how it handles new phrasing than familiar examples alone.
+- **Offline support matters where you train.** A set in a basement gym should be just as easy to log as one somewhere with a signal.
 
 ## The tech, part by part
 
@@ -539,13 +494,12 @@ eight weeks of sample data that is labelled and removed in one tap. The privacy 
 - The APK from the release page is signed with a different key from the Google Play version, so App Check may
   refuse its cloud calls; the app then says so, and everything on the device keeps working.
 
-## Next steps
+## What's next
 
-- **The iOS app**, on the same Firebase AI Logic hybrid SDK, so the same split runs on an iPhone.
-- **A paid plan for the cloud features.** Logging, the week and History stay free, since they run on the device; the
-  cloud features (the coach, tomorrow's session, plan import and voice) become a subscription with a free trial,
-  after judging.
-- **Refining the app** from feedback and from our own use.
+- **Bring Unhinged to iOS** with the same Firebase AI Logic hybrid SDK.
+- **Introduce a paid plan after judging.** Logging, the week and History will stay free because they run on your device. The cloud features—the coach, tomorrow’s session, plan import and voice—will become a subscription with a free trial.
+- **Read more of the ways people write workouts.** We’ll improve support for durations in words (“an hour and a half”), per-set rep lists (“8, 8, 7”) and race times (“3k in 14:40”).
+- **Keep refining the app** through real-world feedback and our own everyday use.
 
 ## Repository
 
