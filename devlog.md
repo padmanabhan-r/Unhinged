@@ -5,7 +5,7 @@
 - **Team:** padmanabhan-r and Sharmila
 - **What it does:** A workout tracker for people who train however the day allows: type or say what you did in your own words and get it back as structured sets on four lines, with a session for tomorrow written from your log. Notes about your body stay on the device.
 - **Problem:** People with no structured workout routine do not fit trackers that assume a programme and a form.
-- **Status:** submitted; deployed on the web (0.4.13) and live on Google Play (0.4.9 in production, 0.4.12 in production review, 0.4.13 on internal testing)
+- **Status:** submitted; deployed on the web (0.4.13) and live on Google Play (0.4.12 in production, 0.4.13 on internal testing)
 - **Live app:** https://unhinged-log.web.app (web)
 - **Demo:** https://www.youtube.com/watch?v=fNDAlHbVpXc (2:54, public, English subtitles)
 - **Repo:** https://github.com/padmanabhan-r/Unhinged
@@ -18,7 +18,7 @@
 - **Firebase AI Logic features used:** hybrid inference in four modes (PREFER_ON_DEVICE for reading lines, Home's sentence and the line about a day off the rails, ONLY_ON_DEVICE for notes about the body, PREFER_IN_CLOUD for tomorrow's session, ONLY_IN_CLOUD for voice, plan import and the coach's multi-turn conversation) with audio, image and PDF input, JSON schema output, App Check enforcement
 - **On-device and cloud models:** Chrome's built-in model on the web (on our Mac, with the built-in AI flag the event's FAQ names turned on, Chrome's files name it `gemma4-2b-it`; `v3Nano` is also present) and the phone's AICore model on Android; `gemini-3.5-flash-lite` in the cloud (free tier)
 - **Started:** 2026-11-18T09:49:15+05:30
-- **Last updated:** 2026-11-29T20:05:00+05:30
+- **Last updated:** 2026-11-30T10:30:00+05:30
 
 ## Log
 
@@ -988,3 +988,13 @@ log matters and the design that follows (`8fcda27`), and its Real runs section l
   review.
 - **Next:** durations written in words, per-set lists and activity names, measured against the held-out lines and
   reported as after the fix.
+
+### 2026-11-30
+0.4.12 (versionCode 35) cleared Google Play's production review and is live: the Play Console lists it in Production,
+available on Google Play at full roll-out in 178 countries, published on 30 November (sent for review on 29 November,
+about 16:15 IST). It replaces 0.4.9 as the build anyone installs from the Play listing, and it matches release v0.4.12
+on GitHub. Secret scanning and push protection are now on for the public repository.
+
+- **Android:** 0.4.12 in production, 0.4.13 on internal testing.
+- **Web:** 0.4.13, unchanged.
+- **Next:** the held-out lines on a Galaxy S25, read by Gemini Nano on the phone.
