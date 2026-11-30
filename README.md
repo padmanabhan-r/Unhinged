@@ -54,54 +54,40 @@
 
 </div>
 
-Keeping a record of what you did is what works. Across 122 studies of activity and diet programmes (44,747 people),
-self-monitoring explained more of why some worked better than others than any other technique ([Michie et al., *Health Psychology*, 2009](https://pubmed.ncbi.nlm.nih.gov/19916637/)).
-Yet most people stop: in most studies of health apps, more than half of users quit within 100 days, and burdensome
-data entry is one of the reasons ([JMIR, 2024](https://www.jmir.org/2024/1/e56897/)). And the body keeps count: US emergency departments treated an estimated
-970,801 weight-training injuries from 1990 to 2007 ([Kerr et al., *American Journal of Sports Medicine*, 2010](https://pubmed.ncbi.nlm.nih.gov/20139328/)).
+You finish a set of bench presses. Now you have to pick an exercise from a dropdown, enter your reps and weight, and do it all again after the next set. Working out is hard enough. Logging it shouldn't be.
 
-So Unhinged takes the day as it came. Type or say what you did, the way you'd text a friend; it comes back as clean
-sets to check and save in one tap. Every number behind your week then opens into detail: your usual, push against
-pull, a lift's best and its estimated one-rep max. It ships on **Web (Chrome)** at
-[unhinged-log.web.app](https://unhinged-log.web.app) and natively on **Android** (Kotlin and Jetpack Compose), live on
-[Google Play](https://play.google.com/store/apps/details?id=site.hammerlimbo.unhinged).
+And what happens when your workout isn't a gym session? A game of football or an hour of badminton might not even fit into the categories your tracker provides.
 
-Built for [#BuildHybridAI 2026](https://firebasehybridaihackathon.devpost.com/), and the design follows from the problem,
-through **Firebase AI Logic hybrid inference**. The job you do every time you log, reading a line into sets, runs on
-**Gemini Nano on your own device** (built into Chrome and Android): free, no quota, no signal needed. The cloud
-(`gemini-3.5-flash-lite`) does what a phone can't, and the two hand work to each other without your words leaving:
+Across 122 studies involving 44,747 participants, self-monitoring was an important contributor to the effectiveness of physical activity and diet interventions ([Michie et al., *Health Psychology*, 2009](https://pubmed.ncbi.nlm.nih.gov/19916637/)). Yet in most studies covered by a [2024 JMIR review](https://www.jmir.org/2024/1/e56897/), more than half of health app users quit within 100 days; burdensome data entry was among the reasons the review discussed.
 
-- **Your words stay on the device; the cloud sees counts.** Tomorrow's session is written in the cloud from four weeks
-  of set counts, never from what you typed, and stored for the gym.
-- **Your body stays on the device.** "Left knee felt twingy" is split off before anything else is read, read only by
-  the on-device model, and used on the phone to mark the lifts in tomorrow's session that it touches. It never
-  diagnoses.
-- **Code owns the facts.** Every answer is checked against our rules before you see it. On 54 shared test lines, Gemini
-  Nano in Chrome reads 37 exactly right on its own and **51 of 54** with the check; the cloud reads 49 of 54. On **60
-  held-out lines** it had never seen, written after the reader was frozen and committed before the first run, it reads
-  **45 of 60** on the device and **51 of 60** in the cloud.
+**What if you could log your entire workout just by describing it?**
 
-| Feature | Mode | Why |
+Unhinged turns a line you type or speak into a workout log across Strength, Cardio, Sport, and Mobility. It's live [on the web](https://unhinged-log.web.app) in Chrome and natively on Android through [Google Play](https://play.google.com/store/apps/details?id=site.hammerlimbo.unhinged). No sign-in needed. Optional Google sign-in keeps your log in step between phone and web. Just describe your workout the way you'd message a friend:
+
+> Bench press 4x8 at 60kg, lateral raises 3x15, played badminton for 1 hour.
+
+Built for [#BuildHybridAI 2026](https://firebasehybridaihackathon.devpost.com/) on Firebase AI Logic hybrid inference, with Gemini Nano on the device and `gemini-3.5-flash-lite` in the cloud. **Run frequent, lightweight tasks on-device whenever possible. Use the cloud for tasks that genuinely need it. Let code, not AI, decide the facts.**
+
+| Feature | Execution mode | Reason |
 |---|---|---|
-| Reading a line | `PREFER_ON_DEVICE` | The most frequent job: free, private, works with no signal |
-| Notes about the body | `ONLY_ON_DEVICE`, enforced in code | Health notes never leave the phone |
-| Tomorrow's session | `PREFER_IN_CLOUD` | Needs four weeks of counts; stored for the gym |
-| Voice, plan import, the coach | `ONLY_IN_CLOUD` | Audio, images, PDFs and conversation |
+| Workout parsing | `PREFER_ON_DEVICE` | Frequent, lightweight task that should work offline |
+| Personal body notes | `ONLY_ON_DEVICE` | Sensitive information must never leave the device |
+| Tomorrow's workout | `PREFER_IN_CLOUD` | Requires analysis of four weeks of training history |
+| Voice, plan import and AI coach | `ONLY_IN_CLOUD` | Requires audio, image, PDF, or conversational capabilities |
 
-A device with no model reads in the cloud instead; with no signal, the device carries on. Signing in with Google is
-optional and keeps one log in step between the phone and the web. [Why it is hybrid](#why-it-is-hybrid) has the
-reasons and answers the obvious questions.
+**Models interpret. Code validates.** Code checks every number against your line and calculates your stats, personal bests and estimated one-rep maxes. Typed body notes stay on your device; the app rejects any body-note answer that came from elsewhere. Spoken lines go to the cloud to be written down. You can change anything on the confirm sheet before saving.
+
+- On 54 shared test lines, Gemini Nano in Chrome got 37 exactly right on its own and 51 of 54 with the code check. The cloud got 49 of 54.
+- We wrote 60 held-out lines after freezing the reader and committed them before the first run. Gemini Nano in Chrome got 45 of 60 exactly right; the cloud got 51 of 60.
+- On a Galaxy S25 in airplane mode, Gemini Nano read 92 of the shared and held-out lines on the phone and got 91 exactly right, with a median response time of about 2.3 seconds.
+
+[Why it is hybrid](#why-it-is-hybrid) explains those choices and answers the obvious questions, like what happens when there's no signal.
 
 ## The problem
 
-Form-based trackers ask for a plan up front, then a lift picked from a list, then a number in every box, one set at
-a time. That suits someone following a programme. It does not suit someone who did whatever the day allowed, and it
-has no place at all for the game of football that replaced the gym. So unstructured training goes unlogged, or into
-a notes app that cannot add anything up.
+Form-based trackers ask for a plan up front. You pick a lift from a list and put a number in every box, one set at a time. That suits someone following a programme.
 
-It is not only us. A 2024 review in the Journal of Medical Internet Research found that in most of the studies it
-covered, more than half of the people using a health app had stopped within 100 days (a median of about 70%), and
-burdensome data entry is among the reasons it discusses ([Kidman and colleagues, JMIR 2024](https://www.jmir.org/2024/1/e56897/)).
+But maybe you trained however the day allowed. There's no place on that form for the game of football that replaced the gym. So it goes unlogged, or into a notes app that can't add anything up.
 
 ## Watch it
 
